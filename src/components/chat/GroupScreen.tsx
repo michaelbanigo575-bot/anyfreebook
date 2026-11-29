@@ -207,7 +207,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
           </button>
         ))}
       </div>
-      {studying && <StudyRoom api={api.study} groupId={group.id} canPost={!suspended && !pausedUntil} canLead={!suspended && controls.can.includes('announce')} say={say} />}
+      {studying && <StudyRoom api={api.study} groupId={group.id} canPost={!suspended && !pausedUntil} canLead={!suspended && controls.can.includes('announce')} isAdmin={group.isAdmin} say={say} />}
       {/* the chat stays loaded behind the Study Room, so nothing is lost when switching */}
       <div className={studying ? 'hidden' : 'contents'}>
       <GroupBanner pins={pins} sessions={extras.sessions} canUnpin={announce} onUnpin={id => act(() => api.pin(group.id, id, false), 'Unpinned')} />

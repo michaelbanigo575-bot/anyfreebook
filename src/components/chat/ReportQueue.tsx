@@ -63,6 +63,26 @@ function CloseGroupControl({ name, onConfirm }: { name: string; onConfirm: (reas
   );
 }
 
+/** Fetching a reported file is the admin's choice: it may be harmful. */
+function ReportedFile({ path }: { path: string }) {
+  const [note, setNote] = useState('');
+  const act = async (action: 'link' | 'hide') => {
+    setNote('');
+    const res = await fetch('/api/admin/chat-files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, action }) }).catch(() => null);
+    const data = await res?.json().catch(() => ({}));
+    if (!res?.ok) { setNote(data?.error || 'Could not do that.'); return; }
+    if (action === 'link') window.location.assign(data.url); else setNote('File hidden from the group.');
+  };
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <button type="button" onClick={() => act('link')} className={button}>Download to check</button>
+      <button type="button" onClick={() => act('hide')} className={`${button} !border-rose-500/60 !text-rose-300`}>Hide file</button>
+      <span className="text-[11px] text-slate-500">Treat unknown files as unsafe.</span>
+      {note && <span role="status" className="text-xs text-amber-300">{note}</span>}
+    </div>
+  );
+}
+
 const button = 'min-h-[40px] rounded-lg px-4 text-xs font-semibold border border-slate-700 text-slate-200 hover:bg-slate-800 disabled:opacity-50';
 const solid = 'min-h-[40px] rounded-lg px-4 text-xs font-semibold bg-indigo-600 text-white disabled:opacity-50';
 
@@ -117,6 +137,7 @@ function Card({ report, onUpdate, onSuspension, onCloseGroup }: { onCloseGroup: 
               <p className="text-[11px] text-slate-400">{m.from === 'reported' ? `${report.reported.name} (reported)` : m.from === 'reporter' ? report.reporter.name : 'Another member'} · {when(m.at)}</p>
               {/* plain text: a link in a reported message is never clickable here */}
               <p className="text-sm text-slate-100 whitespace-pre-wrap break-words">{m.body}</p>
+              {(() => { const path = m.body.match(/^Shared file: [\s\S]*\(stored as ([0-9a-f/-]+\.[a-z]+)\)$/)?.[1]; return path ? <ReportedFile path={path} /> : null; })()}
             </li>
           ))}
           {report.messages.length === 0 && <li className="text-sm text-slate-500">No messages were saved with this report.</li>}

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { createClient } from '@/lib/supabase/client';
+import { MyProfileImages } from '@/components/profile/MyProfileImages';
 import { ActivityTimeline } from '@/components/ActivityTimeline';
 import { listMyInstitutions, type Institution, type InstitutionMember } from '@/lib/institutions/client';
 
@@ -122,6 +123,10 @@ export default function ProfilePage() {
 
   return (
     <div className="content-wrapper py-5">
+      <div className="mb-4 empty:hidden">
+        <MyProfileImages userId={user.id} fallback={displayName[0].toUpperCase()} />
+      </div>
+
       {/* Profile header */}
       <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
         <div className="flex items-center gap-4">

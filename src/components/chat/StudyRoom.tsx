@@ -9,6 +9,7 @@ import {
   type StudyApi, type StudyItem, type StudyNow, type StudyQuestion,
 } from '@/lib/chat/study';
 import { card, outline, primary } from './ChatScreen';
+import { GroupFiles } from './GroupFiles';
 
 const field = 'w-full rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] p-3 text-[16px] text-[var(--text)]';
 const link = 'min-h-[36px] text-xs font-semibold';
@@ -308,8 +309,8 @@ function Reader({ api, groupId, item, page, onPage, now, canPost, canLead, onBac
 
 // ---------------------------------------------------------------- the room
 
-export function StudyRoom({ api, groupId, canPost, canLead, say }: {
-  api: StudyApi; groupId: string;
+export function StudyRoom({ api, groupId, canPost, canLead, isAdmin, say }: {
+  api: StudyApi; groupId: string; isAdmin: boolean;
   /** False while suspended or paused. */
   canPost: boolean;
   /** May present and run the shared timer. */
@@ -397,6 +398,7 @@ export function StudyRoom({ api, groupId, canPost, canLead, say }: {
               </li>
             ))}
           </ul>
+          <GroupFiles api={api.files} groupId={groupId} canPost={canPost} isAdmin={isAdmin} say={say} />
         </>
       )}
     </div>

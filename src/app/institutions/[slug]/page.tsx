@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { getInstitutionBySlug, getInstitutionPublications, getInstitutionClassrooms, getMyRole } from '@/lib/institutions/server';
+import { getBanner } from '@/lib/creators/server';
 import { InstitutionJoin } from './JoinAndMembers';
 import { cardClass } from '@/lib/ui';
 
@@ -25,10 +26,11 @@ export default async function InstitutionProfilePage({ params }: { params: { slu
 
   const sb = createClient();
   const { data: { user } } = await sb.auth.getUser();
-  const [publications, classrooms, myRole] = await Promise.all([
+  const [publications, classrooms, myRole, banner] = await Promise.all([
     getInstitutionPublications(institution.id),
     getInstitutionClassrooms(institution.id),
     getMyRole(institution.id, user?.id),
+    getBanner('institutions', institution.id),
   ]);
 
   const published = publications.filter(p => p.status === 'published');
@@ -36,6 +38,10 @@ export default async function InstitutionProfilePage({ params }: { params: { slu
 
   return (
     <div className="content-wrapper py-5 max-w-4xl mx-auto">
+      {banner && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={banner} alt="" className="w-full aspect-[3/1] object-cover rounded-2xl mb-4 border border-[var(--border-subtle)]" />
+      )}
       <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] flex items-center justify-center text-2xl flex-shrink-0 overflow-hidden">

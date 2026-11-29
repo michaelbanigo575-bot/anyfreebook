@@ -1,6 +1,7 @@
 'use client';
 
 import { createClient } from '@/lib/supabase/client';
+import { supabaseFilesApi } from './supabaseFilesApi';
 import { NOTHING_NOW, type StudyAnswer, type StudyApi, type StudyItem, type StudyQuestion } from './study';
 
 type Row = Record<string, unknown>;
@@ -17,6 +18,7 @@ export function supabaseStudyApi(): StudyApi {
   const run = async (name: string, args: Record<string, unknown>) => { await call(name, args); };
 
   return {
+    files: supabaseFilesApi(),
     async shelf(g) {
       return (await rows('chat_study_shelf', { p_group: g })).map((r): StudyItem => ({
         id: String(r.item_id), kind: r.kind as StudyItem['kind'], title: String(r.title), slug: (r.slug as string) || null,

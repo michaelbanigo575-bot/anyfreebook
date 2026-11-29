@@ -1,3 +1,4 @@
+import { sampleFilesApi } from './sampleFilesApi';
 import { NOTHING_NOW, type StudyApi, type StudyItem, type StudyNow, type StudyQuestion } from './study';
 
 export type SampleStudyApi = StudyApi & {
@@ -34,6 +35,7 @@ export function sampleStudyApi(options: { suspended?: boolean } = {}): SampleStu
   };
 
   return {
+    files: sampleFilesApi(options),
     samplePresent(g) {
       const first = shelf(g)[0];
       if (!first) return;

@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getAuthorByHandle, getAuthorPosts } from '@/lib/creators/server';
+import { getAuthorByHandle, getAuthorPosts, getBanner } from '@/lib/creators/server';
 import { ShareButton } from '@/components/ShareSheet';
 import { Icon } from '@/components/icons';
 import { placeholderGradient } from '@/lib/covers';
@@ -30,9 +30,10 @@ export default async function AuthorPage({ params, searchParams }: { params: { h
   if (!data) notFound();
   const { author, pubs, totalReads } = data;
   const tier = tierForReads(totalReads);
-  const [liveClass, posts] = await Promise.all([
+  const [liveClass, posts, banner] = await Promise.all([
     getLiveClassForAuthor(author.id),
     tab === 'posts' ? getAuthorPosts(author.id) : Promise.resolve([]),
+    getBanner('profiles', author.id),
   ]);
   const name = author.display_name || params.handle;
   const views = pubs.reduce((n, p) => n + (p.view_count || 0), 0);
@@ -49,7 +50,10 @@ export default async function AuthorPage({ params, searchParams }: { params: { h
     <div className="content-wrapper pt-3 pb-8 max-w-4xl mx-auto">
       {/* Banner and identity */}
       <header className="premium-card rounded-2xl overflow-hidden bg-[var(--surface)] border border-[var(--border-subtle)]">
-        <div aria-hidden className="h-28 sm:h-40 bg-gradient-to-br from-[#050F26] via-[#00486B] to-[#00628C] border-b-2 border-[#6EC1EA]" />
+        <div aria-hidden className="relative aspect-[3/1] bg-gradient-to-br from-[#050F26] via-[#00486B] to-[#00628C] border-b-2 border-[#6EC1EA]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {banner && <img src={banner} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+        </div>
         <div className="px-4 sm:px-6 pb-5">
           <div className="-mt-10 w-20 h-20 sm:w-24 sm:h-24 sm:-mt-12 rounded-full overflow-hidden ring-4 ring-[var(--surface)] border-2 border-[#6EC1EA] bg-[#050F26] flex items-center justify-center text-white text-3xl font-serif-title font-bold relative">
             {author.avatar_url

@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/components/AuthProvider';
+import { MyProfileImages } from '@/components/profile/MyProfileImages';
 import { createClient } from '@/lib/supabase/client';
 import {
   updateMemberRole, removeMember, createInvite, createStudyPlanTemplate, assignStudyPlan,
@@ -22,6 +24,7 @@ export function DashboardClient({
   comments: InstitutionComment[];
   templates: StudyPlanTemplate[];
 }) {
+  const { user } = useAuth();
   const [tab, setTab] = useState<Tab>('members');
   const [members, setMembers] = useState(initialMembers);
   const [commentList, setCommentList] = useState(comments);
@@ -50,6 +53,12 @@ export function DashboardClient({
         <Link href={`/institutions/${institution.slug}`} className="text-sm text-[var(--text-muted)] hover:text-[var(--text)]">← {institution.name}</Link>
       </div>
       <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)] mb-6">Dashboard</h1>
+
+      {user && canManage && (
+        <div className="mb-6 empty:hidden">
+          <MyProfileImages userId={user.id} institutionId={institution.id} fallback={institution.name.slice(0, 1).toUpperCase()} />
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-3 mb-8">
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 text-center">

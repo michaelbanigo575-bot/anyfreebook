@@ -59,6 +59,11 @@ export async function getPublishedChapters(publicationId: string): Promise<Publi
   }
 }
 
+export async function getBanner(table: 'profiles' | 'institutions', id: string): Promise<string | null> {
+  const { data } = await createClient().from(table).select('banner_url').eq('id', id).maybeSingle();
+  return (data as { banner_url: string | null } | null)?.banner_url || null;
+}
+
 export async function getAuthorByHandle(handle: string): Promise<{ author: CreatorProfile; pubs: Publication[]; totalReads: number } | null> {
   try {
     const sb = createClient();

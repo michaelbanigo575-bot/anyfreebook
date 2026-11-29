@@ -1,4 +1,5 @@
 import type { ReportReason } from './types';
+import type { FilesApi } from './files';
 
 export const NOTE_LIMIT = 30_000;
 export const PAGE_SIZE = 1800;
@@ -24,6 +25,7 @@ export interface StudyNow {
 export const NOTHING_NOW: StudyNow = { presenter: null, iPresent: false, itemId: null, page: 1, timer: null };
 
 export interface StudyApi {
+  files: FilesApi;
   shelf(groupId: string): Promise<StudyItem[]>;
   read(groupId: string, itemId: string): Promise<string>;
   addNote(groupId: string, title: string, body: string): Promise<string>;

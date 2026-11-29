@@ -46,6 +46,7 @@ export function Navbar() {
     ? [{ label: 'Feed', href: '/feed' }, { label: 'Classes', href: '/classrooms' }, { label: 'Institutions', href: '/institutions' }, { label: 'Publish & Earn', href: '/creators' }]
     : [{ label: 'Explore', href: '/explore' }, { label: 'Audiobooks', href: '/audiobooks' }, { label: 'Free Guides', href: '/guides' }];
   const moreLinks = [
+    { label: '✨ ANYFREEBOOK AI', href: '/ai' },
     ...(section === 'community' ? [{ label: 'Find authors', href: '/creators/discover' }] : []),
     ...(CHAT_ENABLED ? [{ label: 'Messages', href: '/messages' }] : []),
     { label: 'My library', href: '/library' },

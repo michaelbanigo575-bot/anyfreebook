@@ -642,3 +642,10 @@ main h1, main h2 { letter-spacing: -0.005em; }
 @keyframes badge-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); } }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* "Save as PDF" in ANYFREEBOOK AI prints just the result, in black on white */
+@media print {
+  body:has(.ai-print) :is(header, footer, nav, [role="dialog"]) { display: none !important; }
+  body:has(.ai-print), body:has(.ai-print) .ai-print { background: #fff !important; border: 0 !important; box-shadow: none !important; }
+  body:has(.ai-print) .ai-print * { color: #000 !important; }
+}

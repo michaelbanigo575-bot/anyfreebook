@@ -38,6 +38,7 @@ export default function PrivacyPage() {
           <li>Supabase: sign-in, database, file storage and live updates.</li>
           <li>Cloudflare: hosting, delivery, security and call connections.</li>
           <li>Google: sign-in if you choose it, fonts, translation of text you ask to translate, and advertising (AdSense) where shown.</li>
+          <li>Google Gemini (ANYFREEBOOK AI): what you type or paste into ANYFREEBOOK AI is sent to Google to produce an answer. We keep only a daily count of your turns; recent results are saved in your own browser. Google’s terms for some service levels allow using submitted material to improve its products.</li>
           <li>Google Gemini: makes summaries and quizzes from the text or file of a published work. Google handles it under its own terms, which for some service levels may allow using submitted material to improve its products. Don’t publish confidential material.</li>
           <li>CloudConvert: converts files that need conversion.</li>
           <li>Video providers such as Daily or Jitsi, if a classroom uses them.</li>

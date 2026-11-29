@@ -80,6 +80,7 @@ export function MobileMenuSheet({ section, open, onClose, isDark, onToggleTheme 
   return (
     <Sheet open={open} onClose={onClose} title="Menu">
       <SectionSwitch section={section} inMenu onPick={onClose} />
+      <Row href="/ai" onClick={onClose}>✨ ANYFREEBOOK AI</Row>
       {CHAT_ENABLED && user && (
         <Row href="/messages" onClick={onClose}><span aria-label={unreadLabel(chat)} className="flex items-center gap-2">💬 Messages and groups<Badge count={totalUnread(chat)} /></span></Row>
       )}

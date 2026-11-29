@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/components/AuthProvider';
 import { useNow } from '@/lib/useNow';
+import { Badge } from '@/components/chat/Unread';
 
 interface Notification {
   id: string;
@@ -106,19 +107,15 @@ export function NotificationsBell() {
           <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
           <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </svg>
-        {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
-            {unread > 9 ? '9+' : unread}
-          </span>
-        )}
+        <Badge count={unread} className="absolute -top-1 -right-1 motion-safe:animate-[badge-pop_0.6s_ease-in-out_3]" />
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl z-[70] overflow-hidden">
+        <div className="fixed inset-x-3 top-14 md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2 md:w-80 rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl z-[70] overflow-hidden">
           <div className="px-4 py-3 border-b border-[var(--border-subtle)]">
             <h3 className="text-sm font-bold text-[var(--text)]">Notifications</h3>
           </div>
-          <div className="max-h-96 overflow-y-auto">
+          <div className="max-h-[60vh] md:max-h-96 overflow-y-auto overscroll-contain">
             {items.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)] text-center py-5">
                 Nothing yet — follow authors to hear when they publish or go live.

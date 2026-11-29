@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from './AuthProvider';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { SectionSwitch } from './SectionSwitch';
 import type { Section } from '@/lib/sections';
 import { CHAT_ENABLED } from '@/lib/chat/types';
 import { Badge, totalUnread, unreadLabel, useChatUnread } from '@/components/chat/Unread';
@@ -74,8 +75,14 @@ export function MobileMenuSheet({ section, open, onClose, isDark, onToggleTheme 
       { label: 'Free Guides', href: '/guides', emoji: '📘' },
       { label: 'Search', href: '/search', emoji: '🔎' },
     ];
+  const chat = useChatUnread();
+  const { user } = useAuth();
   return (
     <Sheet open={open} onClose={onClose} title="Menu">
+      <SectionSwitch section={section} inMenu onPick={onClose} />
+      {CHAT_ENABLED && user && (
+        <Row href="/messages" onClick={onClose}><span aria-label={unreadLabel(chat)} className="flex items-center gap-2">💬 Messages and groups<Badge count={totalUnread(chat)} /></span></Row>
+      )}
       <div className="grid grid-cols-2 gap-3 mb-3">
         {tiles.map(t => (
           <Link
@@ -89,6 +96,7 @@ export function MobileMenuSheet({ section, open, onClose, isDark, onToggleTheme 
           </Link>
         ))}
       </div>
+      {section === 'community' && <Row href="/search" onClick={onClose}>🔎 Search books</Row>}
       <Row href="/library" onClick={onClose}>My library</Row>
       <Row href="/study-plan" onClick={onClose}>Study Plan</Row>
       <Row href="/rewards" onClick={onClose}>Rewards</Row>

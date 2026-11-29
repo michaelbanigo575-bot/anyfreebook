@@ -141,9 +141,11 @@ export function Navbar() {
 
             {/* Phone / tablet actions: search, notifications, menu */}
             <div className="flex md:hidden items-center gap-1">
-              <Link href="/search" aria-label="Search" className="p-2.5 rounded-xl text-[var(--text)] hover:bg-[var(--surface-hover)]">
+              {/* on narrow phones the message icon needs this space; Search is then in the Menu */}
+              <Link href="/search" aria-label="Search" className={`p-2.5 rounded-xl text-[var(--text)] hover:bg-[var(--surface-hover)] ${CHAT_ENABLED && user ? 'max-[399px]:hidden' : ''}`}>
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               </Link>
+              <HeaderMessages />
               <NotificationsBell />
             </div>
             <button
@@ -153,7 +155,7 @@ export function Navbar() {
               aria-haspopup="dialog"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h10"/></svg>
-              Menu
+              <span className="hidden sm:inline">Menu</span>
             </button>
           </div>
           <SectionSwitch section={section} />
@@ -164,8 +166,8 @@ export function Navbar() {
       <MobileBottomNav section={section} />
 
       {/* Spacer for fixed navbar */}
-      {/* header row (56/64px) plus the section switch row (52px) */}
-      <div className="h-[108px] md:h-[116px]" />
+      {/* header row (56/64px); large screens add the section switch row (52px) */}
+      <div className="h-14 md:h-16 lg:h-[116px]" />
     </ChatUnreadProvider>
   );
 }

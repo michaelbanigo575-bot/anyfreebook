@@ -22,13 +22,16 @@ export function useSection(): Section {
   return own || last;
 }
 
-export function SectionSwitch({ section }: { section: Section }) {
+/** In the header on large screens; inside the Menu sheet on phones and tablets. */
+export function SectionSwitch({ section, inMenu = false, onPick }: { section: Section; inMenu?: boolean; onPick?: () => void }) {
   return (
-    <nav aria-label="Sections" className="flex justify-center pb-2">
-      <div className="grid grid-cols-2 w-full max-w-sm p-1 rounded-full bg-white/10 border border-white/15">
+    <nav aria-label="Sections" className={inMenu ? 'flex justify-center mb-3' : 'hidden lg:flex justify-center pb-2'}>
+      <div className={`grid grid-cols-2 w-full max-w-sm p-1 rounded-full border ${inMenu ? 'bg-[var(--bg-secondary)] border-[var(--border)]' : 'bg-white/10 border-white/15'}`}>
         {([['discover', 'Discover'], ['community', 'Community']] as const).map(([id, label]) => (
-          <Link key={id} href={SECTION_HOME[id]} aria-current={section === id ? 'true' : undefined}
-            className={`flex items-center justify-center h-8 rounded-full text-[13px] font-bold transition-colors ${section === id ? 'bg-white text-[#050F26] shadow' : 'text-[#D5E6F7] hover:text-white'}`}>
+          <Link key={id} href={SECTION_HOME[id]} onClick={onPick} aria-current={section === id ? 'true' : undefined}
+            className={`flex items-center justify-center rounded-full text-[13px] font-bold transition-colors ${inMenu ? 'h-11' : 'h-8'} ${section === id
+              ? (inMenu ? 'bg-[var(--primary)] text-white shadow' : 'bg-white text-[#050F26] shadow')
+              : (inMenu ? 'text-[var(--text-secondary)]' : 'text-[#D5E6F7] hover:text-white')}`}>
             {label}
           </Link>
         ))}

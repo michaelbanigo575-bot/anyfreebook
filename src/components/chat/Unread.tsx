@@ -71,7 +71,7 @@ export function unreadLabel(c: Unread): string {
 export function Badge({ count, className = '' }: { count: number; className?: string }) {
   if (count < 1) return null;
   return (
-    <span aria-hidden className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none ${className}`}>
+    <span aria-hidden className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white !text-[11px] font-extrabold leading-none ring-2 ring-white shadow ${className}`}>
       {count > 99 ? '99+' : count}
     </span>
   );

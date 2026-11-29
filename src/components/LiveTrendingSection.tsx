@@ -27,6 +27,7 @@ function SourceBadge({ source }: { source?: string }) {
 
 const VISIBLE = 25; // books shown at once on the homepage grid
 const STEP = 5;     // books per tick — one row on the widest breakpoint
+const PHONE = 12;   // books in the swipe row on a phone
 
 /**
  * Stable per-book key. Upstream ids are source-prefixed (ol-, pg-, gb-, ia-)
@@ -81,7 +82,7 @@ export function LiveTrendingSection({ books }: { books: Book[] }) {
   // Hover, touch, an open preview and the pause button all freeze it, and
   // reduced-motion users never get it at all.
   useEffect(() => {
-    if (count <= VISIBLE || reducedMotion) return;
+    if (count <= VISIBLE || reducedMotion || window.matchMedia('(max-width: 767px)').matches) return;
     const t = setInterval(() => {
       if (hovering.current || touching.current || userPaused || previewBook) return;
       setOffset(o => (o + STEP) % count); // advance one row
@@ -97,7 +98,7 @@ export function LiveTrendingSection({ books }: { books: Book[] }) {
     <>
     {/* The grid moves on its own, so give people a way to stop it */}
     {count > VISIBLE && (
-    <div className="flex justify-end mb-2">
+    <div className="hidden md:flex justify-end mb-2">
       <button
         type="button"
         onClick={() => setUserPaused(p => !p)}
@@ -118,7 +119,7 @@ export function LiveTrendingSection({ books }: { books: Book[] }) {
     )}
 
     <div
-      className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
+      className="phone-swipe [--swipe-width:48vw] grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
       onMouseEnter={() => { hovering.current = true; }}
       onMouseLeave={() => { hovering.current = false; }}
       onTouchStart={() => { touching.current = true; }}
@@ -134,7 +135,7 @@ export function LiveTrendingSection({ books }: { books: Book[] }) {
         <div
           key={bookKey(book)}
           style={{ order: pos }}
-          className={`${inWindow ? '' : 'hidden '}group overflow-hidden animate-fade-in ${cardClass({ padding: 'p-0' })}`}
+          className={`${inWindow ? '' : 'hidden '}${pos >= PHONE ? 'max-md:!hidden ' : ''}group overflow-hidden animate-fade-in ${cardClass({ padding: 'p-0' })}`}
         >
           <div className="aspect-[2/3] relative bg-[var(--bg-secondary)]">
             {/* Real cover inside the 3D interactive book */}
@@ -153,7 +154,7 @@ export function LiveTrendingSection({ books }: { books: Book[] }) {
                 <span key={f} className="text-[9px] px-1 py-0.5 rounded bg-[var(--bg-secondary)] text-[var(--text-muted)]">{f}</span>
               ))}
             </div>
-            <div className="mt-2 flex gap-1.5">
+            <div className="mt-2 flex flex-col md:flex-row gap-1.5">
               <button
                 onClick={() => setPreviewBook(book)}
                 className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] text-[11px] font-semibold hover:bg-[var(--primary-light)] transition-colors"

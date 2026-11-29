@@ -15,7 +15,7 @@ const SPINE_COLORS = [
 
 export function CollectionGrid({ collections }: { collections: Collection[] }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div className="phone-swipe grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {collections.map((collection, ci) => (
         <Link
           key={collection.id}

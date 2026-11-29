@@ -611,3 +611,29 @@ main h1, main h2 { letter-spacing: -0.005em; }
   background-clip: text;
 
 }
+
+/* ---------------- Phones: readable text, comfortable touch, swipeable rows ----------------
+   Many labels were sized for desktop (8-11px). On a phone they are raised to a readable size.
+   Desktop is unchanged. */
+@media (max-width: 767px) {
+  .text-\[8px\] { font-size: 11px !important; }
+  .text-\[9px\], .text-\[10px\] { font-size: 11.5px !important; }
+  .text-\[11px\] { font-size: 12.5px !important; }
+  .text-xs { font-size: 13px; line-height: 1.15rem; }
+  .text-sm { font-size: 15px; line-height: 1.35rem; }
+
+  /* one row you swipe, instead of a long grid */
+  .phone-swipe {
+    display: flex !important;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1rem;
+    margin-inline: -1rem;
+    padding: 0 1rem 0.75rem;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .phone-swipe::-webkit-scrollbar { display: none; }
+  .phone-swipe > * { flex: 0 0 var(--swipe-width, 64vw); max-width: 20rem; scroll-snap-align: start; }
+}
+

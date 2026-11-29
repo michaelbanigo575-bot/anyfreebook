@@ -6,6 +6,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { CHAT_ENABLED, type ChatApi, type Unread } from '@/lib/chat/types';
 import { supabaseChatApi } from '@/lib/chat/supabaseApi';
 import { watchChat } from '@/lib/chat/watch';
+import { AgePrompt } from './AgePrompt';
 
 const NONE: Unread = { messages: 0, requests: 0 };
 const UnreadContext = createContext<Unread>(NONE);
@@ -43,7 +44,12 @@ export function ChatUnreadProvider({ children }: { children: React.ReactNode }) 
   const id = user?.id;
   const api = useMemo(() => (CHAT_ENABLED && id ? supabaseChatApi(id) : null), [id]);
   const counts = useUnreadCounts(api);
-  return <UnreadContext.Provider value={counts}>{children}</UnreadContext.Provider>;
+  return (
+    <UnreadContext.Provider value={counts}>
+      {children}
+      {CHAT_ENABLED && id && <AgePrompt key={id} userId={id} />}
+    </UnreadContext.Provider>
+  );
 }
 
 export const useChatUnread = () => useContext(UnreadContext);

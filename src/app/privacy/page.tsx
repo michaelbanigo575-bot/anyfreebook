@@ -15,7 +15,7 @@ export default function PrivacyPage() {
           <li><strong>Account and profile:</strong> email address, sign-in details handled by our sign-in provider, name, picture and any author details you add.</li>
           <li><strong>Reading and activity:</strong> saved books, collections, reading progress, study plans, follows, likes, comments, referrals, notifications and views of published works.</li>
           <li><strong>What you share:</strong> publications, files, posts, classroom messages and attendance, and institution membership.</li>
-          <li><strong>Messages and groups:</strong> messages, message requests, group membership and roles, reactions, blocks, time-outs, study notes, questions, answers and sessions. We also record that you confirmed you are 18 or over and which rules you agreed to.</li>
+          <li><strong>Messages and groups:</strong> messages, message requests, group membership and roles, reactions, blocks, time-outs, study notes, questions, answers and sessions. We also record your answer to the 18-or-over question and which rules you agreed to.</li>
           <li><strong>Safety:</strong> reports, a copy of the content reported, suspensions, group closures and administrators’ notes.</li>
           <li><strong>Creator payments:</strong> payout details you give us.</li>
           <li><strong>Technical:</strong> error reports (including the page address and browser type), and information such as your IP address that our systems and providers process to deliver the site and limit abuse.</li>

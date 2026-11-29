@@ -8,14 +8,14 @@ import { useNow } from '@/lib/useNow';
 
 interface Notification {
   id: string;
-  type: 'live_class' | 'new_publication' | 'new_post';
+  type: 'live_class' | 'new_publication' | 'new_post' | 'welcome';
   title: string;
   link: string;
   created_at: string;
   read_at: string | null;
 }
 
-const TYPE_ICON: Record<string, string> = { live_class: '🔴', new_publication: '📖', new_post: '📰' };
+const TYPE_ICON: Record<string, string> = { live_class: '🔴', new_publication: '📖', new_post: '📰', welcome: '👋' };
 
 /** `now` comes from useNow() so the first client render matches the server HTML. */
 function timeAgo(iso: string, now: number | null): string {

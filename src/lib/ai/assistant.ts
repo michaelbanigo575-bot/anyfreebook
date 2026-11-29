@@ -133,6 +133,10 @@ const MESSAGES: Record<string, string> = {
   'ai:daily-limit': 'You’ve used today’s free turns. They come back tomorrow.',
   'ai:app-limit': 'ANYFREEBOOK AI is very busy today. Please try again tomorrow.',
   'ai:not-ready': 'ANYFREEBOOK AI isn’t switched on yet.',
+  'ai:doc-limit': 'You’ve made today’s full document. You can make another tomorrow.',
+  'ai:doc-expired': 'This document is too old to continue. Please start it again.',
+  'ai:doc-used': 'This document has used all its tries. What was written is still here to download.',
+  'ai:section-failed': 'One section didn’t come through. Tap “Continue writing” to try again.',
   'ai:failed': 'The AI didn’t give a usable answer. Please try again. This turn wasn’t counted.',
 };
 export const aiErrorText = (code: string) => MESSAGES[code] || 'Something went wrong. Please try again.';

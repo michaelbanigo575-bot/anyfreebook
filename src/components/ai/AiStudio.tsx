@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { MATERIAL_LIMIT, REQUEST_LIMIT, aiErrorText, resultText, type Ask, type Reply, type Result } from '@/lib/ai/assistant';
 import { makeDocx } from '@/lib/ai/docx';
 import { storageGet, storageSet } from '@/lib/safeStorage';
+import { LongDoc, newDoc, savedDoc, type DocSend, type DocState } from './LongDoc';
+import { Rich } from './Rich';
 
 export type Send = (ask: Ask) => Promise<{ reply: Reply; left: number }>;
 
@@ -22,22 +24,6 @@ const outline = 'min-h-[44px] px-4 rounded-xl border border-[var(--border)] text
 const field = 'w-full rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] p-3 text-base text-[var(--text)]';
 
 interface Saved { id: number; result: Result }
-
-/** Shows the AI's simple mark-up as page elements. Nothing is ever inserted as HTML. */
-function Rich({ text }: { text: string }) {
-  const bold = (s: string) => s.split(/\*\*(.+?)\*\*/g).map((p, i) => (i % 2 ? <strong key={i}>{p}</strong> : p));
-  return (
-    <div className="space-y-2 text-[15px] leading-relaxed text-[var(--text)] break-words">
-      {text.split('\n').map((line, i) => {
-        const h = line.match(/^(#{1,3}) (.*)$/);
-        if (h) return <p key={i} role="heading" aria-level={h[1].length + 2} className={`font-serif-title font-bold pt-2 ${h[1].length === 1 ? 'text-xl' : 'text-base'}`}>{bold(h[2])}</p>;
-        const item = line.match(/^(-|\d+\.) (.*)$/);
-        if (item) return <p key={i} className="flex gap-2 pl-1"><span aria-hidden className="text-[var(--primary)] font-bold">{item[1] === '-' ? '•' : item[1]}</span><span className="min-w-0">{bold(item[2])}</span></p>;
-        return line.trim() ? <p key={i}>{bold(line)}</p> : null;
-      })}
-    </div>
-  );
-}
 
 function Quiz({ result }: { result: Result }) {
   const [picked, setPicked] = useState<Record<number, number>>({});
@@ -76,7 +62,10 @@ function Cards({ result }: { result: Result }) {
   );
 }
 
-export function AiStudio({ send, storageKey }: { send: Send; storageKey: string }) {
+export function AiStudio({ send, sendDoc, storageKey }: { send: Send; sendDoc: DocSend; storageKey: string }) {
+  const docKey = `${storageKey}-doc`;
+  const [making, setMaking] = useState<DocState | null>(null);
+  const [lastDoc, setLastDoc] = useState<DocState | null>(null);
   const [ask, setAsk] = useState<Ask>(EMPTY);
   const [showMaterial, setShowMaterial] = useState(false);
   const [reply, setReply] = useState<Reply | null>(null);
@@ -93,6 +82,7 @@ export function AiStudio({ send, storageKey }: { send: Send; storageKey: string 
   useEffect(() => {
     try { const v = JSON.parse(storageGet(storageKey) || '[]'); if (Array.isArray(v)) setSaved(v); } catch { /* start empty */ }
   }, [storageKey]);
+  useEffect(() => { if (!making) setLastDoc(savedDoc(docKey)); }, [making, docKey]);
   useEffect(() => {
     if (!busy) return;
     setSeconds(0);
@@ -114,11 +104,11 @@ export function AiStudio({ send, storageKey }: { send: Send; storageKey: string 
   };
   const restart = () => { setReply(null); setAsk(EMPTY); setShowMaterial(false); setError(''); setNote(''); };
 
-  const download = (r: Result) => {
-    const blob = new Blob([makeDocx(r.title, resultText(r)) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  const download = (title: string, text: string) => {
+    const blob = new Blob([makeDocx(title, text) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `${r.title.replace(/[\/:*?"<>|\r\n]/g, '').trim().slice(0, 60) || 'anyfreebook-ai'}.docx`;
+    a.download = `${title.replace(/[\/:*?"<>|\r\n]/g, '').trim().slice(0, 60) || 'anyfreebook-ai'}.docx`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   };
@@ -136,6 +126,9 @@ export function AiStudio({ send, storageKey }: { send: Send; storageKey: string 
         <p className="text-sm text-[var(--text-muted)]">Study and write, the easy way.{left !== null && ` ${left} turn${left === 1 ? '' : 's'} left today.`}</p>
       </div>
 
+      {making && <LongDoc send={sendDoc} storageKey={docKey} start={making} onClose={() => setMaking(null)} onDownloadWord={download} />}
+
+      {!making && (<>
       {!reply && (
         <form className={`${card} space-y-3`} onSubmit={e => { e.preventDefault(); go({ ...EMPTY, request: ask.request, material: ask.material }); }}>
           <label className="block text-sm font-bold text-[var(--text)]" htmlFor="ai-request">What would you like to do?</label>
@@ -151,6 +144,7 @@ export function AiStudio({ send, storageKey }: { send: Send; storageKey: string 
             </div>
           ) : <button type="button" onClick={() => setShowMaterial(true)} className={`${outline} w-full`}>＋ Add your notes or text</button>}
           <button type="submit" disabled={busy || ask.request.trim().length < 3} className={`${primary} w-full`}>Go</button>
+          <button type="button" disabled={busy || ask.request.trim().length < 3} onClick={() => setMaking(newDoc(ask))} className={`${outline} w-full`}>📄 Make a PDF (up to 10 pages)</button>
           <p className="text-xs text-[var(--text-muted)]">Your text is sent to Google’s AI, which may use it to improve its services. Don’t include private or confidential information. AI can be wrong, so check important answers.</p>
         </form>
       )}
@@ -200,8 +194,14 @@ export function AiStudio({ send, storageKey }: { send: Send; storageKey: string 
             {(reply.quiz.length > 0 || reply.cards.length > 0) && <div className="hidden print:block"><Rich text={resultText({ ...reply, text: '' })} /></div>}
             <p className="text-xs text-[var(--text-muted)]">Made with ANYFREEBOOK AI. Check facts before you rely on them.</p>
           </article>
+          <button type="button" disabled={busy} className={`${primary} w-full print:hidden`}
+            onClick={() => setMaking(newDoc({
+              request: ask.request && !ask.request.startsWith('Improve this:') ? ask.request : `Write a full document about: ${reply.title}`,
+              // the person's own notes only, so charts can be checked against them
+              material: ask.material,
+            }))}>📄 Make a full PDF with diagrams</button>
           <div className="grid grid-cols-3 gap-2 print:hidden">
-            <button type="button" onClick={() => download(reply)} className={outline}>⬇ Word</button>
+            <button type="button" onClick={() => download(reply.title, resultText(reply))} className={outline}>⬇ Word</button>
             <button type="button" onClick={() => window.print()} className={outline}>⬇ PDF</button>
             <button type="button" onClick={() => copy(reply)} className={outline}>Copy</button>
           </div>
@@ -221,6 +221,10 @@ export function AiStudio({ send, storageKey }: { send: Send; storageKey: string 
 
       {reply && <button type="button" disabled={busy} onClick={restart} className={`${outline} w-full print:hidden`}>＋ Start something new</button>}
 
+      {!reply && lastDoc?.outline && (
+        <button type="button" onClick={() => setMaking(lastDoc)} className={`${outline} w-full text-left truncate print:hidden`}>📄 {lastDoc.written.length === lastDoc.outline.sections.length ? 'Open' : 'Continue'} your document: {lastDoc.outline.title}</button>
+      )}
+
       {!reply && saved.length > 0 && (
         <section className="print:hidden">
           <h2 className="text-sm font-bold text-[var(--text)] mb-2">Recent work <span className="font-normal text-[var(--text-muted)]">(kept on this device only)</span></h2>
@@ -234,6 +238,7 @@ export function AiStudio({ send, storageKey }: { send: Send; storageKey: string 
           </ul>
         </section>
       )}
+      </>)}
     </div>
   );
 }

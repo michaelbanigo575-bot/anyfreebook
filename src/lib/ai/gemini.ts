@@ -1,10 +1,10 @@
 import { checkReply, buildPrompt, type Ask, type Reply } from './assistant';
 
 // The cheaper model first; the second only if the first fails. Change the AI company here.
-const MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+// A garbled reply is usually a one-off, so the cheap model gets a second go before the dearer one.
+const MODELS = ['gemini-flash-lite-latest', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
 
-export async function askModel(ask: Ask, apiKey: string): Promise<Reply | null> {
-  const prompt = buildPrompt(ask);
+export async function askJson<T>(prompt: { system: string; user: string }, apiKey: string, check: (raw: unknown) => T | null): Promise<T | null> {
   const started = Date.now();
   for (const model of MODELS) {
     const left = 55_000 - (Date.now() - started);
@@ -18,12 +18,12 @@ export async function askModel(ask: Ask, apiKey: string): Promise<Reply | null> 
           contents: [{ role: 'user', parts: [{ text: prompt.user }] }],
           generationConfig: { temperature: 0.4, responseMimeType: 'application/json', maxOutputTokens: 8192 },
         }),
-        signal: AbortSignal.timeout(Math.min(left, 40_000)),
+        signal: AbortSignal.timeout(Math.min(left, 30_000)),
       });
       if (!res.ok) throw new Error(`Gemini ${res.status}`);
       const data = await res.json();
       const out = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('');
-      const reply = out ? checkReply(JSON.parse(out), ask) : null;
+      const reply = out ? check(JSON.parse(out)) : null;
       if (reply) return reply;
       throw new Error('unusable reply');
     } catch (err) {
@@ -33,3 +33,5 @@ export async function askModel(ask: Ask, apiKey: string): Promise<Reply | null> 
   }
   return null;
 }
+
+export const askModel = (ask: Ask, apiKey: string): Promise<Reply | null> => askJson(buildPrompt(ask), apiKey, raw => checkReply(raw, ask));

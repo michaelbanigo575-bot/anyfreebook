@@ -649,3 +649,12 @@ main h1, main h2 { letter-spacing: -0.005em; }
   body:has(.ai-print), body:has(.ai-print) .ai-print { background: #fff !important; border: 0 !important; box-shadow: none !important; }
   body:has(.ai-print) .ai-print * { color: #000 !important; }
 }
+
+/* full documents on paper: a cover page, whole drawings, and colours kept */
+@media print {
+  @page { margin: 18mm; }
+  .ai-print .doc-cover { break-after: page; padding-top: 30vh !important; }
+  .ai-print .doc-figure { break-inside: avoid; }
+  .ai-print h3 { break-after: avoid; }
+  .ai-print, .ai-print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

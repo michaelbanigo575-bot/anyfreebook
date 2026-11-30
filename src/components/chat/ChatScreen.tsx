@@ -20,8 +20,16 @@ export const card = 'premium-card rounded-2xl bg-[var(--surface)] border border-
 
 const initial = (name: string) => name.trim().slice(0, 1).toUpperCase() || '?';
 
-export function Avatar({ name, size = 'w-11 h-11' }: { name: string; size?: string }) {
-  return <span aria-hidden className={`${size} flex-shrink-0 rounded-full bg-[#050F26] ring-2 ring-[#6EC1EA] text-white font-serif-title font-bold flex items-center justify-center`}>{initial(name)}</span>;
+export function Avatar({ name, src, size = 'w-11 h-11' }: { name: string; src?: string | null; size?: string }) {
+  // the first letter shows when there is no photo or it fails to load
+  const [broken, setBroken] = useState<string | null>(null);
+  const photo = src && src.startsWith('https://') && broken !== src ? src : null;
+  return (
+    <span aria-hidden className={`${size} flex-shrink-0 overflow-hidden rounded-full bg-[#050F26] ring-2 ring-[#6EC1EA] text-white font-serif-title font-bold flex items-center justify-center`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {photo ? <img src={photo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(photo)} className="w-full h-full object-cover" /> : initial(name)}
+    </span>
+  );
 }
 
 export function when(iso: string): string {
@@ -194,7 +202,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
     <section aria-label={`Chat with ${thread.name}`} className="flex flex-col h-full min-h-0">
       <header className="flex items-center gap-2 px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--surface)]">
         <Back onClick={onBack} />
-        <Avatar name={thread.name} size="w-10 h-10" />
+        <Avatar name={thread.name} src={thread.avatar} size="w-10 h-10" />
         <div className="flex-1 min-w-0">
           <h2 className="font-semibold text-[var(--text)] truncate">{thread.name}</h2>
           {thread.handle && <Link href={`/author/${thread.handle}`} className="text-xs text-[var(--primary)]">View profile</Link>}
@@ -292,7 +300,7 @@ function NewMessage({ api, to, suspended, onBack, onStarted }: { api: ChatApi; t
     <section aria-label={`New message to ${person.name}`} className="flex flex-col h-full min-h-0">
       <header className="flex items-center gap-2 px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--surface)]">
         <Back onClick={onBack} />
-        <Avatar name={person.name} size="w-10 h-10" />
+        <Avatar name={person.name} src={person.avatar} size="w-10 h-10" />
         <h2 className="font-semibold text-[var(--text)] truncate">{person.name}</h2>
       </header>
       <div className="flex-1 p-5 text-center text-sm text-[var(--text-secondary)]">
@@ -335,7 +343,7 @@ function SettingsPanel({ api, onBack, onChanged }: { api: ChatApi; onBack: () =>
       <ul className="space-y-2">
         {blocked.map(p => (
           <li key={p.id} className={`${card} flex items-center gap-3 p-3`}>
-            <Avatar name={p.name} size="w-9 h-9" />
+            <Avatar name={p.name} src={p.avatar} size="w-9 h-9" />
             <span className="flex-1 min-w-0 truncate text-sm text-[var(--text)]">{p.name}</span>
             <button type="button" onClick={async () => { try { await api.unblock(p.id); await load(); await onChanged(); } catch (e) { setError(chatErrorText(e)); } }} className={outline}>Unblock</button>
           </li>
@@ -472,7 +480,7 @@ export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView
               <li key={t.id}>
                 <button type="button" onClick={() => onView({ kind: 'thread', id: t.id })} aria-current={current?.id === t.id || undefined}
                   className={`${card} w-full flex items-center gap-3 p-3 text-left ${current?.id === t.id ? '!border-[var(--primary)]' : ''}`}>
-                  <Avatar name={t.name} />
+                  <Avatar name={t.name} src={t.avatar} />
                   <span className="flex-1 min-w-0">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="truncate font-semibold text-[var(--text)]">{t.name}</span>

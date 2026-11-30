@@ -15,9 +15,9 @@ export function supabaseChatApi(userId: string): ChatApi {
 
   const people = async (ids: string[]): Promise<Person[]> => {
     if (!ids.length) return [];
-    const { data, error } = await sb.from('profiles').select('id, display_name, creator_handle').in('id', ids);
+    const { data, error } = await sb.from('profiles').select('id, display_name, creator_handle, avatar_url').in('id', ids);
     if (error) throw new Error(error.message);
-    return (data || []).map(p => ({ id: p.id, name: p.display_name || p.creator_handle || 'Reader', handle: p.creator_handle }));
+    return (data || []).map(p => ({ id: p.id, name: p.display_name || p.creator_handle || 'Reader', handle: p.creator_handle, avatar: p.avatar_url }));
   };
 
   return {
@@ -39,6 +39,7 @@ export function supabaseChatApi(userId: string): ChatApi {
         otherId: String(r.other_id),
         name: String(r.other_name || r.other_handle || 'Reader'),
         handle: (r.other_handle as string) || null,
+        avatar: (r.other_avatar as string) || null,
         status: r.status as Thread['status'],
         isRequest: !!r.is_request,
         lastBody: String(r.last_body || ''),

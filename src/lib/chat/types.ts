@@ -9,6 +9,7 @@ export interface Thread {
   otherId: string;
   name: string;
   handle: string | null;
+  avatar?: string | null;
   status: 'pending' | 'active';
   /** A request waiting for me to accept or delete. */
   isRequest: boolean;
@@ -27,7 +28,7 @@ export interface Unread {
   joinRequests?: number;
 }
 export interface Message { id: number; mine: boolean; body: string; at: string }
-export interface Person { id: string; name: string; handle: string | null }
+export interface Person { id: string; name: string; handle: string | null; avatar?: string | null }
 
 export type ReportReason = 'spam' | 'harassment' | 'sexual' | 'scam' | 'underage' | 'other';
 

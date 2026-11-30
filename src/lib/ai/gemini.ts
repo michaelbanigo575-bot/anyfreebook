@@ -4,6 +4,7 @@ import { checkReply, buildPrompt, type Ask, type Reply } from './assistant';
 // A garbled reply is usually a one-off, so the cheap model gets a second go before the dearer one.
 const MODELS = ['gemini-flash-lite-latest', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
 
+
 export async function askJson<T>(prompt: { system: string; user: string }, apiKey: string, check: (raw: unknown) => T | null): Promise<T | null> {
   const started = Date.now();
   for (const model of MODELS) {

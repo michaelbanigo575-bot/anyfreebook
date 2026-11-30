@@ -86,7 +86,7 @@ export function SearchBar({ compact }: SearchBarProps) {
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => results.length > 0 && setIsOpen(true)}
           onKeyDown={handleKeyDown}
-          placeholder={compact ? 'Search books...' : `Search ${CATALOGUE.liveBooks} free books, audiobooks...`}
+          placeholder={compact ? 'Search books...' : 'Search books'}
           className={`
             w-full bg-transparent outline-none text-[var(--text)] placeholder:text-[var(--text-muted)]
             ${compact ? 'px-2 text-sm' : 'px-3 text-base'}

@@ -645,7 +645,7 @@ main h1, main h2 { letter-spacing: -0.005em; }
 
 /* "Save as PDF" in ANYFREEBOOK AI prints just the result, in black on white */
 @media print {
-  body:has(.ai-print) :is(header, footer, nav, [role="dialog"]) { display: none !important; }
+  body:has(.ai-print) :is(header, footer, nav, button, [role="dialog"]) { display: none !important; }
   body:has(.ai-print), body:has(.ai-print) .ai-print { background: #fff !important; border: 0 !important; box-shadow: none !important; }
   body:has(.ai-print) .ai-print * { color: #000 !important; }
 }
@@ -655,6 +655,14 @@ main h1, main h2 { letter-spacing: -0.005em; }
   @page { margin: 18mm; }
   .ai-print .doc-cover { break-after: page; padding-top: 30vh !important; }
   .ai-print .doc-figure { break-inside: avoid; }
-  .ai-print h3 { break-after: avoid; }
+  .ai-print h3, .ai-print h4 { break-after: avoid; }
+  .ai-print .doc-contents { break-after: page; }
+  .ai-print { font-size: 11pt; line-height: 1.55; padding: 0 !important; }
+  .ai-print p, .ai-print li { font-size: 11pt !important; orphans: 3; widows: 3; }
   .ai-print, .ai-print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ANYFREEBOOK AI: its own slow-moving glow, used only on the AI box and its Community card */
+.ai-glow { background: linear-gradient(115deg, #22d3ee, #6366f1, #d946ef, #22d3ee); background-size: 300% 300%; animation: ai-flow 8s ease infinite; box-shadow: 0 0 24px -6px rgba(99, 102, 241, .65); }
+@keyframes ai-flow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@media (prefers-reduced-motion: reduce) { .ai-glow { animation: none; } }

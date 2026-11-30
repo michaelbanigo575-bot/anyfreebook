@@ -35,7 +35,7 @@ export function BackButton() {
     setNavCount(count);
   }, [pathname]);
 
-  if (pathname === '/') return null;
+  if (['/', '/feed', '/explore', '/library'].includes(pathname)) return null;
 
   const handleBack = () => {
     if (navCount > 0) {

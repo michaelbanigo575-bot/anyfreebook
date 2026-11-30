@@ -5,12 +5,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SearchBar } from './SearchBar';
 import { useAuth } from './AuthProvider';
-import { NotificationsBell } from './NotificationsBell';
+import { NotificationsBell, useNotifications } from './NotificationsBell';
 import { CategoryMenu } from './CategoryMenu';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { useTheme } from './ThemeProvider';
 import { MoreMenu, AccountMenu } from './NavMenus';
 import { MobileMenuSheet, MobileBottomNav } from './MobileNav';
+
+import { Badge, totalUnread, useChatUnread } from '@/components/chat/Unread';
 import { SectionSwitch, useSection } from './SectionSwitch';
 import { CHAT_ENABLED } from '@/lib/chat/types';
 import { ChatUnreadProvider } from '@/components/chat/Unread';
@@ -20,6 +22,9 @@ export function Navbar() {
   const pathname = usePathname();
   const { user } = useAuth();
   const section = useSection();
+  const notices = useNotifications();
+  // one red count on Menu for everything still unread
+  const waiting = notices.unread + totalUnread(useChatUnread());
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { isDark, setTheme, isCustom } = useTheme();
@@ -103,7 +108,7 @@ export function Navbar() {
             </nav>
 
             {/* Desktop search + actions */}
-            <div className="hidden md:flex items-center gap-1.5 xl:gap-3">
+            <div className="hidden lg:flex items-center gap-1.5 xl:gap-3 ml-auto">
               <div className="hidden xl:block w-64 2xl:w-72">
                 <SearchBar compact />
               </div>
@@ -140,30 +145,31 @@ export function Navbar() {
               )}
             </div>
 
-            {/* Phone / tablet actions: search, notifications, menu */}
-            <div className="flex md:hidden items-center gap-1">
-              {/* on narrow phones the message icon needs this space; Search is then in the Menu */}
-              <Link href="/search" aria-label="Search" className={`p-2.5 rounded-xl text-[var(--text)] hover:bg-[var(--surface-hover)] ${CHAT_ENABLED && user ? 'max-[399px]:hidden' : ''}`}>
+            {/* Phone / tablet: search, the AI and the Menu. Messages and notifications are inside the Menu. */}
+            <div className="flex lg:hidden items-center gap-0.5 sm:gap-1.5 ml-auto">
+              <Link href="/search" aria-label="Search" className="flex h-11 w-10 items-center justify-center rounded-xl text-[var(--text)] hover:bg-[var(--surface-hover)]">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               </Link>
-              <HeaderMessages />
-              <NotificationsBell />
+              <Link href="/ai" aria-label="ANYFREEBOOK AI" className="ai-glow rounded-xl p-[2px]">
+                <span className="flex h-[38px] items-center gap-1 rounded-[10px] bg-[var(--surface)] px-2 sm:px-3 text-sm font-bold text-[var(--text)]"><span aria-hidden>✦</span>AI</span>
+              </Link>
             </div>
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden ml-1 px-3.5 py-2 rounded-xl bg-[var(--bg-secondary)] text-sm font-bold text-[var(--text)] flex items-center gap-1.5"
-              aria-label="Open menu"
+              className="lg:hidden relative shrink-0 ml-1 sm:ml-1.5 h-11 px-3 sm:px-3.5 rounded-xl bg-[var(--bg-secondary)] text-sm font-bold text-[var(--text)] flex items-center gap-1.5"
+              aria-label={waiting > 0 ? `Open menu, ${waiting} unread` : 'Open menu'}
               aria-haspopup="dialog"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h10"/></svg>
               <span className="hidden sm:inline">Menu</span>
+              <Badge count={waiting} className="absolute -top-1.5 -right-1.5" />
             </button>
           </div>
           <SectionSwitch section={section} />
         </div>
       </header>
 
-      <MobileMenuSheet section={section} open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} isDark={isDark} onToggleTheme={toggleTheme} />
+      <MobileMenuSheet notices={notices} section={section} open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} isDark={isDark} onToggleTheme={toggleTheme} />
       <MobileBottomNav section={section} />
 
       {/* Spacer for fixed navbar */}

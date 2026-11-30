@@ -30,7 +30,7 @@ export function ExploreCategories({ categories }: { categories: Category[] }) {
         <input
           value={q}
           onChange={e => setQ(e.target.value)}
-          placeholder={`Search ${categories.length} categories — e.g. "poetry", "Nigerian", "French"…`}
+          placeholder="Search categories"
           className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--text)] outline-none focus:border-[var(--primary)] placeholder:text-[var(--text-muted)]"
         />
         <div className="flex gap-1.5 flex-wrap">

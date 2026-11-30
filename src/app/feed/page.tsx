@@ -83,22 +83,22 @@ export default async function FeedPage({ searchParams }: { searchParams?: { limi
         </nav>
 
         <div className="min-w-0">
-          <div className="flex items-center justify-between gap-3 mb-3">
+          <div className="sr-only md:not-sr-only md:!flex md:items-center md:justify-between md:gap-3 md:!mb-3">
             <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">Community</h1>
-            <Link href="/feed/new" className="inline-flex items-center min-h-[44px] px-4 rounded-xl border border-[var(--primary)] text-[var(--primary)] text-sm font-semibold whitespace-nowrap">Post</Link>
+            <Link href="/feed/new" className="hidden md:inline-flex items-center min-h-[44px] px-4 rounded-xl border border-[var(--primary)] text-[var(--primary)] text-sm font-semibold whitespace-nowrap">Post</Link>
           </div>
-          <ul className="flex gap-2 overflow-x-auto scrollbar-none mb-3 lg:hidden">
-            {[['/classrooms', 'Live classes'], ['/creators/discover', 'Find authors'], ['/institutions', 'Institutions'], ['/creators', 'Publish & Earn']].map(([href, label]) => (
-              <li key={href} className="flex-shrink-0">
-                <Link href={href} className="inline-flex items-center h-9 px-4 rounded-full bg-[var(--surface)] border border-[var(--border)] text-xs font-semibold text-[var(--text-secondary)]">{label}</Link>
-              </li>
-            ))}
-          </ul>
+          {/* on phones the tabs are in the Menu; say which view this is when it isn't the usual one */}
+          {tab !== 'foryou' && (
+            <p className="lg:hidden flex items-center justify-between gap-3 mb-3 text-sm font-bold text-[var(--text)]">
+              {tab === 'live' ? 'Live classes' : 'Following'}
+              <Link href="/feed" className="inline-flex items-center min-h-[40px] px-3 rounded-full border border-[var(--border)] text-xs text-[var(--text-secondary)]">Back to For you</Link>
+            </p>
+          )}
 
-          <nav aria-label="Feed filters" className="grid grid-cols-3 mb-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
+          <nav aria-label="Feed filters" className="hidden lg:grid grid-cols-3 mb-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
             {([['foryou', 'For you', '/feed'], ['following', 'Following', '/feed?tab=following'], ['live', 'Live', '/feed?tab=live']] as const).map(([id, label, href]) => (
               <Link key={id} href={href} aria-current={tab === id ? 'page' : undefined}
-                className={`flex items-center justify-center gap-1.5 min-h-[46px] text-sm font-semibold border-b-[3px] ${tab === id ? 'border-[var(--primary)] text-[var(--text)]' : 'border-transparent text-[var(--text-muted)]'}`}>
+                className={`flex items-center justify-center gap-1.5 min-h-[44px] text-sm font-semibold border-b-[3px] ${tab === id ? 'border-[var(--primary)] text-[var(--text)]' : 'border-transparent text-[var(--text-muted)]'}`}>
                 {label}{id === 'live' && live.length > 0 && <span className="w-2 h-2 rounded-full bg-red-500" aria-label="classes live now" />}
               </Link>
             ))}

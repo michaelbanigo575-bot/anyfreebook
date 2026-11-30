@@ -1,22 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { MATERIAL_LIMIT, REQUEST_LIMIT, aiErrorText, resultText, type Ask, type Reply, type Result } from '@/lib/ai/assistant';
+import { aiErrorText, resultText, type Ask, type Reply, type Result } from '@/lib/ai/assistant';
 import { makeDocx } from '@/lib/ai/docx';
 import { storageGet, storageSet } from '@/lib/safeStorage';
+import { Composer } from './Composer';
 import { LongDoc, newDoc, savedDoc, type DocSend, type DocState } from './LongDoc';
 import { Rich } from './Rich';
 
 export type Send = (ask: Ask) => Promise<{ reply: Reply; left: number }>;
 
 const EMPTY: Ask = { request: '', material: '', answers: [], decide: false, plan: null, draft: '', change: '' };
-const STARTERS = [
-  { label: '📝 Summarise', text: 'Summarise this in simple points.' },
-  { label: '❓ Quiz me', text: 'Make 10 quiz questions from this.' },
-  { label: '💡 Explain simply', text: 'Explain this simply, with an everyday example.' },
-  { label: '🃏 Flashcards', text: 'Make flashcards from this.' },
-  { label: '✍️ Help me write', text: 'Help me write ' },
-];
 const CHANGES = ['Shorter', 'Simpler', 'More detail', 'Add examples'];
 const card = 'rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4';
 const primary = 'min-h-[48px] px-5 rounded-xl bg-[var(--primary)] text-white text-sm font-bold disabled:opacity-50';
@@ -67,7 +61,6 @@ export function AiStudio({ send, sendDoc, storageKey }: { send: Send; sendDoc: D
   const [making, setMaking] = useState<DocState | null>(null);
   const [lastDoc, setLastDoc] = useState<DocState | null>(null);
   const [ask, setAsk] = useState<Ask>(EMPTY);
-  const [showMaterial, setShowMaterial] = useState(false);
   const [reply, setReply] = useState<Reply | null>(null);
   const [picks, setPicks] = useState<string[]>([]);
   const [change, setChange] = useState('');
@@ -102,7 +95,7 @@ export function AiStudio({ send, sendDoc, storageKey }: { send: Send; sendDoc: D
     } catch (e) { setError(aiErrorText(e instanceof Error ? e.message : '')); }
     setBusy(false);
   };
-  const restart = () => { setReply(null); setAsk(EMPTY); setShowMaterial(false); setError(''); setNote(''); };
+  const restart = () => { setReply(null); setAsk(EMPTY); setError(''); setNote(''); };
 
   const download = (title: string, text: string) => {
     const blob = new Blob([makeDocx(title, text) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
@@ -130,23 +123,8 @@ export function AiStudio({ send, sendDoc, storageKey }: { send: Send; sendDoc: D
 
       {!making && (<>
       {!reply && (
-        <form className={`${card} space-y-3`} onSubmit={e => { e.preventDefault(); go({ ...EMPTY, request: ask.request, material: ask.material }); }}>
-          <label className="block text-sm font-bold text-[var(--text)]" htmlFor="ai-request">What would you like to do?</label>
-          <textarea id="ai-request" rows={3} maxLength={REQUEST_LIMIT} value={ask.request} onChange={e => setAsk(a => ({ ...a, request: e.target.value }))} placeholder="e.g. Explain photosynthesis, or help me write my project on malaria" className={field} />
-          <div className="flex gap-2 overflow-x-auto no-scrollbar">
-            {STARTERS.map(s => <button key={s.label} type="button" onClick={() => { setAsk(a => ({ ...a, request: s.text })); if (!s.text.endsWith(' ')) setShowMaterial(true); }} className="shrink-0 min-h-[40px] px-3 rounded-full border border-[var(--border)] text-sm text-[var(--text-secondary)]">{s.label}</button>)}
-          </div>
-          {showMaterial ? (
-            <div>
-              <label className="block text-sm font-bold text-[var(--text)] mb-1" htmlFor="ai-material">Your notes or text</label>
-              <textarea id="ai-material" rows={8} maxLength={MATERIAL_LIMIT} value={ask.material} onChange={e => setAsk(a => ({ ...a, material: e.target.value }))} placeholder="Type or paste it here" className={field} />
-              <p className="text-xs text-[var(--text-muted)] text-right">{ask.material.length.toLocaleString('en-GB')} of {MATERIAL_LIMIT.toLocaleString('en-GB')}</p>
-            </div>
-          ) : <button type="button" onClick={() => setShowMaterial(true)} className={`${outline} w-full`}>＋ Add your notes or text</button>}
-          <button type="submit" disabled={busy || ask.request.trim().length < 3} className={`${primary} w-full`}>Go</button>
-          <button type="button" disabled={busy || ask.request.trim().length < 3} onClick={() => setMaking(newDoc(ask))} className={`${outline} w-full`}>📄 Make a PDF (up to 10 pages)</button>
-          <p className="text-xs text-[var(--text-muted)]">Your text is sent to Google’s AI, which may use it to improve its services. Don’t include private or confidential information. AI can be wrong, so check important answers.</p>
-        </form>
+        <Composer ask={ask} busy={busy} onChange={patch => setAsk(x => ({ ...x, ...patch }))}
+          onSend={() => go({ ...EMPTY, request: ask.request, material: ask.material })} onPdf={() => setMaking(newDoc(ask))} />
       )}
 
       {busy && <p role="status" className={`${card} text-sm text-[var(--text)] flex items-center gap-3 print:hidden`}><span className="w-5 h-5 shrink-0 rounded-full border-2 border-[var(--border)] border-t-[var(--primary)] animate-spin" />Sent to the AI. Waiting for its answer… {seconds}s</p>}

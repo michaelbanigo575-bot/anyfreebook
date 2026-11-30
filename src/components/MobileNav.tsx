@@ -7,6 +7,7 @@ import { useAuth } from './AuthProvider';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { SectionSwitch } from './SectionSwitch';
 import type { Section } from '@/lib/sections';
+import { NotificationList, useNotifications } from './NotificationsBell';
 import { CHAT_ENABLED } from '@/lib/chat/types';
 import { Badge, totalUnread, unreadLabel, useChatUnread } from '@/components/chat/Unread';
 
@@ -60,8 +61,26 @@ function Row({ href, children, onClick }: { href: string; children: ReactNode; o
   );
 }
 
+/** The tabs of the page being looked at; on phones and tablets they live in the Menu. */
+function pageViews(pathname: string, query: string) {
+  if (pathname === '/feed') {
+    const tab = new URLSearchParams(query).get('tab') || 'foryou';
+    return [['foryou', 'For you', '/feed'], ['following', 'Following', '/feed?tab=following'], ['live', 'Live', '/feed?tab=live']]
+      .map(([id, label, href]) => ({ label, href, on: tab === id }));
+  }
+  if (['/explore', '/trending', '/new'].includes(pathname)) {
+    return [['Categories', '/explore'], ['Trending', '/trending'], ['New', '/new']].map(([label, href]) => ({ label, href, on: pathname === href }));
+  }
+  return null;
+}
+
 /** The "Menu" sheet: big tiles for the main destinations, small links for the rest. */
-export function MobileMenuSheet({ section, open, onClose, isDark, onToggleTheme }: { section: Section; open: boolean; onClose: () => void; isDark: boolean; onToggleTheme: () => void }) {
+export function MobileMenuSheet({ section, open, onClose, isDark, onToggleTheme, notices }: { section: Section; open: boolean; onClose: () => void; isDark: boolean; onToggleTheme: () => void; notices: ReturnType<typeof useNotifications> }) {
+  const pathname = usePathname();
+  const [showNotices, setShowNotices] = useState(false);
+  const [query, setQuery] = useState('');
+  useEffect(() => { if (open) setQuery(window.location.search); else setShowNotices(false); }, [open]);
+  const views = pageViews(pathname, query);
   const tiles = section === 'community'
     ? [
       { label: 'Live classes', href: '/classrooms', emoji: '🎓' },
@@ -80,6 +99,21 @@ export function MobileMenuSheet({ section, open, onClose, isDark, onToggleTheme 
   return (
     <Sheet open={open} onClose={onClose} title="Menu">
       <SectionSwitch section={section} inMenu onPick={onClose} />
+      {views && (
+        <nav aria-label="Views on this page" className="grid grid-cols-3 gap-1 p-1 mb-3 rounded-2xl bg-[var(--bg-secondary)]">
+          {views.map(v => <Link key={v.href} href={v.href} onClick={onClose} aria-current={v.on ? 'page' : undefined} className={`flex items-center justify-center min-h-[44px] rounded-xl text-sm font-semibold ${v.on ? 'bg-[var(--primary)] text-white' : 'text-[var(--text-secondary)]'}`}>{v.label}</Link>)}
+        </nav>
+      )}
+      {notices.user && (
+        <div className="mb-1">
+          <button type="button" aria-expanded={showNotices} className={rowClass}
+            onClick={() => { setShowNotices(v => !v); if (!showNotices && notices.unread > 0) notices.markAllRead(); }}>
+            <span className="flex items-center gap-2">🔔 Notifications<Badge count={notices.unread} /></span>
+            <span aria-hidden className="text-[var(--text-muted)]">{showNotices ? '▴' : '▾'}</span>
+          </button>
+          {showNotices && <div className="max-h-72 overflow-y-auto rounded-2xl border border-[var(--border-subtle)]"><NotificationList items={notices.items} onPick={onClose} /></div>}
+        </div>
+      )}
       <Row href="/ai" onClick={onClose}>✨ ANYFREEBOOK AI</Row>
       {CHAT_ENABLED && user && (
         <Row href="/messages" onClick={onClose}><span aria-label={unreadLabel(chat)} className="flex items-center gap-2">💬 Messages and groups<Badge count={totalUnread(chat)} /></span></Row>

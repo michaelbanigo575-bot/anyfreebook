@@ -30,13 +30,10 @@ function timeAgo(iso: string, now: number | null): string {
   return `${Math.floor(hr / 24)}d`;
 }
 
-export function NotificationsBell() {
+export function useNotifications() {
   const { user } = useAuth();
   const [items, setItems] = useState<Notification[]>([]);
   const [unread, setUnread] = useState(0);
-  const [open, setOpen] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const now = useNow();
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -67,6 +64,46 @@ export function NotificationsBell() {
     return () => { sb.removeChannel(channel); };
   }, [user, load]);
 
+  const markAllRead = useCallback(async () => {
+    if (!user) return;
+    // Wrapped so a failure can never surface as an unhandled rejection from a click.
+    try {
+      const sb = createClient();
+      const { error } = await sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null).eq('user_id', user.id);
+      if (error) return;
+      setUnread(0);
+      setItems(prev => prev.map(n => ({ ...n, read_at: n.read_at || new Date().toISOString() })));
+    } catch {
+      // Leave the unread badge as-is; the next open retries the write.
+    }
+  }, [user]);
+
+  return { user, items: user ? items : [], unread: user ? unread : 0, markAllRead };
+}
+
+export function NotificationList({ items, onPick }: { items: Notification[]; onPick: () => void }) {
+  const now = useNow();
+  if (items.length === 0) return <p className="text-xs text-[var(--text-muted)] text-center py-5">Nothing yet — follow authors to hear when they publish or go live.</p>;
+  return (
+    <>
+      {items.map(n => (
+        <Link key={n.id} href={n.link} onClick={onPick} className="flex items-start gap-3 px-4 py-3 hover:bg-[var(--surface-hover)] transition-colors border-b border-[var(--border-subtle)] last:border-0">
+          <span className="text-lg flex-shrink-0">{TYPE_ICON[n.type] || '🔔'}</span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[13px] text-[var(--text)] leading-snug">{n.title}</span>
+            <span className="block text-[10px] text-[var(--text-muted)] mt-0.5">{timeAgo(n.created_at, now)} ago</span>
+          </span>
+        </Link>
+      ))}
+    </>
+  );
+}
+
+export function NotificationsBell() {
+  const { user, items, unread, markAllRead } = useNotifications();
+  const [open, setOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+
   // Close on outside click
   useEffect(() => {
     if (!open) return;
@@ -77,21 +114,9 @@ export function NotificationsBell() {
     return () => document.removeEventListener('mousedown', onClick);
   }, [open]);
 
-  const toggleOpen = async () => {
-    const next = !open;
-    setOpen(next);
-    if (next && unread > 0 && user) {
-      // Mark all read. Wrapped so a failure can never surface as an
-      // unhandled rejection from this click handler.
-      try {
-        const sb = createClient();
-        await sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null).eq('user_id', user.id);
-        setUnread(0);
-        setItems(prev => prev.map(n => ({ ...n, read_at: n.read_at || new Date().toISOString() })));
-      } catch {
-        // Leave the unread badge as-is; the next open retries the write.
-      }
-    }
+  const toggleOpen = () => {
+    setOpen(!open);
+    if (!open && unread > 0) markAllRead();
   };
 
   if (!user) return null;
@@ -116,26 +141,7 @@ export function NotificationsBell() {
             <h3 className="text-sm font-bold text-[var(--text)]">Notifications</h3>
           </div>
           <div className="max-h-[60vh] md:max-h-96 overflow-y-auto overscroll-contain">
-            {items.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)] text-center py-5">
-                Nothing yet — follow authors to hear when they publish or go live.
-              </p>
-            ) : (
-              items.map(n => (
-                <Link
-                  key={n.id}
-                  href={n.link}
-                  onClick={() => setOpen(false)}
-                  className="flex items-start gap-3 px-4 py-3 hover:bg-[var(--surface-hover)] transition-colors border-b border-[var(--border-subtle)] last:border-0"
-                >
-                  <span className="text-lg flex-shrink-0">{TYPE_ICON[n.type] || '🔔'}</span>
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-[13px] text-[var(--text)] leading-snug">{n.title}</span>
-                    <span className="block text-[10px] text-[var(--text-muted)] mt-0.5">{timeAgo(n.created_at, now)} ago</span>
-                  </span>
-                </Link>
-              ))
-            )}
+            <NotificationList items={items} onPick={() => setOpen(false)} />
           </div>
         </div>
       )}

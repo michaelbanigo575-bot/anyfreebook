@@ -61,9 +61,10 @@ export async function POST(request: NextRequest) {
   const index = Number(b?.index);
   const docId = String(b?.docId || '');
   if (b?.step !== 'section' || !UUID.test(docId) || !Number.isInteger(index) || index < 0 || index >= outline.sections.length) return reply({ code: 'ai:failed' }, 400);
+  const earlier = (Array.isArray(b.earlier) ? b.earlier.slice(0, 10) : []).map(w => ({ text: String((w as { text?: unknown })?.text || '').slice(0, 600), visual: null }));
   const call = await sb.rpc('ai_doc_call', { p_user: user.id, p_doc: docId, p_index: index });
   if (call.error) return refuse(call.error.message);
-  const written = await askJson(sectionPrompt(ask, notes, outline, index), apiKey, raw => checkSection(raw, notes)).catch(() => null);
+  const written = await askJson(sectionPrompt(ask, notes, outline, index, earlier), apiKey, raw => checkSection(raw, notes)).catch(() => null);
   if (!written) return reply({ code: 'ai:section-failed' }, 502);
   await sb.rpc('ai_doc_written', { p_user: user.id, p_doc: docId });
   return reply({ section: written });

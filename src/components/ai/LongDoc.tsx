@@ -61,7 +61,8 @@ export function LongDoc({ send, storageKey, start, onClose, onDownloadWord }: {
       }
       for (let i = d.written.length; i < d.outline!.sections.length && alive.current; i++) {
         setBusy(`Writing section ${i + 1} of ${d.outline!.sections.length}: ${d.outline!.sections[i].heading}`);
-        const out = await send({ ...base(d), step: 'section', outline: d.outline, docId: d.docId, index: i });
+        const out = await send({ ...base(d), step: 'section', outline: d.outline, docId: d.docId, index: i,
+          earlier: d.written.map(w => ({ text: w.text.slice(0, 600) })) });
         if (!out.section) throw new Error('ai:section-failed');
         const visual = out.section.visual && !repeated(out.section.visual, d.written) ? out.section.visual : null;
         d = { ...d, written: [...d.written, { ...out.section, visual }] };
@@ -128,10 +129,10 @@ export function LongDoc({ send, storageKey, start, onClose, onDownloadWord }: {
               {o.subtitle && <p className="mt-2 text-[var(--text-secondary)]">{o.subtitle}</p>}
               <p className="mt-4 text-xs text-[var(--text-muted)]">Drafted with ANYFREEBOOK AI</p>
             </div>
-            <nav aria-label="Contents">
+            <div className="doc-contents">
               <p className="font-bold">Contents</p>
               <ol className="list-decimal pl-5 text-sm">{o.sections.map((s, i) => <li key={i}>{s.heading}</li>)}</ol>
-            </nav>
+            </div>
             {doc.written.map((w, i) => (
               <section key={i} className="space-y-3">
                 <h3 className="font-serif-title text-xl font-bold">{i + 1}. {o.sections[i].heading}</h3>

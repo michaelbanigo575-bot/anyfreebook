@@ -1,7 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
+import { LINK_GROUPS, SOCIAL_LINKS } from '@/lib/siteLinks';
+import { CATALOGUE } from '@/lib/catalogueStats';
 import { SETTINGS_STORAGE_KEY, applyAppearance } from '@/lib/preferences';
 
 interface Settings {
@@ -91,6 +94,9 @@ export default function SettingsPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => { setSettings(loadSettings()); }, []);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab') === 'links') setActiveSection('links');
+  }, []);
 
   // Appearance preferences are applied to the page as soon as they change.
   useEffect(() => { applyAppearance(settings.appearance); }, [settings.appearance]);
@@ -148,6 +154,7 @@ export default function SettingsPage() {
   };
 
   const sections = [
+    { id: 'links', label: 'Help & links', icon: '🔗' },
     { id: 'appearance', label: 'Appearance', icon: '🎨' },
     { id: 'reader', label: 'Reader', icon: '📖' },
     { id: 'audio', label: 'Audio & TTS', icon: '🎧' },
@@ -191,6 +198,23 @@ export default function SettingsPage() {
 
         {/* Content */}
         <div className="flex-1 max-w-2xl">
+          {activeSection === 'links' && (
+            <SettingsSection title="Help & links">
+              {LINK_GROUPS.map(group => (
+                <div key={group.title}>
+                  <h3 className="text-sm font-bold text-[var(--text)] mb-1">{group.title}</h3>
+                  <ul className="grid grid-cols-2 gap-x-3">
+                    {group.links.map(l => <li key={l.href}><Link href={l.href} className="flex items-center min-h-[42px] text-sm text-[var(--text-secondary)] hover:text-[var(--primary)]">{l.label}</Link></li>)}
+                  </ul>
+                </div>
+              ))}
+              <div className="flex flex-wrap gap-2">
+                {SOCIAL_LINKS.map(x => <a key={x.name} href={x.url} target="_blank" rel="noopener noreferrer me" className="inline-flex items-center min-h-[40px] px-3 rounded-full border border-[var(--border)] text-sm text-[var(--text-secondary)]">{x.name}</a>)}
+              </div>
+              <Note>A free book aggregator. {CATALOGUE.liveBooks} free books and papers from {CATALOGUE.fields} fields, searched live across {CATALOGUE.sources} open-access sources. All books come from legal, open-access repositories.</Note>
+            </SettingsSection>
+          )}
+
           {activeSection === 'appearance' && (
             <SettingsSection title="Appearance">
               <ThemeSwitcher />

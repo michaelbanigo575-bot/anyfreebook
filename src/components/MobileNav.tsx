@@ -101,6 +101,8 @@ export function MobileMenuSheet({ section, open, onClose, isDark, onToggleTheme 
       <Row href="/library" onClick={onClose}>My library</Row>
       <Row href="/study-plan" onClick={onClose}>Study Plan</Row>
       <Row href="/rewards" onClick={onClose}>Rewards</Row>
+      <Row href="/settings" onClick={onClose}>Settings</Row>
+      <Row href="/settings?tab=links" onClick={onClose}>Help &amp; links</Row>
       <div className="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-[var(--border-subtle)]">
         <LanguageSwitcher compact />
         <button onClick={onToggleTheme} className="px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text)] active:scale-95 transition-transform">

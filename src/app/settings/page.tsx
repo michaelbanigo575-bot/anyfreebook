@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
+import { FestiveSetting } from '@/components/festive/FestiveTouches';
 import { LINK_GROUPS, SOCIAL_LINKS } from '@/lib/siteLinks';
 import { CATALOGUE } from '@/lib/catalogueStats';
 import { SETTINGS_STORAGE_KEY, applyAppearance } from '@/lib/preferences';
@@ -218,6 +219,7 @@ export default function SettingsPage() {
           {activeSection === 'appearance' && (
             <SettingsSection title="Appearance">
               <ThemeSwitcher />
+              <FestiveSetting />
               <ToggleSetting label="Enable animations" value={settings.appearance.animations}
                 onChange={v => update('appearance', 'animations', v)} />
               <SelectSetting label="Font size" value={settings.appearance.fontSize}

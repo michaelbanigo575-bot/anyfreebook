@@ -1,0 +1,26 @@
+.afb-twinkle { animation: afb-twinkle 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.afb-bulb { animation: afb-bulb 1.8s ease-in-out infinite; }
+.afb-snow { animation: afb-snow 8s linear infinite; }
+.afb-sway { animation: afb-sway 3s ease-in-out infinite alternate; }
+.afb-burst { animation: afb-burst 2.6s ease-out infinite; }
+.afb-beat { animation: afb-beat 1.2s ease-in-out infinite; }
+.afb-rise { animation: afb-rise 4s ease-in-out infinite; }
+.afb-flame { animation: afb-flame .9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: bottom; }
+.afb-float { animation: afb-float 4s ease-in-out infinite alternate; }
+.afb-fade { animation: afb-fade .8s ease; }
+
+@keyframes afb-twinkle { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: .95; transform: scale(1.1); } }
+@keyframes afb-bulb { 0%, 100% { opacity: .55; filter: none; } 50% { opacity: 1; filter: drop-shadow(0 0 7px currentColor); } }
+@keyframes afb-snow { to { transform: translateY(215px); } }
+@keyframes afb-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes afb-burst { 0% { opacity: 0; transform: scale(.2); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25); } }
+@keyframes afb-beat { 0%, 100% { transform: scale(1); } 20% { transform: scale(1.09); } }
+@keyframes afb-flame { from { transform: scale(1, .86); } to { transform: scale(.94, 1.12); } }
+@keyframes afb-float { from { transform: translateY(8px); } to { transform: translateY(-10px); } }
+@keyframes afb-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes afb-rise { 0% { opacity: 0; transform: translateY(18px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .afb-twinkle, .afb-bulb, .afb-snow, .afb-sway, .afb-burst, .afb-beat, .afb-rise, .afb-flame, .afb-float, .afb-fade { animation: none; }
+  .afb-snow { display: none; }
+}

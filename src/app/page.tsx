@@ -1,4 +1,5 @@
 import { SearchBar } from '@/components/SearchBar';
+import { HomeFestive } from '@/components/festive/FestiveTouches';
 import { BookGrid } from '@/components/BookGrid';
 import { HomeCategoryFinder } from '@/components/HomeCategoryFinder';
 import { CollectionGrid } from '@/components/CollectionGrid';
@@ -89,6 +90,8 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema()) }}
       />
+
+      <HomeFestive />
 
       {/* HERO — no overflow-hidden here: the Category dropdown is absolutely
           positioned inside this section and would be clipped by it. The

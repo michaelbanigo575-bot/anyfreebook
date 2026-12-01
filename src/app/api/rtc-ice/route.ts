@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { rateLimitEdge, clientIp } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,12 @@ export const dynamic = 'force-dynamic';
  *   TURN_USERNAME
  *   TURN_CREDENTIAL
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
+  // Each call can ask Cloudflare for fresh relay credentials, so cap how often one client may.
+  // A class joins a handful of times; 20 a minute leaves room for reconnects.
+  const limit = await rateLimitEdge(`ice:${clientIp(request.headers)}`, 20, 60_000);
+  if (!limit.ok) return NextResponse.json({ error: 'Too many requests. Try again shortly.' }, { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } });
+
   // Preferred: Cloudflare TURN. The long-lived key never leaves the server; each
   // visitor gets short-lived relay credentials generated on demand.
   const keyId = process.env.TURN_KEY_ID;

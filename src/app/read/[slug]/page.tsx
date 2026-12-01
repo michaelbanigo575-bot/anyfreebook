@@ -180,7 +180,7 @@ export default async function ReadPublicationPage({ params, searchParams }: { pa
               </a>
             </div>
           </div>
-          <DocumentReader url={pub.external_url} title={pub.title} height="75vh" />
+          <DocumentReader url={pub.external_url} title={pub.title} />
         </section>
       )}
 

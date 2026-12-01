@@ -1,6 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { TextBook } from '@/components/reader/TextBook';
+import { ReaderFrame, barBtn } from '@/components/reader/ReaderFrame';
+import { LibrarySheet, ListenSheet, MarkSheet } from '@/components/reader/Panels';
+import { docKey, exportMarkup, uid, useBookState, type Chapter, type Mark } from '@/lib/reader/marks';
+import { useSpeech } from '@/lib/reader/speech';
 
 /**
  * The ANYFREEBOOK Reader — our own branded document viewer, used everywhere
@@ -41,7 +46,7 @@ export function proxied(url: string): string {
   return isExternal(url) ? `/api/book-proxy?url=${encodeURIComponent(url)}` : url;
 }
 
-export function DocumentReader({ url, title, height = '65vh', mode: modeOverride }: Props) {
+export function DocumentReader({ url, title, height = 'clamp(260px, 40vh, 440px)', mode: modeOverride }: Props) {
   const mode = modeOverride || detectMode(url);
   const [pdfFailed, setPdfFailed] = useState(false);
 
@@ -170,7 +175,6 @@ function bytesToReadable(buf: ArrayBuffer): string | null {
 function TextStage({ url, title, height }: { url: string; title?: string; height: string }) {
   const [text, setText] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const [fontSize, setFontSize] = useState(19);
 
   useEffect(() => {
     let cancelled = false;
@@ -188,8 +192,6 @@ function TextStage({ url, title, height }: { url: string; title?: string; height
     return () => { cancelled = true; };
   }, [url]);
 
-  const btn = 'px-2 py-1 rounded-md text-[11px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]';
-
   if (failed) {
     return (
       <div className="rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface)]">
@@ -204,29 +206,19 @@ function TextStage({ url, title, height }: { url: string; title?: string; height
     );
   }
 
-  return (
-    <div className="rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface)] flex flex-col">
-      <ReaderBar title={title} url={url}>
-        <button onClick={() => setFontSize(s => Math.max(13, s - 1))} className={btn} title="Smaller text">A−</button>
-        <button onClick={() => setFontSize(s => Math.min(28, s + 1))} className={btn} title="Larger text">A+</button>
-      </ReaderBar>
-      <div className="overflow-auto bg-[var(--bg-secondary)]" style={{ height }}>
-        {text === null ? (
-          <div className="flex flex-col items-center justify-center gap-3 text-[var(--text-muted)] text-sm h-full">
-            <span className="w-8 h-8 rounded-full border-2 border-[var(--border)] border-t-[var(--primary)] animate-spin" />
-            Opening in the ANYFREEBOOK Reader…
-          </div>
-        ) : (
-          <article
-            className="mx-auto max-w-2xl px-4 sm:px-6 py-6 sm:py-5 whitespace-pre-wrap break-words font-serif font-medium text-[var(--text)]"
-            style={{ fontSize, lineHeight: 1.75, hyphens: 'auto' }}
-          >
-            {text}
-          </article>
-        )}
+  if (text === null) {
+    return (
+      <div className="rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface)]">
+        <ReaderBar title={title} url={url} />
+        <div className="flex flex-col items-center justify-center gap-3 text-[var(--text-muted)] text-sm bg-[var(--bg-secondary)]" style={{ height }}>
+          <span className="w-8 h-8 rounded-full border-2 border-[var(--border)] border-t-[var(--primary)] animate-spin" />
+          Opening in the ANYFREEBOOK Reader…
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
+
+  return <TextBook text={text} url={url} title={title} height={height} />;
 }
 
 /* ---------- PDF viewer (PDF.js) — TikTok-style vertical swipe between pages ---------- */
@@ -238,9 +230,13 @@ interface PdfDoc {
     render: (o: { canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }) => PdfRenderTask;
     /** pdf.js frees the document's font/image/worker resources through this. */
     cleanup: () => void;
+    getTextContent: () => Promise<{ items: { str?: string }[] }>;
   }>;
   /** Releases the worker + document resources. Required to avoid leaking memory. */
   destroy: () => Promise<void>;
+  getOutline: () => Promise<{ title: string; dest: unknown; items?: unknown[] }[] | null>;
+  getDestination: (id: string) => Promise<unknown[] | null>;
+  getPageIndex: (ref: unknown) => Promise<number>;
 }
 
 /**
@@ -256,7 +252,6 @@ interface PdfRenderTask {
 }
 
 function PdfStage({ url, title, height, onFail }: { url: string; title?: string; height: string; onFail: () => void }) {
-  const containerRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<(HTMLDivElement | null)[]>([]);
   const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -265,6 +260,9 @@ function PdfStage({ url, title, height, onFail }: { url: string; title?: string;
   // page can cancel and await the first instead of racing it on one canvas.
   const renderTasks = useRef<Map<number, PdfRenderTask>>(new Map());
   const docRef = useRef<PdfDoc | null>(null);
+  const restored = useRef(false);
+  const resumed = useRef(false);
+  const pageRef = useRef(1);
 
   const [numPages, setNumPages] = useState(0);
   const [page, setPage] = useState(1);
@@ -274,7 +272,14 @@ function PdfStage({ url, title, height, onFail }: { url: string; title?: string;
   // until the cache is invalidated.
   const [fitRevision, setFitRevision] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [sheet, setSheet] = useState<'library' | 'listen' | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [status, setStatus] = useState('');
+  pageRef.current = page;
+
+  const book = useBookState(docKey(url));
+  const speech = useSpeech();
 
   // Load the document once
   useEffect(() => {
@@ -295,6 +300,23 @@ function PdfStage({ url, title, height, onFail }: { url: string; title?: string;
         docRef.current = doc as unknown as PdfDoc;
         setNumPages(doc.numPages);
         setLoading(false);
+        // the book's own contents list, when it has one
+        (async () => {
+          try {
+            const d = doc as unknown as PdfDoc;
+            const outline = await d.getOutline();
+            if (!outline) return;
+            const out: Chapter[] = [];
+            for (const item of outline.slice(0, 80)) {
+              let dest = item.dest;
+              if (typeof dest === 'string') dest = await d.getDestination(dest);
+              if (!Array.isArray(dest)) continue;
+              const index = typeof dest[0] === 'object' ? await d.getPageIndex(dest[0]) : Number(dest[0]);
+              if (Number.isFinite(index) && item.title) out.push({ label: item.title.trim(), loc: index + 1 });
+            }
+            if (!cancelled) setChapters(out);
+          } catch { /* no contents list */ }
+        })();
       } catch {
         if (!cancelled) onFail(); // CORS or corrupt file → iframe fallback
       }
@@ -339,12 +361,16 @@ function PdfStage({ url, title, height, onFail }: { url: string; title?: string;
     const base = pdfPage.getViewport({ scale: 1 });
     const fitScale = Math.min((section.clientWidth - 24) / base.width, (section.clientHeight - 24) / base.height);
     const scale = fitScale * zoom;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const viewport = pdfPage.getViewport({ scale: scale * dpr });
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    canvas.style.width = `${viewport.width / dpr}px`;
-    canvas.style.height = `${viewport.height / dpr}px`;
+    // Draw at the screen's own sharpness (many phones are 3x) and never below 1.5x, so text
+    // stays crisp when the browser shrinks the picture to fit. Capped so a huge page can't use up the phone's memory.
+    let drawScale = scale * Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 3);
+    const MAX_PIXELS = 14_000_000;
+    if (base.width * base.height * drawScale * drawScale > MAX_PIXELS) drawScale = Math.sqrt(MAX_PIXELS / (base.width * base.height));
+    const viewport = pdfPage.getViewport({ scale: drawScale });
+    canvas.width = Math.floor(viewport.width);
+    canvas.height = Math.floor(viewport.height);
+    canvas.style.width = `${base.width * scale}px`;
+    canvas.style.height = `${base.height * scale}px`;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const task = pdfPage.render({ canvasContext: ctx, viewport });
@@ -359,19 +385,18 @@ function PdfStage({ url, title, height, onFail }: { url: string; title?: string;
     }
   }, [zoom, fitRevision]);
 
-  // Track the current page and lazy-render nearby pages from scroll position
-  // directly — deterministic (scrollTop / section height), so it works the
-  // same for a real touch swipe, a mouse-wheel scroll, or a programmatic
-  // scrollIntoView jump. Never renders the whole document upfront, so a
-  // 500-page PDF opens as fast as a 5-page one.
+  // Track the current page and lazy-render nearby pages from scroll position.
+  // Pages sit side by side, so it is scrollLeft / page width: deterministic, and the same
+  // for a finger swipe, a trackpad, or a jump. Never renders the whole document upfront,
+  // so a 500-page PDF opens as fast as a 5-page one.
   useEffect(() => {
     if (loading || numPages === 0) return;
     const scroller = scrollerRef.current;
     if (!scroller) return;
 
     const syncFromScroll = () => {
-      const sectionHeight = scroller.clientHeight || 1;
-      const current = Math.min(numPages, Math.max(1, Math.round(scroller.scrollTop / sectionHeight) + 1));
+      const width = scroller.clientWidth || 1;
+      const current = Math.min(numPages, Math.max(1, Math.round(scroller.scrollLeft / width) + 1));
       setPage(p => (p === current ? p : current));
       // Render the current page plus one ahead/behind so the swipe never shows a blank page
       [current - 1, current, current + 1].forEach(p => { if (p >= 1 && p <= numPages) renderPageAt(p); });
@@ -380,9 +405,7 @@ function PdfStage({ url, title, height, onFail }: { url: string; title?: string;
     syncFromScroll(); // render page 1 immediately on open
     // A plain timeout-debounce rather than requestAnimationFrame: rAF is
     // throttled/suspended in background or non-focused tabs by design, which
-    // would silently stall page tracking there. Scroll-snap fires only a
-    // handful of scroll events per page turn, so no debounce is even
-    // strictly necessary — this just avoids redundant work mid-gesture.
+    // would silently stall page tracking there.
     let timer: ReturnType<typeof setTimeout> | null = null;
     const onScroll = () => { if (timer) clearTimeout(timer); timer = setTimeout(syncFromScroll, 50); };
     scroller.addEventListener('scroll', onScroll, { passive: true });
@@ -396,21 +419,19 @@ function PdfStage({ url, title, height, onFail }: { url: string; title?: string;
     [page - 1, page, page + 1].forEach(p => { if (p >= 1 && p <= numPages) renderPageAt(p); });
   }, [zoom, loading, page, numPages, renderPageAt]);
 
-  useEffect(() => {
-    const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
-
-  // The fit scale is derived from the section size, so a rotation or a window
-  // resize leaves the cached page rendered at the old size (letterboxed).
-  // Bumping the revision invalidates the cache; the render effect below then
-  // re-draws the visible pages at the new fit scale.
+  // The fit scale is derived from the section size, so a rotation, a window resize or going
+  // full screen leaves the cached page rendered at the old size (letterboxed). Bumping the
+  // revision invalidates the cache; the effect above then re-draws the visible pages, and the
+  // deck is moved back to the same page at the new width.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const onViewportChange = () => {
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => setFitRevision(r => r + 1), 150);
+      timer = setTimeout(() => {
+        setFitRevision(r => r + 1);
+        const s = scrollerRef.current;
+        if (s) s.scrollTo({ left: (pageRef.current - 1) * s.clientWidth });
+      }, 150);
     };
     window.addEventListener('resize', onViewportChange);
     window.addEventListener('orientationchange', onViewportChange);
@@ -421,93 +442,143 @@ function PdfStage({ url, title, height, onFail }: { url: string; title?: string;
     };
   }, []);
 
-  const goToPage = useCallback((target: number) => {
+  const goToPage = useCallback((target: number, instant = false) => {
+    const s = scrollerRef.current;
+    if (!s) return;
     const clamped = Math.max(1, Math.min(numPages, target));
-    sectionRefs.current[clamped - 1]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    s.scrollTo({ left: (clamped - 1) * s.clientWidth, behavior: instant ? 'auto' : 'smooth' });
   }, [numPages]);
 
-  // Swipe is native (CSS scroll-snap) on touch; arrow keys/PageUp/PageDown for desktop.
-  // The reader only takes the keyboard while it actually has the focus: an
-  // embedded reader must not stop the host page from being scrolled with the
-  // keyboard, so the handler is scoped to the reader's own scroller.
+  // open on the page the reader stopped at, and remember it as they read
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const active = document.activeElement as HTMLElement | null;
-      const scroller = scrollerRef.current;
-      const container = containerRef.current;
-      const insideReader = !!active && (active === container || !!scroller?.contains(active));
-      if (!insideReader) return;
-      const tag = active?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || active?.isContentEditable) return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goToPage(page + 1); }
-      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goToPage(page - 1); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [page, goToPage]);
+    if (loading || !book.ready || restored.current) return;
+    restored.current = true;
+    if (book.state.pos > 1 && book.state.pos <= numPages) {
+      // saving starts only once the deck has moved, or page 1 would overwrite the saved place
+      requestAnimationFrame(() => { goToPage(book.state.pos, true); setTimeout(() => { resumed.current = true; }, 400); });
+    } else resumed.current = true;
+  }, [loading, book.ready, book.state.pos, numPages, goToPage]);
+  const savePos = book.setPos;
+  useEffect(() => { if (resumed.current && !loading) savePos(page); }, [page, loading, savePos]);
 
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else containerRef.current?.requestFullscreen().catch(() => {});
+  // Swipe is native (CSS scroll-snap) on touch; arrow keys/PageUp/PageDown for desktop.
+  // The reader only takes the keyboard while it has the focus, so an embedded reader
+  // never stops the host page from being scrolled with the keyboard.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const tag = (e.target as HTMLElement).tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goToPage(page + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goToPage(page - 1); }
   };
 
-  const btn = 'px-2 py-1 rounded-md text-[11px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] disabled:opacity-40';
-  const chevron = 'w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center text-lg disabled:opacity-30 disabled:hover:bg-black/40 backdrop-blur-sm transition-colors';
+  /* ----- listening, bookmarks, notes ----- */
+
+  const readPage = useCallback(async (n: number) => {
+    const doc = docRef.current;
+    if (!doc) return;
+    setStatus('');
+    try {
+      const content = await (await doc.getPage(n)).getTextContent();
+      const text = content.items.map(i => i.str || '').join(' ').replace(/\s+/g, ' ').trim();
+      if (text.length < 20) { setStatus('This page is a picture, so there is no text to read aloud.'); speech.stop(); return; }
+      speech.play([text], 0, () => {}, () => { if (n < numPages) { goToPage(n + 1); readPage(n + 1); } });
+    } catch { setStatus('This page could not be read aloud.'); }
+  }, [numPages, goToPage, speech]);
+  const playButton = () => {
+    if (speech.state === 'playing') speech.pause();
+    else if (speech.state === 'paused') speech.resume();
+    else readPage(page);
+  };
+
+  const here = book.state.marks.filter(m => m.kind === 'bookmark' && m.loc === page);
+  const toggleBookmark = () => {
+    if (here.length) here.forEach(m => book.remove(m.id));
+    else book.add([{ id: uid(), kind: 'bookmark', loc: page, at: Date.now() }]);
+  };
+  const addNote = () => {
+    const id = uid();
+    book.add([{ id, kind: 'note', loc: page, at: Date.now() }]);
+    setEditing(id);
+  };
+  const where = (m: Mark) => `Page ${m.loc}`;
+  const editingMark = editing ? book.state.marks.find(m => m.id === editing) : undefined;
+  const closeEditor = (saved?: boolean) => {
+    // a note closed without any words is dropped, but never one that was just saved
+    if (!saved && editingMark && editingMark.kind === 'note' && !editingMark.note) book.remove(editingMark.id);
+    setEditing(null);
+  };
+
+  const btn = 'min-h-[44px] flex-1 rounded-xl text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface-hover)]';
+  const chevron = 'absolute top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-lg text-white backdrop-blur-sm transition-colors hover:bg-black/60 disabled:opacity-30 [@media(pointer:fine)]:flex';
 
   return (
-    <div ref={containerRef} className="rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface)] flex flex-col">
-      <ReaderBar title={title} url={url}>
-        <button onClick={() => setZoom(z => Math.max(0.5, +(z - 0.25).toFixed(2)))} className={btn} title="Zoom out">−</button>
-        <span className="text-[10px] text-[var(--text-muted)] w-9 text-center">{Math.round(zoom * 100)}%</span>
-        <button onClick={() => setZoom(z => Math.min(3, +(z + 0.25).toFixed(2)))} className={btn} title="Zoom in">+</button>
-        <button onClick={toggleFullscreen} className={btn} title="Fullscreen">{isFullscreen ? '🗗' : '⛶'}</button>
-      </ReaderBar>
-
-      <div className="relative bg-[#111] overflow-hidden" style={{ height: isFullscreen ? '100%' : height }}>
-        {loading ? (
-          <div className="flex flex-col items-center justify-center gap-3 text-white/70 text-sm h-full">
-            <span className="w-8 h-8 rounded-full border-2 border-white/20 border-t-white animate-spin" />
-            Opening in the ANYFREEBOOK Reader…
+    <ReaderFrame
+      title={title}
+      height={height}
+      bg="#111"
+      top={<>
+        <button type="button" onClick={() => setZoom(z => Math.max(0.5, +(z - 0.25).toFixed(2)))} className={barBtn} title="Zoom out" aria-label="Zoom out">−</button>
+        <span className="hidden w-9 text-center text-[10px] text-[var(--text-muted)] min-[400px]:inline">{Math.round(zoom * 100)}%</span>
+        <button type="button" onClick={() => setZoom(z => Math.min(3, +(z + 0.25).toFixed(2)))} className={barBtn} title="Zoom in" aria-label="Zoom in">+</button>
+        <button type="button" onClick={toggleBookmark} className={barBtn} aria-pressed={here.length > 0} aria-label={here.length ? 'Remove bookmark' : 'Bookmark this page'} title="Bookmark">{here.length ? '★' : '☆'}</button>
+      </>}
+      bottom={!loading && (
+        <div className="px-2 pb-1 pt-1.5">
+          <p className="mx-1 mb-1 text-[11px] tabular-nums text-[var(--text-muted)]" role="status">{status || `Page ${page} of ${numPages}`}</p>
+          <div className="flex gap-1">
+            <button type="button" className={btn} onClick={() => setSheet('library')}>☰ {chapters.length ? 'Contents' : 'Notes'}</button>
+            <button type="button" className={btn} onClick={addNote}>✎ Note</button>
+            {speech.supported && <button type="button" className={btn} onClick={playButton} aria-label={speech.state === 'playing' ? 'Pause reading aloud' : 'Read this page aloud'}>{speech.state === 'playing' ? '⏸ Pause' : '🔊 Listen'}</button>}
+            {speech.supported && speech.state !== 'idle' && <button type="button" className="min-h-[44px] w-12 rounded-xl text-sm text-[var(--text)]" onClick={() => setSheet('listen')} aria-label="Reading speed and voice">⚙</button>}
+            {speech.supported && speech.state !== 'idle' && <button type="button" className="min-h-[44px] w-12 rounded-xl text-sm text-[var(--text)]" onClick={speech.stop} aria-label="Stop reading aloud">■</button>}
           </div>
-        ) : (
-          <>
-            {/* Vertical swipe deck — native scroll-snap gives real touch-swipe for free.
-                Explicit height (not h-full) because this sits in a flex column where
-                percentage heights don't reliably resolve against an auto-height ancestor. */}
-            <div
-              ref={scrollerRef}
-              tabIndex={0}
-              role="region"
-              aria-label="Document pages — use the arrow keys, Page Up or Page Down to turn pages"
-              className="w-full overflow-y-auto overscroll-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-              style={{ height: isFullscreen ? '100%' : height, scrollSnapType: 'y mandatory' }}
-            >
-              {Array.from({ length: numPages }, (_, i) => (
-                <div
-                  key={i}
-                  ref={el => { sectionRefs.current[i] = el; }}
-                  className="w-full flex items-center justify-center overflow-auto p-3"
-                  style={{ height: isFullscreen ? '100%' : height, scrollSnapAlign: 'start', scrollSnapStop: 'always' }}
-                >
-                  {/* The canvas is a pure visual rendering of the PDF page; the document text
-                      lives in the PdfDoc and is not exposed to AT, so the canvas
-                      is decorative to a screen reader. */}
-                  <canvas ref={el => { canvasRefs.current[i] = el; }} aria-hidden="true" className="shadow-2xl rounded-sm flex-shrink-0" />
-                </div>
-              ))}
-            </div>
-
-            {/* TikTok-style side rail: up/down + page counter */}
-            <div className="absolute right-3 bottom-3 flex flex-col items-center gap-2">
-              <button onClick={() => goToPage(page - 1)} disabled={page <= 1} className={chevron} title="Previous page (↑)">︿</button>
-              <span className="px-2 py-1 rounded-full bg-black/40 backdrop-blur-sm text-white text-[10px] font-bold whitespace-nowrap">
-                {page} / {numPages}
-              </span>
-              <button onClick={() => goToPage(page + 1)} disabled={page >= numPages} className={chevron} title="Next page (↓)">﹀</button>
-            </div>
-          </>
+        </div>
+      )}
+      overlay={<>
+        {sheet === 'library' && (
+          <LibrarySheet title={title || 'This document'} chapters={chapters} marks={book.state.marks} where={where}
+            onJump={loc => { setSheet(null); goToPage(loc); }} onRemove={book.remove}
+            onExportText={() => exportMarkup(title || 'Notes', book.state.marks, where)} onClose={() => setSheet(null)} />
         )}
-      </div>
-    </div>
+        {sheet === 'listen' && <ListenSheet speech={speech} onClose={() => setSheet(null)} />}
+        {editingMark && <MarkSheet key={editingMark.id} mark={editingMark} quote={`Page ${editingMark.loc}`} onSave={patch => book.edit(editingMark.id, patch)} onRemove={() => { book.remove(editingMark.id); setEditing(null); }} onClose={closeEditor} />}
+      </>}
+    >
+      {() => loading ? (
+        <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-white/70">
+          <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+          Opening in the ANYFREEBOOK Reader…
+        </div>
+      ) : (
+        <>
+          {/* Pages sit side by side: native scroll-snap gives a real sideways swipe on touch. */}
+          <div
+            ref={scrollerRef}
+            tabIndex={0}
+            role="region"
+            aria-label="Document pages. Swipe sideways, or use the arrow keys, Page Up or Page Down to turn pages"
+            onKeyDown={onKeyDown}
+            className="absolute inset-0 flex overflow-x-auto overflow-y-hidden overscroll-x-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            style={{ scrollSnapType: 'x mandatory', scrollbarWidth: 'none' }}
+          >
+            {Array.from({ length: numPages }, (_, i) => (
+              <div
+                key={i}
+                ref={el => { sectionRefs.current[i] = el; }}
+                className="flex h-full w-full flex-shrink-0 items-center justify-center overflow-auto p-3"
+                style={{ scrollSnapAlign: 'start', scrollSnapStop: 'always' }}
+              >
+                {/* The canvas is a pure visual rendering of the PDF page; the document text
+                    lives in the PdfDoc and is not exposed to AT, so the canvas
+                    is decorative to a screen reader. */}
+                <canvas ref={el => { canvasRefs.current[i] = el; }} aria-hidden="true" className="flex-shrink-0 rounded-sm shadow-2xl" />
+              </div>
+            ))}
+          </div>
+          <button type="button" onClick={() => goToPage(page - 1)} disabled={page <= 1} className={`${chevron} left-2`} aria-label="Previous page">‹</button>
+          <button type="button" onClick={() => goToPage(page + 1)} disabled={page >= numPages} className={`${chevron} right-2`} aria-label="Next page">›</button>
+        </>
+      )}
+    </ReaderFrame>
   );
 }

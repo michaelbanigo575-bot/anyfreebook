@@ -3,6 +3,8 @@
 import { useEffect, useCallback, useRef } from 'react';
 import type { Book } from '@/lib/data';
 import { DocumentReader } from './DocumentReader';
+import { ListenHere } from './ListenHere';
+import { isAudioBook } from '@/lib/audioIds';
 
 type ReaderTarget = { mode: 'pdf' | 'text' | 'embed'; url: string };
 
@@ -161,7 +163,13 @@ export function BookPreviewModal({ book, onClose }: BookPreviewModalProps) {
         </div>
 
         {/* Preview body — the ANYFREEBOOK Reader when the source has readable content */}
-        {readerTarget ? (
+        {isAudioBook(book.id) ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+            <p className="text-5xl" aria-hidden>🎧</p>
+            <p className="text-lg font-semibold text-[var(--text)]">Listen to this audiobook</p>
+            <div className="w-full max-w-sm"><ListenHere id={book.id} title={book.title} author={book.author} coverUrl={book.coverUrl || undefined} onStarted={onClose} /></div>
+          </div>
+        ) : readerTarget ? (
           <div className="flex-1 overflow-hidden p-2 bg-[var(--bg-secondary)]">
             <DocumentReader url={readerTarget.url} mode={readerTarget.mode} title={book.title} height="min(calc(100vh - 230px), calc(90vh - 130px))" />
           </div>

@@ -3,6 +3,8 @@ import { BookCover } from './BookCover';
 import { formatCount, type Book } from '@/lib/data';
 import { cardClass } from '@/lib/ui';
 import { TiltCard } from './TiltCard';
+import { AudioCardLink } from './AudioCardLink';
+import { isAudioBook } from '@/lib/audioIds';
 
 interface BookCardProps {
   book: Book;
@@ -23,17 +25,8 @@ export function BookCard({ book, size = 'standard', priority }: BookCardProps) {
     MAGAZINE: { label: 'Magazine', emoji: '📰', tone: 'text-teal-600 dark:text-teal-300' },
     BOOK: { label: 'Book', emoji: '📚', tone: 'text-blue-600 dark:text-blue-300' },
   }[book.contentType] || { label: 'Book', emoji: '📚', tone: 'text-blue-600 dark:text-blue-300' };
-  const shownFormats = book.formats.slice(0, 3);
-  const extraFormats = book.formats.length - shownFormats.length;
-
-  return (
-    <article className="group relative h-full">
-      <TiltCard>
-      <Link
-        href={href}
-        target={isExternal ? '_blank' : undefined}
-        rel={isExternal ? 'noopener noreferrer' : undefined}
-        className={`
+  const audio = isExternal && isAudioBook(book.id);
+  const linkClass = `
           block h-full outline-none
           focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]
           ${size === 'featured'
@@ -41,8 +34,12 @@ export function BookCard({ book, size = 'standard', priority }: BookCardProps) {
             : 'rounded-2xl p-2 border border-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--surface)] hover:shadow-[var(--shadow-md)] hover:-translate-y-0.5 transition-all duration-300'
           }
           ease-[var(--ease-out-expo)]
-        `}
-      >
+        `;
+  const shownFormats = book.formats.slice(0, 3);
+  const extraFormats = book.formats.length - shownFormats.length;
+
+  const content = (
+    <>
         <div className={`flex ${size === 'featured' ? 'gap-5' : size === 'compact' ? 'flex-row gap-3' : 'flex-col gap-2'}`}>
           {/* Cover */}
           <div className="relative flex-shrink-0 self-center">
@@ -106,7 +103,26 @@ export function BookCard({ book, size = 'standard', priority }: BookCardProps) {
             </div>
           </div>
         </div>
+    </>
+  );
+
+  return (
+    <article className="group relative h-full">
+      <TiltCard>
+      {audio ? (
+        <AudioCardLink book={book} className={linkClass}>
+        {content}
+        </AudioCardLink>
+      ) : (
+      <Link
+        href={href}
+        target={isExternal ? '_blank' : undefined}
+        rel={isExternal ? 'noopener noreferrer' : undefined}
+        className={linkClass}
+      >
+        {content}
       </Link>
+      )}
       </TiltCard>
     </article>
   );

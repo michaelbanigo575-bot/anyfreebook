@@ -14,6 +14,7 @@ import { searchArchive } from '@/lib/api/archive';
 import { LiveTrendingSection } from '@/components/LiveTrendingSection';
 import { cardClass } from '@/lib/ui';
 import { ContinueReading } from '@/components/ContinueReading';
+import { ContinueListening } from '@/components/ListenHere';
 import { SponsorLine, SponsorTile, SponsorShelf } from '@/components/Sponsors';
 import { CATALOGUE, CATALOGUE_SENTENCE } from '@/lib/catalogueStats';
 import { SOURCE_REGISTRY } from '@/lib/api/sources';
@@ -134,6 +135,7 @@ export default async function HomePage() {
       </section>
 
       <ContinueReading />
+      <ContinueListening />
 
       {/* Popular picks come early on phones: books before features */}
       <section className="content-wrapper pt-2 pb-4 md:hidden">

@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon, fileIcon } from '@/components/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FocusPopup } from '@/components/ShareSheet';
 import { REPORT_REASONS, chatErrorText } from '@/lib/chat/types';
@@ -7,7 +8,7 @@ import { ACCEPT, FILE_PAGE, fileSize, type FileRules, type FilesApi, type Shared
 import { card, outline, primary } from './ChatScreen';
 
 const small = 'min-h-[40px] px-2 text-xs font-semibold';
-const icon = (name: string) => (/\.(jpe?g|png|webp)$/i.test(name) ? '🖼️' : /\.pptx$/i.test(name) ? '📊' : /\.docx$/i.test(name) ? '📝' : '📄');
+// one matching outline icon per file type, instead of emoji
 
 export function GroupFiles({ api, groupId, canPost, isAdmin, say }: { api: FilesApi; groupId: string; canPost: boolean; isAdmin: boolean; say: (t: string) => void }) {
   const [rules, setRules] = useState<FileRules | null>(null);
@@ -76,7 +77,7 @@ export function GroupFiles({ api, groupId, canPost, isAdmin, say }: { api: Files
         {files.map(f => (
           <li key={f.id} className={`${card} p-3`}>
             <div className="flex items-start gap-3">
-              <span aria-hidden className="text-2xl">{icon(f.name)}</span>
+              <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-secondary)] text-[var(--text-secondary)]"><Icon name={fileIcon(f.name)} size={20} /></span>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-[var(--text)] break-all">{f.name}</p>
                 <p className="text-xs text-[var(--text-muted)]">{fileSize(f.size)} · {f.uploader}</p>

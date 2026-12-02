@@ -383,7 +383,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
 
               {room.material_url ? (
                 <div className="p-2">
-                  <DocumentReader url={room.material_url} title={room.material_title || 'Class material'} height="60vh" />
+                  <DocumentReader url={room.material_url} title={room.material_title || 'Class material'} height="60vh" live={{ classroomId: room.id, isHost }} />
                 </div>
               ) : isHost && (
                 <div className="p-4 space-y-2">

@@ -5,6 +5,7 @@ import worker from './.open-next/worker.js';
 const CRON_ROUTES = {
   '0 3 * * *': '/api/cron/end-stale-classes',
   '0 8 * * *': '/api/cron/daily-distribution',
+  '0 4 * * *': '/api/cron/purge-chat-media',
 };
 
 /**

@@ -6,6 +6,8 @@ import { ReaderFrame, barBtn } from '@/components/reader/ReaderFrame';
 import { LibrarySheet, ListenSheet, MarkSheet } from '@/components/reader/Panels';
 import { docKey, exportMarkup, uid, useBookState, type Chapter, type Mark } from '@/lib/reader/marks';
 import { useSpeech } from '@/lib/reader/speech';
+import { useLiveSync, type LiveSync } from '@/lib/reader/liveSync';
+import { LiveBanner } from '@/components/reader/LiveBanner';
 
 /**
  * The ANYFREEBOOK Reader — our own branded document viewer, used everywhere
@@ -23,6 +25,8 @@ interface Props {
   title?: string;
   height?: string; // CSS height for the stage, default 65vh
   mode?: Mode;     // optional override (e.g. force 'text' for a Gutenberg .txt)
+  /** In a live class: the host's place is shared and students follow it. */
+  live?: LiveSync;
 }
 
 function detectMode(url: string): Mode {
@@ -46,13 +50,13 @@ export function proxied(url: string): string {
   return isExternal(url) ? `/api/book-proxy?url=${encodeURIComponent(url)}` : url;
 }
 
-export function DocumentReader({ url, title, height = 'clamp(260px, 40vh, 440px)', mode: modeOverride }: Props) {
+export function DocumentReader({ url, title, height = 'clamp(260px, 40vh, 440px)', mode: modeOverride, live }: Props) {
   const mode = modeOverride || detectMode(url);
   const [pdfFailed, setPdfFailed] = useState(false);
 
   if (mode === 'image') return <ImageStage url={url} title={title} height={height} />;
-  if (mode === 'text') return <TextStage url={url} title={title} height={height} />;
-  if (mode === 'pdf' && !pdfFailed) return <PdfStage url={url} title={title} height={height} onFail={() => setPdfFailed(true)} />;
+  if (mode === 'text') return <TextStage url={url} title={title} height={height} live={live} />;
+  if (mode === 'pdf' && !pdfFailed) return <PdfStage url={url} title={title} height={height} live={live} onFail={() => setPdfFailed(true)} />;
 
   // Phones cannot show a PDF inside a page (they show a grey "Open" box), so say what happened and offer the ways on
   if (pdfFailed && typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) {
@@ -190,7 +194,7 @@ function bytesToReadable(buf: ArrayBuffer): string | null {
   return out.length > 200 ? out : null;
 }
 
-function TextStage({ url, title, height }: { url: string; title?: string; height: string }) {
+function TextStage({ url, title, height, live }: { url: string; title?: string; height: string; live?: LiveSync }) {
   const [text, setText] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -236,7 +240,7 @@ function TextStage({ url, title, height }: { url: string; title?: string; height
     );
   }
 
-  return <TextBook text={text} url={url} title={title} height={height} />;
+  return <TextBook text={text} url={url} title={title} height={height} liveClass={live} />;
 }
 
 /* ---------- PDF viewer (PDF.js) — TikTok-style vertical swipe between pages ---------- */
@@ -269,7 +273,7 @@ interface PdfRenderTask {
   cancel: () => void;
 }
 
-function PdfStage({ url, title, height, onFail }: { url: string; title?: string; height: string; onFail: () => void }) {
+function PdfStage({ url, title, height, live, onFail }: { url: string; title?: string; height: string; live?: LiveSync; onFail: () => void }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<(HTMLDivElement | null)[]>([]);
   const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -469,6 +473,15 @@ function PdfStage({ url, title, height, onFail }: { url: string; title?: string;
     s.scrollTo({ left: (clamped - 1) * s.clientWidth, behavior: instant ? 'auto' : 'smooth' });
   }, [numPages]);
 
+  // In a live class the host's page is shared and students follow it (an instant move, so the pages in between
+  // are never counted as the student wandering off)
+  const liveSync = useLiveSync(live, docKey(url), loc => goToPage(loc, true));
+  const { announce, noteMine } = liveSync;
+  useEffect(() => { if (!loading) { announce(page); noteMine(page); } }, [page, loading, announce, noteMine]);
+  useEffect(() => {
+    if (!loading && liveSync.following && liveSync.hostLoc !== null) goToPage(liveSync.hostLoc, true);
+  }, [loading, liveSync.following, liveSync.hostLoc, goToPage]);
+
   // open on the page the reader stopped at, and remember it as they read
   useEffect(() => {
     if (loading || !book.ready || restored.current) return;
@@ -555,6 +568,7 @@ function PdfStage({ url, title, height, onFail }: { url: string; title?: string;
         </div>
       )}
       overlay={<>
+        <LiveBanner live={liveSync} place={liveSync.hostLoc ? `page ${liveSync.hostLoc}` : undefined} />
         {sheet === 'library' && (
           <LibrarySheet title={title || 'This document'} chapters={chapters} marks={book.state.marks} where={where}
             onJump={loc => { setSheet(null); goToPage(loc); }} onRemove={book.remove}

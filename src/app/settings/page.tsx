@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 import { FestiveSetting } from '@/components/festive/FestiveTouches';
+import { PushSettings } from '@/components/PushSettings';
 import { LINK_GROUPS, SOCIAL_LINKS } from '@/lib/siteLinks';
 import { CATALOGUE } from '@/lib/catalogueStats';
 import { SETTINGS_STORAGE_KEY, applyAppearance } from '@/lib/preferences';
@@ -156,6 +157,7 @@ export default function SettingsPage() {
 
   const sections = [
     { id: 'links', label: 'Help & links', icon: '🔗' },
+    { id: 'notifications', label: 'Notifications', icon: '🔔' },
     { id: 'appearance', label: 'Appearance', icon: '🎨' },
     { id: 'reader', label: 'Reader', icon: '📖' },
     { id: 'audio', label: 'Audio & TTS', icon: '🎧' },
@@ -213,6 +215,12 @@ export default function SettingsPage() {
                 {SOCIAL_LINKS.map(x => <a key={x.name} href={x.url} target="_blank" rel="noopener noreferrer me" className="inline-flex items-center min-h-[40px] px-3 rounded-full border border-[var(--border)] text-sm text-[var(--text-secondary)]">{x.name}</a>)}
               </div>
               <Note>A free book aggregator. {CATALOGUE.liveBooks} free books and papers from {CATALOGUE.fields} fields, searched live across {CATALOGUE.sources} open-access sources. All books come from legal, open-access repositories.</Note>
+            </SettingsSection>
+          )}
+
+          {activeSection === 'notifications' && (
+            <SettingsSection title="Notifications">
+              <PushSettings />
             </SettingsSection>
           )}
 

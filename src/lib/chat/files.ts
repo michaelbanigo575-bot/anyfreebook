@@ -49,3 +49,19 @@ export interface FilesApi {
   report(groupId: string, fileId: string, reason: ReportReason): Promise<void>;
   setStaffOnly(groupId: string, staffOnly: boolean): Promise<void>;
 }
+
+/**
+ * The same first-bytes check for voice notes: does the start of the file look like the audio type it claims?
+ * Files (PDF, Word, images) fall through to looksLike above. Not a virus scan.
+ */
+export function looksLikeMedia(mime: string, head: Uint8Array): boolean {
+  const at = (bytes: number[], from = 0) => bytes.every((b, i) => head[from + i] === b);
+  switch (mime) {
+    case 'audio/webm': return at([0x1a, 0x45, 0xdf, 0xa3]);
+    case 'audio/ogg': return at([0x4f, 0x67, 0x67, 0x53]);
+    case 'audio/mp4': return at([0x66, 0x74, 0x79, 0x70], 4);
+    case 'audio/mpeg': return at([0x49, 0x44, 0x33]) || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
+    case 'audio/aac': return head[0] === 0xff && (head[1] & 0xf0) === 0xf0;
+    default: return looksLike(mime, head);
+  }
+}

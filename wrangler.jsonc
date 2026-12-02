@@ -22,6 +22,6 @@
   ],
   // Replaces the crons in vercel.json (times are UTC, same as before)
   "triggers": {
-    "crons": ["0 3 * * *", "0 8 * * *"]
+    "crons": ["0 3 * * *", "0 4 * * *", "0 8 * * *"]
   }
 }

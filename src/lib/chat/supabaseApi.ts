@@ -78,9 +78,9 @@ export function supabaseChatApi(userId: string): ChatApi {
       return () => { void sb.removeChannel(channel); void sb.removeChannel(groupChannel); };
     },
     async messages(threadId) {
-      const { data, error } = await sb.from('chat_messages').select('id, sender_id, body, created_at').eq('conversation_id', threadId).order('id', { ascending: false }).limit(200);
+      const { data, error } = await sb.from('chat_messages').select('id, sender_id, body, created_at, media_id').eq('conversation_id', threadId).order('id', { ascending: false }).limit(200);
       if (error) throw new Error(error.message);
-      return (data || []).reverse().map((m): Message => ({ id: m.id, mine: m.sender_id === userId, body: m.body, at: m.created_at }));
+      return (data || []).reverse().map((m): Message => ({ id: m.id, mine: m.sender_id === userId, body: m.body, at: m.created_at, mediaId: m.media_id ?? undefined }));
     },
     send: (threadId, body) => call('chat_send', { p_conversation: threadId, p_body: body }),
     start: (toId, body) => call<string>('chat_start', { p_to: toId, p_body: body }),

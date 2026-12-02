@@ -68,6 +68,8 @@ export interface GroupMessage {
   at: string;
   replyTo: number | null;
   reactions: Reaction[];
+  /** A file or voice note carried by this message. */
+  mediaId?: string;
 }
 export interface GroupMember { id: string; name: string; handle: string | null; isAdmin: boolean }
 export interface Applicant { id: string; name: string; banned: boolean }

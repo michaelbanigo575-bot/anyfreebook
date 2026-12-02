@@ -23,16 +23,18 @@ function sample(): string {
 }
 
 /** The reader with a long sample book and a PDF, for checking it on a developer's computer only. */
-export default function ReaderPreviewPage({ searchParams }: { searchParams?: { pdf?: string } }) {
+export default function ReaderPreviewPage({ searchParams }: { searchParams?: { pdf?: string; live?: string } }) {
   if (process.env.NODE_ENV === 'production') notFound();
+  // ?live=host or ?live=student tries "follow the teacher" with two tabs
+  const liveClass = searchParams?.live ? { classroomId: 'reader-preview-room', isHost: searchParams.live === 'host' } : undefined;
   return (
     <div className="content-wrapper space-y-6 py-4">
       <h1 className="text-lg font-bold text-[var(--text)]">Text book</h1>
-      <TextBook text={sample()} url="/sample-book.txt" title="The Harbour Ledger" height="clamp(260px, 40vh, 440px)" />
+      <TextBook text={sample()} url="/sample-book.txt" title="The Harbour Ledger" height="clamp(260px, 40vh, 440px)" liveClass={liveClass} />
       {searchParams?.pdf && (
         <>
           <h1 className="text-lg font-bold text-[var(--text)]">PDF</h1>
-          <DocumentReader url={searchParams.pdf} title="Sample PDF" />
+          <DocumentReader url={searchParams.pdf} title="Sample PDF" live={liveClass} />
         </>
       )}
     </div>

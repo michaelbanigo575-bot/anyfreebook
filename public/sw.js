@@ -96,3 +96,38 @@ self.addEventListener('fetch', (event) => {
     )
   );
 });
+
+// Push notifications. The message text is never in the payload; it only says who wrote and where to go.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
+  const title = String(data.title || 'ANYFREEBOOK').slice(0, 80);
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: String(data.body || '').slice(0, 140),
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: data.tag ? String(data.tag).slice(0, 60) : undefined,
+      renotify: !!data.tag,
+      data: { url: typeof data.url === 'string' ? data.url : '/' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  // only ever open a page on this site
+  let target = '/';
+  try {
+    const u = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
+    if (u.origin === self.location.origin) target = u.pathname + u.search;
+  } catch {}
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ('focus' in client) { if ('navigate' in client) client.navigate(target).catch(() => {}); return client.focus(); }
+      }
+      return self.clients.openWindow(target);
+    })
+  );
+});

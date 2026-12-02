@@ -10,6 +10,9 @@ import {
 } from '@/lib/chat/types';
 import { CHAT_CHANGED, watchChat } from '@/lib/chat/watch';
 import { Badge, groupsUnread, useChatUnread } from './Unread';
+import { MediaBubble, useMediaTools } from './MediaParts';
+import type { MediaTarget } from '@/lib/chat/media';
+import { notifyMessage } from '@/lib/push/client';
 
 /** What is open: nothing, a conversation, a first message to someone, or settings. */
 export type ChatView = { kind: 'inbox' } | { kind: 'thread'; id: string } | { kind: 'new'; to: string } | { kind: 'settings' };
@@ -49,7 +52,8 @@ export function Back({ onClick }: { onClick: () => void }) {
   );
 }
 
-export function Composer({ limit, label, placeholder, onSend }: { limit: number; label: string; placeholder: string; onSend: (body: string) => Promise<boolean> }) {
+export function Composer({ limit, label, placeholder, onSend, media }: { limit: number; label: string; placeholder: string; onSend: (body: string) => Promise<boolean>; /** Where files and voice notes go. Left out where the chat cannot carry them (a request). */ media?: { target: MediaTarget; onSent: () => void } }) {
+  const tools = useMediaTools(media?.target, media?.onSent ?? (() => {}));
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async () => {
@@ -61,7 +65,9 @@ export function Composer({ limit, label, placeholder, onSend }: { limit: number;
   };
   return (
     <form onSubmit={e => { e.preventDefault(); submit(); }} className="p-3 border-t border-[var(--border-subtle)] bg-[var(--surface)]" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
+      {tools.panel}
       <div className="flex items-end gap-2">
+        {tools.buttons}
         <textarea
           value={text} onChange={e => setText(e.target.value)} rows={1} maxLength={limit} aria-label={label} placeholder={placeholder}
           // Enter sends with a physical keyboard; on phones Enter makes a new line
@@ -230,7 +236,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
             <div className={`max-w-[82%] rounded-2xl px-4 py-2.5 ${m.mine ? 'rounded-br-md bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white' : 'rounded-bl-md bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text)]'}`}>
               <span className="sr-only">{m.mine ? 'You said: ' : `${thread.name} said: `}</span>
               {/* plain text only: links are never turned into something you can tap by accident */}
-              <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>
+              {m.mediaId ? <MediaBubble id={m.mediaId} fallback={m.body} /> : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}
               <p className={`mt-0.5 text-[10px] text-right ${m.mine ? 'text-white/75' : 'text-[var(--text-muted)]'}`}>{when(m.at)}</p>
             </div>
           </div>
@@ -256,7 +262,8 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
         <p className="p-4 text-center text-sm text-[var(--text-muted)] border-t border-[var(--border-subtle)] bg-[var(--surface)]">Request sent. You can write more once it’s accepted.</p>
       ) : (
         <Composer limit={MESSAGE_LIMIT} label={`Message ${thread.name}`} placeholder="Write a message"
-          onSend={async body => { const sent = await act(() => api.send(thread.id, body)); if (sent) await load(); return sent; }} />
+          media={thread.status === 'active' ? { target: { conversation: thread.id }, onSent: () => { void load(); notifyMessage('message', thread.id); } } : undefined}
+          onSend={async body => { const sent = await act(() => api.send(thread.id, body)); if (sent) { await load(); notifyMessage('message', thread.id); } return sent; }} />
       )}
 
       {suspended && <SuspendedNotice />}

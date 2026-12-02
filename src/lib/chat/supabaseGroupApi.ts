@@ -70,7 +70,7 @@ export function supabaseGroupApi(userId: string): GroupApi {
     requestToJoin: token => call<'pending' | 'member'>('chat_group_request', { p_token: token }),
     async messages(groupId, limit) {
       const { data, error } = await sb.from('chat_group_messages')
-        .select('id, sender_id, body, reply_to, created_at')
+        .select('id, sender_id, body, reply_to, created_at, media_id')
         .eq('group_id', groupId).order('id', { ascending: false }).limit(limit + 1);
       if (error) throw new Error(error.message);
       const page = (data || []).slice(0, limit).reverse();
@@ -95,7 +95,7 @@ export function supabaseGroupApi(userId: string): GroupApi {
         more: (data || []).length > limit,
         messages: page.map((m): GroupMessage => ({
           id: m.id, senderId: m.sender_id, sender: names.get(m.sender_id) || 'Reader', mine: m.sender_id === userId,
-          body: m.body, at: m.created_at, replyTo: m.reply_to, reactions: reactions.get(m.id) || [],
+          body: m.body, at: m.created_at, replyTo: m.reply_to, reactions: reactions.get(m.id) || [], mediaId: m.media_id ?? undefined,
         })),
       };
     },

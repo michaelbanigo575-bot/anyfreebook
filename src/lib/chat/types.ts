@@ -27,7 +27,7 @@ export interface Unread {
   /** People waiting to join groups where I can approve them. */
   joinRequests?: number;
 }
-export interface Message { id: number; mine: boolean; body: string; at: string }
+export interface Message { id: number; mine: boolean; body: string; at: string; /** A file or voice note carried by this message. */ mediaId?: string }
 export interface Person { id: string; name: string; handle: string | null; avatar?: string | null }
 
 export type ReportReason = 'spam' | 'harassment' | 'sexual' | 'scam' | 'underage' | 'other';
@@ -96,10 +96,13 @@ const MESSAGES: Record<string, string> = {
   'file-type': 'Share a PDF, Word, PowerPoint, JPEG, PNG or WebP file.',
   'file-content': 'That file isn’t really the type its name says, so it wasn’t shared.',
   'file-size': 'That file is empty or too big.',
-  'too-many-files': 'You’ve shared 20 files today. Try again tomorrow.',
+  'too-many-files': 'You’ve shared a lot today. Try again tomorrow.',
   'group-storage-full': 'This group’s file space is full. Delete older files or ask the team for help.',
   'storage-full': 'File space is full for now. The team has to free some up.',
   'uploads-staff-only': 'Only the group admin and helpers can share files here.',
+  'voice-too-long': 'Voice notes can be up to 10 minutes.',
+  'mic-denied': 'Allow the microphone in your browser to record a voice note.',
+  'no-recorder': 'This browser can’t record voice notes. Try Chrome or Safari.',
   'upload-failed': 'The upload didn’t finish. Check your connection and try again.',
   'note-title': 'Give the notes a title of 3 to 120 characters.',
   'note-too-long': 'Those notes are too long. Split them into two.',

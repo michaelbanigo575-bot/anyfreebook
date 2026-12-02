@@ -11,6 +11,8 @@ import {
 import { CHAT_CHANGED, watchChat } from '@/lib/chat/watch';
 import { StudyRoom } from './StudyRoom';
 import { GroupBanner, GroupSettingsForm, HelperPicker, StudySessions, fullDate, useGroupExtras } from './GroupAdmin';
+import { MediaBubble } from './MediaParts';
+import { notifyMessage } from '@/lib/push/client';
 import { Avatar, Back, Composer, MessagesSwitch, SuspendedNotice, card, outline, primary, when } from './ChatScreen';
 
 export type GroupView =
@@ -241,7 +243,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
                     </p>
                   )}
                   {/* plain text only: links are never turned into something you can tap by accident */}
-                  <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>
+                  {m.mediaId ? <MediaBubble id={m.mediaId} fallback={m.body} /> : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}
                   <p className={`mt-0.5 text-[10px] text-right ${m.mine ? 'text-white/75' : 'text-[var(--text-muted)]'}`}>{when(m.at)}</p>
                 </div>
                 <button type="button" onClick={() => setPicked(m)} aria-label={`Options for message from ${m.mine ? 'you' : m.sender}`} className="flex-shrink-0 w-9 h-9 rounded-full text-lg text-[var(--text-muted)] hover:bg-[var(--surface-hover)]">⋯</button>
@@ -282,7 +284,8 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
             </div>
           )}
           <Composer limit={MESSAGE_LIMIT} label={`Message ${group.name}`} placeholder="Write to the group"
-            onSend={async body => { const sent = await act(() => api.send(group.id, body, replying?.id ?? null)); if (sent) setReplying(null); return sent; }} />
+            media={{ target: { group: group.id }, onSent: () => { void load(); notifyMessage('group', group.id); } }}
+            onSend={async body => { const sent = await act(() => api.send(group.id, body, replying?.id ?? null)); if (sent) { setReplying(null); notifyMessage('group', group.id); } return sent; }} />
         </>
       )}
       </div>

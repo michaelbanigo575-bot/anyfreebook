@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { COLORS, PAPER, docKey, findChapters, exportMarkup, pieces, uid, useBookState, useComfort, type Mark } from '@/lib/reader/marks';
 import { useSpeech } from '@/lib/reader/speech';
+import { useLiveSync, type LiveSync } from '@/lib/reader/liveSync';
+import { LiveBanner } from './LiveBanner';
 import { ReaderFrame, barBtn, type FrameApi } from './ReaderFrame';
 import { LibrarySheet, ListenSheet, MarkSheet, Sheet } from './Panels';
 
@@ -26,7 +28,7 @@ function sections(paras: string[], chapterAt: Set<number>): { from: number; to: 
   return out;
 }
 
-export function TextBook({ text, url, title, height }: { text: string; url: string; title?: string; height: string }) {
+export function TextBook({ text, url, title, height, liveClass }: { text: string; url: string; title?: string; height: string; liveClass?: LiveSync }) {
   const paras = useMemo(() => text.split(/\n{2,}/).map(s => s.trim()).filter(Boolean), [text]);
   const chapters = useMemo(() => findChapters(paras), [paras]);
   const chapterAt = useMemo(() => new Set(chapters.map(c => c.loc)), [chapters]);
@@ -127,6 +129,11 @@ export function TextBook({ text, url, title, height }: { text: string; url: stri
     setSheet(null);
     setTick(t => t + 1);
   }, [blockOf]);
+
+  // In a live class the host's place (a paragraph number) is shared and students follow it
+  const liveSync = useLiveSync(liveClass, docKey(url), para => jump(para));
+  const { announce, noteMine } = liveSync;
+  useEffect(() => { if (settled.current) { announce(range.first); noteMine(range.first, range.last); } }, [range, announce, noteMine]);
 
   const go = useCallback((dir: 1 | -1) => {
     const { block: b, page: p } = live.current;
@@ -295,6 +302,7 @@ export function TextBook({ text, url, title, height }: { text: string; url: stri
       }
       overlay={
         <>
+          <LiveBanner live={liveSync} />
           {sel && !editing && (
             <div className="absolute inset-x-3 bottom-20 z-20 mx-auto flex max-w-md items-center justify-between gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-xl" role="toolbar" aria-label="Selected text">
               {Object.entries(COLORS).map(([name, c]) => <button key={name} type="button" aria-label={`Highlight ${name}`} onClick={() => highlight(name)} className="h-11 w-11 shrink-0 rounded-full border-2 border-[var(--border)]" style={{ background: c }} />)}

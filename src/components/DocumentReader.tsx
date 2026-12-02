@@ -54,6 +54,24 @@ export function DocumentReader({ url, title, height = 'clamp(260px, 40vh, 440px)
   if (mode === 'text') return <TextStage url={url} title={title} height={height} />;
   if (mode === 'pdf' && !pdfFailed) return <PdfStage url={url} title={title} height={height} onFail={() => setPdfFailed(true)} />;
 
+  // Phones cannot show a PDF inside a page (they show a grey "Open" box), so say what happened and offer the ways on
+  if (pdfFailed && typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) {
+    return (
+      <div className="rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface)]">
+        <ReaderBar title={title} url={url} />
+        <div className="flex flex-col items-center justify-center text-center gap-3 p-8" style={{ minHeight: 240 }}>
+          <p className="text-4xl" aria-hidden>📄</p>
+          <p className="text-base font-semibold text-[var(--text)]">This PDF didn&apos;t open here</p>
+          <p className="text-sm text-[var(--text-secondary)] max-w-sm">Try again, or open it in your phone&apos;s PDF viewer.</p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button type="button" onClick={() => setPdfFailed(false)} className="min-h-[44px] px-5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">Try again</button>
+            <a href={proxied(url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] px-5 rounded-xl border border-[var(--border)] text-sm font-semibold text-[var(--text)]">Open the PDF</a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Site-relative pages and unsupported formats: plain embed, Office docs via Google's viewer
   const src = pdfFailed
     ? proxied(url) // a PDF PDF.js couldn't parse — let the browser's native viewer try, same-origin
@@ -289,7 +307,8 @@ function PdfStage({ url, title, height, onFail }: { url: string; title?: string;
         // The legacy build carries fallbacks (Promise.try and friends) that many phones still need
         const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
         // Served from /public — bundling the worker trips Terser on import.meta
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.legacy.min.mjs';
+        // the version in the address means a phone can never run the new library with an old saved engine
+        pdfjs.GlobalWorkerOptions.workerSrc = `/pdf.worker.legacy.min.mjs?v=${pdfjs.version}`;
         const doc = await pdfjs.getDocument({ url: proxied(url) }).promise;
         if (cancelled) {
           // Unmounted while loading — destroy immediately or the worker and its
@@ -317,8 +336,9 @@ function PdfStage({ url, title, height, onFail }: { url: string; title?: string;
             if (!cancelled) setChapters(out);
           } catch { /* no contents list */ }
         })();
-      } catch {
-        if (!cancelled) onFail(); // CORS or corrupt file → iframe fallback
+      } catch (e) {
+        console.warn('[reader] the PDF could not be opened by PDF.js', e);
+        if (!cancelled) onFail(); // CORS or corrupt file → fallback
       }
     })();
     return () => {

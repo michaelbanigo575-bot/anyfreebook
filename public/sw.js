@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anyfreebook-v5'; // bumped: drops saved pages, which could outlive the scripts they need
+const CACHE_NAME = 'anyfreebook-v6'; // bumped: drops a saved, out-of-date PDF engine that stopped the reader opening on phones
 const OFFLINE_FALLBACK = '/offline.html';
 const PRECACHE = [
   OFFLINE_FALLBACK,
@@ -54,6 +54,8 @@ self.addEventListener('fetch', (event) => {
   // Never intercept cross-origin (Supabase, book APIs, ads) or API/auth routes
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/')) return;
+  // The PDF engine must always match the library in the page, so it is never kept by this worker
+  if (url.pathname.startsWith('/pdf.worker')) return;
 
   // Static, hashed assets: cache-first (they're immutable)
   if (isStaticAsset(url)) {

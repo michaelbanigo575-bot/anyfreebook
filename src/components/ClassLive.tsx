@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import { CallEngine, type View } from '@/lib/rtc/engine';
 import { classAdapter } from '@/lib/rtc/classAdapter';
 import { ClassRecorder, MAX_RECORD_SECONDS, recorderMime } from '@/lib/rtc/recorder';
-import { Sound, Tile } from '@/components/chat/CallScreen';
+import { Sound, Spotlight, Tile, canShareScreen } from '@/components/chat/CallScreen';
 
 type Hand = { user_id: string; name: string; waiting_since: string | null; invited: boolean };
 
@@ -128,6 +128,9 @@ export function ClassLive({ classroomId, isHost, signedIn }: { classroomId: stri
       {over ? (
         <p className="px-4 py-10 text-center text-sm">{v!.state === 'ended' ? 'The class has ended.' : MESSAGES[v!.error] || 'You cannot watch this class.'}</p>
       ) : (
+        v && <div className="p-2 pb-0"><Spotlight v={v} /></div>
+      )}
+      {!over && (
         <div className="grid gap-2 p-2" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${people.length <= 1 ? 260 : 150}px, 1fr))` }}>
           {people.map(p => <Tile key={p.id} p={p} v={v!} me={mine} menu={menu} setMenu={setMenu} act={(id, a) => void engine.current?.moderate(id, a)} live={v!.state === 'live'} />)}
         </div>
@@ -148,6 +151,7 @@ export function ClassLive({ classroomId, isHost, signedIn }: { classroomId: stri
           <div className="flex flex-wrap items-center justify-center gap-3">
             {(v.onStage || isHost) && ctl(v.mic ? 'mic' : 'micOff', v.mic ? 'Mute microphone' : 'Unmute microphone', !v.mic, () => engine.current?.setMic(!v.mic))}
             {(v.onStage || isHost) && ctl(v.cam ? 'video' : 'videoOff', v.cam ? 'Turn camera off' : 'Turn camera on', v.cam, () => void engine.current?.setCamera(!v.cam))}
+            {(v.onStage || isHost) && canShareScreen() && ctl('monitor', v.sharing ? 'Stop sharing your screen' : 'Share your screen', v.sharing, () => void engine.current?.setScreen(!v.sharing))}
             {!isHost && !v.onStage && signedIn && ctl('hand', hand ? 'Lower hand' : 'Raise hand to ask to speak', hand, () => void raise(!hand))}
             {!isHost && v.onStage && ctl('close', 'Leave the stage', false, () => void engine.current?.unspeak())}
             {isHost && v.onStage && (recSecs === null

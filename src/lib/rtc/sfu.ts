@@ -57,8 +57,14 @@ export const pullTracks = (session: string, tracks: { session: string; track: st
   inOrder(session, () => call<Body>('POST', `/sessions/${session}/tracks/new`, {
     tracks: tracks.map(t => ({
       location: 'remote', sessionId: t.session, trackName: t.track,
-      ...(t.rid ? { simulcast: { preferredRid: t.rid, priorityOrdering: 'none', ridNotAvailable: 'asap' } } : {}),
+      ...(t.rid ? { simulcast: { preferredRid: t.rid, priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' } } : {}),
     })),
+  }));
+
+/** Change the picture size an existing subscription receives. `mid` identifies the subscription on the receiving session. */
+export const updateTracks = (session: string, items: { mid: string; rid: Rid }[]) =>
+  inOrder(session, () => call<Body>('PUT', `/sessions/${session}/tracks/update`, {
+    tracks: items.map(t => ({ location: 'remote', mid: t.mid, simulcast: { preferredRid: t.rid, priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' } })),
   }));
 
 export const renegotiate = (session: string, sdp: string) =>

@@ -64,6 +64,22 @@ export function Tile({ p, v, me, menu, setMenu, act, live }: {
   );
 }
 
+/** True where the browser can share a screen (computers; most phones cannot). */
+export const canShareScreen = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia;
+
+/** A shared screen, shown large above the people. */
+export function Spotlight({ v }: { v: View }) {
+  const [id, stream] = Object.entries(v.screen)[0] ?? [];
+  if (!id || !stream) return null;
+  const who = v.people.find(p => p.id === id);
+  return (
+    <div className="mb-2 overflow-hidden rounded-2xl bg-black" aria-label="Shared screen">
+      <Video stream={stream} className="max-h-[62vh] w-full object-contain" />
+      <p className="bg-black/70 px-3 py-1.5 text-xs font-semibold text-white">{who?.isMe ? 'You are sharing your screen' : `${who?.name ?? 'Someone'} is sharing`}</p>
+    </div>
+  );
+}
+
 /** The call, full screen. Opening it joins; closing it leaves. */
 export function CallScreen({ callId, video, title, onClose }: { callId: string; video: boolean; title: string; onClose: () => void }) {
   const [v, setV] = useState<View | null>(null);
@@ -113,6 +129,7 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+          {v && <Spotlight v={v} />}
           <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${people.length <= 2 ? 150 : 110}px, 1fr))` }}>
             {people.map(p => <Tile key={p.id} p={p} v={v!} me={mine} menu={menu} setMenu={setMenu} act={(id, a) => void engine.current?.moderate(id, a)} live={v!.state === 'live'} />)}
           </div>
@@ -125,6 +142,7 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
         <footer className="flex flex-wrap items-center justify-center gap-3 px-4 pb-5 pt-3" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
           {ctl(v.mic ? 'mic' : 'micOff', v.hostMutedMe ? 'A host muted you' : v.mic ? 'Mute microphone' : 'Unmute microphone', !v.mic, () => engine.current?.setMic(!v.mic), v.hostMutedMe ? 'opacity-40' : '')}
           {ctl(v.cam ? 'video' : 'videoOff', v.cam ? 'Turn camera off' : 'Turn camera on', v.cam, () => void engine.current?.setCamera(!v.cam), v.dataSaver ? 'opacity-40' : '')}
+          {canShareScreen() && ctl('monitor', v.sharing ? 'Stop sharing your screen' : 'Share your screen', v.sharing, () => void engine.current?.setScreen(!v.sharing))}
           {ctl('hand', v.hand ? 'Lower hand' : 'Raise hand', v.hand, () => engine.current?.setHand(!v.hand), v.hand ? '!bg-amber-400 !text-black' : '')}
           {ctl('leaf', v.dataSaver ? 'Turn data saver off' : 'Turn data saver on', v.dataSaver, () => engine.current?.setDataSaver(!v.dataSaver))}
           <button type="button" onClick={() => (v.host && v.group ? setEndAsk(true) : (void engine.current?.leave().then(onClose)))} aria-label="Leave call" className={`${btn} bg-red-600 hover:bg-red-500`}><Icon name="phone" size={24} className="rotate-[135deg]" /></button>

@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { rateLimitEdge, clientIp } from '@/lib/rateLimit';
 import { reply, UUID, sdpOf } from '@/lib/rtc/guard';
-import { closeTracks, newSession, publishTracks, pullTracks, renegotiate, sfuConfigured, type Rid } from '@/lib/rtc/sfu';
+import { closeTracks, newSession, publishTracks, pullTracks, renegotiate, sfuConfigured, updateTracks, type Rid } from '@/lib/rtc/sfu';
 import { readPass, signPass } from '@/lib/rtc/classToken';
 
 export const dynamic = 'force-dynamic';
@@ -139,6 +139,14 @@ export async function POST(request: NextRequest, { params }: { params: { action:
     const mids = (Array.isArray(body.mids) ? body.mids : []).slice(0, 16).map(String).filter(m => /^[0-9]{1,3}$/.test(m));
     if (!mids.length || !(await limit('close', 90))) return reply({ error: 'bad-request' }, 400);
     const r = await closeTracks(pass.s, mids);
+    return reply(r.data, r.ok ? 200 : 502);
+  }
+
+  if (action === 'update') {
+    const items = (Array.isArray(body.items) ? body.items : []).slice(0, 8).map(t => ({ mid: String((t as Json).mid ?? ''), rid: String((t as Json).rid ?? '') }))
+      .filter(t => /^[0-9]{1,3}$/.test(t.mid) && RIDS.has(t.rid)) as { mid: string; rid: Rid }[];
+    if (!items.length || !(await limit('update', 40))) return reply({ error: 'bad-request' }, 400);
+    const r = await updateTracks(pass.s, items);
     return reply(r.data, r.ok ? 200 : 502);
   }
 

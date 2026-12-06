@@ -21,19 +21,20 @@ export type View = {
   state: CallState; error: string; people: Person[]; audio: Record<string, MediaStream>; video: Record<string, MediaStream>;
   speaking: string | null; host: boolean; group: boolean; max: number; mic: boolean; cam: boolean; hand: boolean;
   dataSaver: boolean; autoSaver: boolean; micDenied: boolean; hostMutedMe: boolean; onStage: boolean; invited: boolean; recording: boolean;
+  screen: Record<string, MediaStream>; sharing: boolean;
 };
 
 const MAX_VIDEOS = 6;
 const ROSTER_MS = 3000;
 const PING_MS = 10_000;
 
-type Pulled = { mid: string; user: string; track: string };
+type Pulled = { mid: string; user: string; track: string; rid?: string };
 type Json = Record<string, any>;
 
 /** Everything that differs between a call and a live class: which routes and database functions are used. */
 export type Adapter = {
   join(): Promise<{ ok: boolean; error?: string; session?: string; host?: boolean; group?: boolean; max?: number }>;
-  post(path: 'publish' | 'pull' | 'renegotiate' | 'close', body: object): Promise<{ ok: boolean; data: Json }>;
+  post(path: 'publish' | 'pull' | 'renegotiate' | 'close' | 'update', body: object): Promise<{ ok: boolean; data: Json }>;
   roster(): Promise<{ ok: true; people: Person[]; invited?: boolean; recording?: boolean } | { ok: false; closed: boolean }>;
   ping(): Promise<boolean>;
   announce(tracks: { name: string; kind: string }[]): Promise<void>;
@@ -86,6 +87,10 @@ export class CallEngine {
   private streams = new Map<string, MediaStream>(); // key -> stream
   private audioTx: RTCRtpTransceiver | null = null;
   private videoTx: RTCRtpTransceiver | null = null;
+  private screenTx: RTCRtpTransceiver | null = null;
+  private screenTrack: MediaStreamTrack | null = null;
+  private speakerSince = 0;
+  private lastTune = 0;
   private micTrack: MediaStreamTrack | null = null;
   private camTrack: MediaStreamTrack | null = null;
   private lossStrikes = 0;
@@ -95,7 +100,7 @@ export class CallEngine {
   private lastRosterOk = 0;
   private v: View = {
     state: 'connecting', error: '', people: [], audio: {}, video: {}, speaking: null, host: false, group: false, max: 2,
-    mic: true, cam: false, hand: false, dataSaver: false, autoSaver: false, micDenied: false, hostMutedMe: false, onStage: false, invited: false, recording: false,
+    mic: true, cam: false, hand: false, dataSaver: false, autoSaver: false, micDenied: false, hostMutedMe: false, onStage: false, invited: false, recording: false, screen: {}, sharing: false,
   };
 
   constructor(private a: Adapter, private wantVideo: boolean, private listen: boolean, private onChange: (v: View) => void) {}
@@ -110,7 +115,7 @@ export class CallEngine {
   private set(p: Partial<View>) { this.v = { ...this.v, ...p }; if (!this.stopped) this.onChange(this.v); }
   private queue<T>(job: () => Promise<T>): Promise<T> { const run = this.chain.then(job, job); this.chain = run.catch(() => undefined); return run; }
 
-  private post(path: 'publish' | 'pull' | 'renegotiate' | 'close', body: object) { return this.a.post(path, body); }
+  private post(path: 'publish' | 'pull' | 'renegotiate' | 'close' | 'update', body: object) { return this.a.post(path, body); }
 
   // ------------------------------------------------------------ start and stop
 
@@ -138,7 +143,7 @@ export class CallEngine {
     let iceServers: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }];
     try { const r = await fetch('/api/rtc-ice', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (Array.isArray(j.iceServers)) iceServers = j.iceServers; } } catch { /* stun only */ }
 
-    this.pulled.clear(); this.pending.clear(); this.streams.clear(); this.audioTx = null; this.videoTx = null;
+    this.pulled.clear(); this.pending.clear(); this.streams.clear(); this.audioTx = null; this.videoTx = null; this.screenTx = null; this.screenTrack?.stop(); this.screenTrack = null; this.set({ sharing: false });
     const pc = new RTCPeerConnection({ iceServers, bundlePolicy: 'max-bundle' });
     this.pc = pc;
     pc.ontrack = e => {
@@ -192,6 +197,7 @@ export class CallEngine {
   private async announce() {
     const tracks: { name: string; kind: string }[] = [];
     if (this.audioTx && this.micTrack) tracks.push({ name: 'audio', kind: 'audio' });
+    if (this.screenTx && this.screenTrack) tracks.push({ name: 'screen', kind: 'video' });
     if (this.videoTx && this.camTrack) tracks.push({ name: 'video', kind: 'video' });
     await this.a.announce(tracks);
     await this.pushState();
@@ -210,7 +216,7 @@ export class CallEngine {
   private shutdown() {
     this.stopped = true;
     this.timers.forEach(clearInterval); this.timers = [];
-    this.micTrack?.stop(); this.camTrack?.stop();
+    this.micTrack?.stop(); this.camTrack?.stop(); this.screenTrack?.stop();
     this.pc?.close(); this.pc = null;
   }
 
@@ -253,6 +259,34 @@ export class CallEngine {
     } catch { this.set({ cam: false }); }
   }
 
+  /** Share the screen (computers only). Others receive it as a separate, sharper picture. */
+  async setScreen(on: boolean): Promise<boolean> {
+    if (!this.pc || this.stopped) return false;
+    if (!on) {
+      this.screenTrack?.stop(); this.screenTrack = null;
+      try { await this.screenTx?.sender.replaceTrack(null); } catch { /* gone */ }
+      this.set({ sharing: false });
+      await this.announce();
+      return true;
+    }
+    if (!navigator.mediaDevices?.getDisplayMedia) return false;
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 }, width: { max: 1920 } }, audio: false });
+      const track = stream.getVideoTracks()[0];
+      track.contentHint = 'detail';
+      track.onended = () => { void this.setScreen(false); };
+      this.screenTrack = track;
+      if (this.screenTx) await this.screenTx.sender.replaceTrack(track);
+      else {
+        this.screenTx = this.pc.addTransceiver(track, { direction: 'sendonly' });
+        await this.queue(() => this.publish([{ tx: this.screenTx!, name: 'screen' }]));
+      }
+      this.set({ sharing: true });
+      await this.announce();
+      return true;
+    } catch { this.screenTrack?.stop(); this.screenTrack = null; this.set({ sharing: false }); return false; }
+  }
+
   setHand(up: boolean) { this.set({ hand: up }); void this.pushState(); }
 
   setDataSaver(on: boolean, auto = false) {
@@ -282,6 +316,7 @@ export class CallEngine {
   async unspeak() {
     this.micTrack?.stop(); this.micTrack = null; this.camTrack?.stop(); this.camTrack = null;
     try { await this.audioTx?.sender.replaceTrack(null); await this.videoTx?.sender.replaceTrack(null); } catch { /* gone */ }
+    if (this.screenTrack) await this.setScreen(false);
     this.listen = true; this.set({ onStage: false, mic: false, cam: false });
     await this.a.unstage?.();
   }
@@ -326,6 +361,8 @@ export class CallEngine {
     for (const p of others) {
       if (p.tracks.some(t => t.name === 'audio') && !p.hostMuted) want.set(`${p.session}:audio`, { user: p.id, session: p.session!, track: 'audio' });
     }
+    // a shared screen is the content of the class or call, so it stays even in data saver
+    for (const p of others) if (p.tracks.some(t => t.name === 'screen')) want.set(`${p.session}:screen`, { user: p.id, session: p.session!, track: 'screen' });
     if (!this.v.dataSaver) {
       // pictures: the loudest speaker first, then whoever has a camera on, up to the limit
       const withCam = others.filter(p => p.tracks.some(t => t.name === 'video'))
@@ -341,17 +378,17 @@ export class CallEngine {
 
   private async take(list: [string, { user: string; session: string; track: string }][]) {
     const pc = this.pc; if (!pc) return;
-    const rid = this.v.people.length <= 4 ? 'h' : 'q';
+    const base = this.v.people.length <= 4 ? 'h' : 'q';
     for (let i = 0; i < list.length; i += 12) {
       const part = list.slice(i, i + 12);
-      const r = await this.post('pull', { tracks: part.map(([, w]) => ({ session: w.session, track: w.track, rid: w.track === 'video' ? rid : undefined })) });
+      const r = await this.post('pull', { tracks: part.map(([, w]) => ({ session: w.session, track: w.track, rid: w.track === 'video' ? (w.user === this.v.speaking ? this.louder(base) : base) : undefined })) });
       if (!r.ok) continue;
       const got = Array.isArray(r.data.tracks) ? r.data.tracks : [];
       for (const t of got) {
         if (t.errorCode || !t.mid) continue;
         const entry = part.find(([, w]) => w.session === t.sessionId && w.track === t.trackName);
         if (!entry) continue;
-        this.pulled.set(entry[0], { mid: String(t.mid), user: entry[1].user, track: entry[1].track });
+        this.pulled.set(entry[0], { mid: String(t.mid), user: entry[1].user, track: entry[1].track, rid: entry[1].track === 'video' ? (entry[1].user === this.v.speaking ? this.louder(base) : base) : undefined });
         this.pending.set(String(t.mid), entry[0]);
       }
       await this.answer(r.data);
@@ -362,6 +399,25 @@ export class CallEngine {
     for (const [key, p] of list) { this.pulled.delete(key); this.streams.delete(key); this.pending.delete(p.mid); }
     const r = await this.post('close', { mids: list.map(([, p]) => p.mid) });
     if (r.ok) await this.answer(r.data);
+  }
+
+  private louder(rid: string) { return rid === 'q' ? 'h' : 'f'; }
+
+  /** Gives the active speaker a bigger picture and everyone else the base size. */
+  private async retune() {
+    const base = this.v.people.length <= 4 ? 'h' : 'q';
+    const changes: { mid: string; rid: string; key: string }[] = [];
+    for (const [key, p] of Array.from(this.pulled)) {
+      if (p.track !== 'video') continue;
+      const want = p.user === this.v.speaking ? this.louder(base) : base;
+      if (p.rid !== want) changes.push({ mid: p.mid, rid: want, key });
+    }
+    if (!changes.length) return;
+    this.lastTune = Date.now();
+    const r = await this.post('update', { items: changes.map(c => ({ mid: c.mid, rid: c.rid })) });
+    if (!r.ok) return;
+    for (const c of changes) { const p = this.pulled.get(c.key); if (p) p.rid = c.rid; }
+    await this.queue(() => this.answer(r.data));
   }
 
   /** The media server sometimes asks us to renegotiate; answer it. */
@@ -375,13 +431,13 @@ export class CallEngine {
   }
 
   private syncStreams() {
-    const audio: Record<string, MediaStream> = {}, video: Record<string, MediaStream> = {};
+    const audio: Record<string, MediaStream> = {}, video: Record<string, MediaStream> = {}, screen: Record<string, MediaStream> = {};
     for (const [key, p] of Array.from(this.pulled)) {
       const s = this.streams.get(key);
       if (!s) continue;
-      (p.track === 'audio' ? audio : video)[p.user] = s;
+      (p.track === 'audio' ? audio : p.track === 'screen' ? screen : video)[p.user] = s;
     }
-    this.set({ audio, video });
+    this.set({ audio, video, screen });
   }
 
   // ------------------------------------------------------------ keeping it healthy (once a second)
@@ -399,7 +455,9 @@ export class CallEngine {
         for (const [key, p] of Array.from(this.pulled)) if (p.track === 'audio' && this.streams.get(key)?.getTracks()[0] === r.track) who = p.user;
       }
     }
-    if (who !== this.v.speaking) this.set({ speaking: who });
+    if (who !== this.v.speaking) { this.set({ speaking: who }); this.speakerSince = Date.now(); }
+    // the person talking gets a sharper picture; everyone else the small one (changes at most every 3 s, after 1.5 s of talking)
+    if (this.v.speaking && Date.now() - this.speakerSince > 1500 && Date.now() - this.lastTune > 3000) void this.retune();
     // connection lost for a while: start again
     if (this.downSince && Date.now() - this.downSince > 6000 && this.retries < 8) {
       this.retries++; this.downSince = 0;

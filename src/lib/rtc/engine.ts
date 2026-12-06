@@ -20,7 +20,7 @@ export type Person = {
 export type View = {
   state: CallState; error: string; people: Person[]; audio: Record<string, MediaStream>; video: Record<string, MediaStream>;
   speaking: string | null; host: boolean; group: boolean; max: number; mic: boolean; cam: boolean; hand: boolean;
-  dataSaver: boolean; autoSaver: boolean; micDenied: boolean; hostMutedMe: boolean; onStage: boolean; invited: boolean;
+  dataSaver: boolean; autoSaver: boolean; micDenied: boolean; hostMutedMe: boolean; onStage: boolean; invited: boolean; recording: boolean;
 };
 
 const MAX_VIDEOS = 6;
@@ -34,7 +34,7 @@ type Json = Record<string, any>;
 export type Adapter = {
   join(): Promise<{ ok: boolean; error?: string; session?: string; host?: boolean; group?: boolean; max?: number }>;
   post(path: 'publish' | 'pull' | 'renegotiate' | 'close', body: object): Promise<{ ok: boolean; data: Json }>;
-  roster(): Promise<{ ok: true; people: Person[]; invited?: boolean } | { ok: false; closed: boolean }>;
+  roster(): Promise<{ ok: true; people: Person[]; invited?: boolean; recording?: boolean } | { ok: false; closed: boolean }>;
   ping(): Promise<boolean>;
   announce(tracks: { name: string; kind: string }[]): Promise<void>;
   state(muted: boolean, camera: boolean, hand: boolean): Promise<void>;
@@ -95,12 +95,16 @@ export class CallEngine {
   private lastRosterOk = 0;
   private v: View = {
     state: 'connecting', error: '', people: [], audio: {}, video: {}, speaking: null, host: false, group: false, max: 2,
-    mic: true, cam: false, hand: false, dataSaver: false, autoSaver: false, micDenied: false, hostMutedMe: false, onStage: false, invited: false,
+    mic: true, cam: false, hand: false, dataSaver: false, autoSaver: false, micDenied: false, hostMutedMe: false, onStage: false, invited: false, recording: false,
   };
 
   constructor(private a: Adapter, private wantVideo: boolean, private listen: boolean, private onChange: (v: View) => void) {}
 
   get view() { return this.v; }
+  /** My own microphone, for the class recording. */
+  micStream(): MediaStream | null { return this.micTrack ? new MediaStream([this.micTrack]) : null; }
+  /** The track of my own camera. */
+  camTrackNow(): MediaStreamTrack | null { return this.camTrack; }
   /** My own camera, for the small picture of myself. */
   camStream(): MediaStream | null { return this.camTrack ? new MediaStream([this.camTrack]) : null; }
   private set(p: Partial<View>) { this.v = { ...this.v, ...p }; if (!this.stopped) this.onChange(this.v); }
@@ -298,6 +302,7 @@ export class CallEngine {
     const people = got.people;
     const me = people.find(p => p.isMe);
     if (got.invited !== undefined && got.invited !== this.v.invited) this.set({ invited: got.invited });
+    if (got.recording !== undefined && got.recording !== this.v.recording) this.set({ recording: got.recording });
     if (!me && this.listen) { this.set({ people, onStage: false }); void this.sync(); return; }
     if (!me && this.v.onStage) { await this.unspeak(); this.set({ people }); void this.sync(); return; }
     if (!me) { this.shutdown(); this.set({ state: 'removed' }); return; }

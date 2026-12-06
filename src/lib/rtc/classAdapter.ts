@@ -34,7 +34,7 @@ export function classAdapter(classroom: string): Adapter & { invited: () => bool
         id: x.user_id, name: x.name, avatar: x.avatar ?? null, session: x.sfu_session, tracks: Array.isArray(x.tracks) ? x.tracks : [],
         muted: !!x.muted, camera: !!x.camera, hand: false, hostMuted: !!x.host_muted, isHost: x.role === 'host', isMe: !!x.is_me, blocked: false,
       }));
-      return { ok: true, people, invited };
+      return { ok: true, people, invited, recording: !!r.data.recording };
     },
     async ping() { return true; }, // the state request above already says "still here"
     async announce(tracks) { await sb.rpc('class_publish', { p_classroom: classroom, p_tracks: tracks }); },

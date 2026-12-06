@@ -28,7 +28,18 @@ export async function GET(request: NextRequest) {
       purged += due.length;
       if (due.length < 200) break;
     }
-    return NextResponse.json({ ok: true, purged });
+    // class replays older than their retention time go the same way
+    let replays = 0;
+    for (let round = 0; round < 3; round++) {
+      const { data } = await sb.rpc('class_recording_due', { p_limit: 50 });
+      const due = (Array.isArray(data) ? data : []) as { id: string; path: string }[];
+      if (!due.length) break;
+      const removed = await sb.storage.from('class-recordings').remove(due.map(d => d.path));
+      if (removed.error) break;
+      await sb.rpc('class_recording_purged', { p_ids: due.map(d => d.id) });
+      replays += due.length;
+    }
+    return NextResponse.json({ ok: true, purged, replays });
   } catch {
     return NextResponse.json({ error: 'failed' }, { status: 500 });
   }

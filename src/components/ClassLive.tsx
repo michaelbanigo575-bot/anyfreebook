@@ -5,6 +5,7 @@ import { Icon, type IconName } from '@/components/icons';
 import { createClient } from '@/lib/supabase/client';
 import { CallEngine, type View } from '@/lib/rtc/engine';
 import { classAdapter } from '@/lib/rtc/classAdapter';
+import { ClassRecorder, MAX_RECORD_SECONDS, recorderMime } from '@/lib/rtc/recorder';
 import { Sound, Tile } from '@/components/chat/CallScreen';
 
 type Hand = { user_id: string; name: string; waiting_since: string | null; invited: boolean };
@@ -28,6 +29,58 @@ export function ClassLive({ classroomId, isHost, signedIn }: { classroomId: stri
   const [hand, setHand] = useState(false);
   const [hands, setHands] = useState<Hand[]>([]);
   const [note, setNote] = useState('');
+  const recorder = useRef<ClassRecorder | null>(null);
+  const [recSecs, setRecSecs] = useState<number | null>(null);   // null = not recording
+  const [saving, setSaving] = useState('');
+
+  const REC_ERRORS: Record<string, string> = { 'too-many': 'This class already has 3 recordings.', 'file-too-big': 'The recording is too big to save (limit 500 MB).', 'storage-full': 'Recording storage is full.', 'file-type': 'This browser cannot save that kind of recording.' };
+
+  const startRec = async () => {
+    const e = engine.current; if (!e) return;
+    const cam = e.camTrackNow();
+    const mime = recorderMime(!!cam);
+    if (!mime) { setNote('This browser cannot record. Use a computer with Chrome, Edge or Firefox.'); return; }
+    setNote('');
+    const r = new ClassRecorder(cam, mime);
+    recorder.current = r; r.start(); setRecSecs(0);
+    await createClient().rpc('class_recording_mark', { p_classroom: classroomId, p_on: true });
+  };
+
+  const stopRec = async () => {
+    const r = recorder.current; if (!r) return;
+    recorder.current = null; setRecSecs(null); setSaving('Saving the recording…');
+    const sb = createClient();
+    try {
+      const { blob, seconds } = await r.stop();
+      await sb.rpc('class_recording_mark', { p_classroom: classroomId, p_on: false });
+      if (blob.size < 1000) throw new Error('empty');
+      const prep = await sb.rpc('class_recording_prepare', { p_classroom: classroomId, p_mime: blob.type, p_size: blob.size, p_seconds: seconds });
+      if (prep.error || !Array.isArray(prep.data) || !prep.data[0]) throw new Error(prep.error?.message || 'prepare');
+      const { id, path } = prep.data[0] as { id: string; path: string };
+      const up = await sb.storage.from('class-recordings').upload(path, blob, { contentType: blob.type, upsert: false });
+      if (up.error) throw new Error(up.error.message);
+      const fin = await fetch('/api/class/recording', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+      if (!fin.ok) throw new Error('finish');
+      setSaving('Recording saved. It will appear as the replay after the class ends.');
+    } catch (err) {
+      const code = (err instanceof Error ? err.message : '').match(/class:([a-z-]+)/)?.[1] || '';
+      setSaving(REC_ERRORS[code] || 'The recording could not be saved.');
+    }
+  };
+
+  // the recording hears the host and everyone who is heard, and stops itself at the time limit
+  useEffect(() => {
+    const r = recorder.current; if (!r) return;
+    const mic = engine.current?.micStream();
+    r.setAudio({ ...(v?.audio ?? {}), ...(mic ? { '__me': mic } : {}) });
+  }, [v?.audio, v?.mic, recSecs]);
+  useEffect(() => {
+    if (recSecs === null) return;
+    const t = setInterval(() => { const secs = recorder.current?.seconds ?? 0; setRecSecs(secs); if (secs >= MAX_RECORD_SECONDS) void stopRec(); }, 1000);
+    const warn = (ev: BeforeUnloadEvent) => { ev.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => { clearInterval(t); window.removeEventListener('beforeunload', warn); };
+  }, [recSecs === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const e = new CallEngine(classAdapter(classroomId), false, true, setV);
@@ -68,6 +121,7 @@ export function ClassLive({ classroomId, isHost, signedIn }: { classroomId: stri
     <div className="overflow-hidden rounded-2xl bg-[#0b0f16] text-white" aria-label="Live class">
       <div className="flex items-center gap-2 px-3 py-2 text-xs text-white/70" role="status">
         <span className="flex-1">{!v || v.state === 'connecting' ? 'Connecting…' : v.state === 'reconnecting' ? 'Reconnecting…' : over ? '' : people.length ? `${people.length} on stage` : 'Waiting for the host to start…'}</span>
+        {(v?.recording || recSecs !== null) && <span className="flex items-center gap-1 rounded-full bg-red-600/30 px-2 py-0.5 text-red-200"><span className="h-2 w-2 rounded-full bg-red-500" />Recording{recSecs !== null ? ` ${Math.floor(recSecs / 60)}:${String(recSecs % 60).padStart(2, '0')}` : ''}</span>}
         {v?.dataSaver && <span className="flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-300"><Icon name="leaf" size={12} />{v.autoSaver ? 'Weak signal: sound only' : 'Data saver'}</span>}
       </div>
 
@@ -89,11 +143,16 @@ export function ClassLive({ classroomId, isHost, signedIn }: { classroomId: stri
             </div>
           )}
           {note && <p className="text-sm text-amber-200" role="status">{note}</p>}
+          {saving && isHost && <p className="text-sm text-emerald-200" role="status">{saving}</p>}
+          {isHost && recSecs !== null && <p className="text-xs text-white/60">Stop the recording before ending the class, or it will be lost. Everyone sees the Recording notice.</p>}
           <div className="flex flex-wrap items-center justify-center gap-3">
             {(v.onStage || isHost) && ctl(v.mic ? 'mic' : 'micOff', v.mic ? 'Mute microphone' : 'Unmute microphone', !v.mic, () => engine.current?.setMic(!v.mic))}
             {(v.onStage || isHost) && ctl(v.cam ? 'video' : 'videoOff', v.cam ? 'Turn camera off' : 'Turn camera on', v.cam, () => void engine.current?.setCamera(!v.cam))}
             {!isHost && !v.onStage && signedIn && ctl('hand', hand ? 'Lower hand' : 'Raise hand to ask to speak', hand, () => void raise(!hand))}
             {!isHost && v.onStage && ctl('close', 'Leave the stage', false, () => void engine.current?.unspeak())}
+            {isHost && v.onStage && (recSecs === null
+              ? <button type="button" onClick={() => void startRec()} className="min-h-[48px] rounded-full bg-red-600/80 px-4 text-sm font-semibold hover:bg-red-600">● Record</button>
+              : <button type="button" onClick={() => void stopRec()} className="min-h-[48px] rounded-full bg-white px-4 text-sm font-semibold text-black">■ Stop recording</button>)}
             {ctl('leaf', v.dataSaver ? 'Turn data saver off' : 'Turn data saver on', v.dataSaver, () => engine.current?.setDataSaver(!v.dataSaver))}
           </div>
           {!signedIn && <p className="text-center text-xs text-white/60">You are watching as a guest. Sign in to raise your hand.</p>}

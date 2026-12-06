@@ -12,6 +12,16 @@ const NAMES = new Set(['audio', 'video', 'screen']);
 const RIDS = new Set(['f', 'h', 'q']);
 const MAX_PULL = 16;
 const cache = new Map<string, { at: number; rows: unknown[] }>(); // guests' view of the stage, shared for 3 seconds
+const recCache = new Map<string, { at: number; on: boolean }>();  // "is it being recorded", shared for 3 seconds
+
+async function recordingOn(service: ReturnType<typeof createServiceClient>, classroom: string) {
+  const hit = recCache.get(classroom);
+  if (hit && Date.now() - hit.at < 3000) return hit.on;
+  const on = (await service.rpc('class_recording_on', { p_classroom: classroom })).data === true;
+  if (recCache.size > 200) recCache.clear();
+  recCache.set(classroom, { at: Date.now(), on });
+  return on;
+}
 
 /**
  * Everything a live class needs from the server, behind one door: /api/class/<action>.
@@ -79,15 +89,15 @@ export async function POST(request: NextRequest, { params }: { params: { action:
       const [ping, roster] = await Promise.all([supabase.rpc('class_ping', { p_classroom: classroom }), supabase.rpc('class_roster', { p_classroom: classroom })]);
       const p = Array.isArray(ping.data) ? ping.data[0] : null;
       if (roster.error || !p) return reply({ live: false });
-      return reply({ live: !!p.live, banned: !!p.banned, invited: !!p.invited, people: roster.data });
+      return reply({ live: !!p.live, banned: !!p.banned, invited: !!p.invited, people: roster.data, recording: await recordingOn(service, classroom) });
     }
     const hit = cache.get(classroom);
-    if (hit && Date.now() - hit.at < 3000) return reply({ live: true, people: hit.rows });
+    if (hit && Date.now() - hit.at < 3000) return reply({ live: true, people: hit.rows, recording: await recordingOn(service, classroom) });
     const { data } = await service.rpc('class_guest_stage', { p_classroom: classroom });
     const rows = (Array.isArray(data) ? data : []).map((r: Json) => ({ user_id: r.user_id, name: r.name, avatar: null, role: r.role, sfu_session: r.sfu_session, tracks: r.tracks, muted: r.muted, camera: false, host_muted: r.host_muted, is_me: false }));
     if (cache.size > 200) cache.clear();
     cache.set(classroom, { at: Date.now(), rows });
-    return reply({ live: rows.length > 0 || (await service.rpc('class_may_view', { p_classroom: classroom, p_user: null })).data === true, people: rows });
+    return reply({ live: rows.length > 0 || (await service.rpc('class_may_view', { p_classroom: classroom, p_user: null })).data === true, people: rows, recording: await recordingOn(service, classroom) });
   }
 
   if (action === 'publish') {

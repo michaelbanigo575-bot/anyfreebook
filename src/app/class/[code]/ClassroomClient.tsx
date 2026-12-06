@@ -12,7 +12,7 @@ import {
 } from '@/lib/classrooms/client';
 import { uploadPublicationFile } from '@/lib/creators/client';
 import { createClient } from '@/lib/supabase/client';
-import { LiveStage } from '@/components/LiveStage';
+import { ClassLive } from '@/components/ClassLive';
 import { DocumentReader } from '@/components/DocumentReader';
 import { ClassroomHistory } from './ClassroomHistory';
 import type { ClassroomWithHost } from '@/lib/classrooms/server';
@@ -277,7 +277,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
           {room.status === 'live' && (
             joined ? (
               <div>
-                <LiveStage classroomId={room.id} isHost={isHost} />
+                <ClassLive classroomId={room.id} isHost={isHost} signedIn={!!user} />
                 <p className="text-[10px] text-[var(--text-muted)] text-right mt-1">
                   Video trouble?{' '}
                   <a

@@ -20,7 +20,7 @@ export type Person = {
 export type View = {
   state: CallState; error: string; people: Person[]; audio: Record<string, MediaStream>; video: Record<string, MediaStream>;
   speaking: string | null; host: boolean; group: boolean; max: number; mic: boolean; cam: boolean; hand: boolean;
-  dataSaver: boolean; autoSaver: boolean; micDenied: boolean; hostMutedMe: boolean;
+  dataSaver: boolean; autoSaver: boolean; micDenied: boolean; hostMutedMe: boolean; onStage: boolean; invited: boolean;
 };
 
 const MAX_VIDEOS = 6;
@@ -28,6 +28,51 @@ const ROSTER_MS = 3000;
 const PING_MS = 10_000;
 
 type Pulled = { mid: string; user: string; track: string };
+type Json = Record<string, any>;
+
+/** Everything that differs between a call and a live class: which routes and database functions are used. */
+export type Adapter = {
+  join(): Promise<{ ok: boolean; error?: string; session?: string; host?: boolean; group?: boolean; max?: number }>;
+  post(path: 'publish' | 'pull' | 'renegotiate' | 'close', body: object): Promise<{ ok: boolean; data: Json }>;
+  roster(): Promise<{ ok: true; people: Person[]; invited?: boolean } | { ok: false; closed: boolean }>;
+  ping(): Promise<boolean>;
+  announce(tracks: { name: string; kind: string }[]): Promise<void>;
+  state(muted: boolean, camera: boolean, hand: boolean): Promise<void>;
+  leave(): Promise<void>;
+  end(): Promise<void>;
+  moderate(user: string, action: string): Promise<void>;
+  /** Classes only: take the stage (the server registers this person's media session). */
+  stage?(): Promise<boolean>;
+  unstage?(): Promise<void>;
+};
+
+export function callAdapter(call: string): Adapter {
+  const sb = createClient();
+  const post = async (path: string, body: object) => {
+    try {
+      const res = await fetch(`/api/rtc/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ call, ...body }) });
+      return { ok: res.ok, data: (await res.json().catch(() => ({}))) as Json };
+    } catch { return { ok: false, data: { error: 'network' } as Json }; }
+  };
+  return {
+    async join() { const r = await post('join', {}); return r.ok ? { ok: true, session: r.data.session, host: !!r.data.host, group: !!r.data.group, max: Number(r.data.max) || 2 } : { ok: false, error: String(r.data.error || 'unavailable') }; },
+    post,
+    async roster() {
+      const { data, error } = await sb.rpc('call_roster', { p_call: call });
+      if (error || !Array.isArray(data)) return { ok: false, closed: !!error && /not-found/.test(error.message) };
+      return { ok: true, people: data.map((r: Json) => ({
+        id: r.user_id, name: r.name, avatar: r.avatar, session: r.sfu_session, tracks: Array.isArray(r.tracks) ? r.tracks : [],
+        muted: !!r.muted, camera: !!r.camera, hand: !!r.hand, hostMuted: !!r.host_muted, isHost: !!r.is_host, isMe: !!r.is_me, blocked: !!r.blocked,
+      })) };
+    },
+    async ping() { const { data } = await sb.rpc('call_ping', { p_call: call }); return data !== false; },
+    async announce(tracks) { await sb.rpc('call_publish', { p_call: call, p_tracks: tracks }); },
+    async state(muted, camera, hand) { await sb.rpc('call_state', { p_call: call, p_muted: muted, p_camera: camera, p_hand: hand }); },
+    async leave() { await sb.rpc('call_leave', { p_call: call }); },
+    async end() { await sb.rpc('call_end', { p_call: call }); },
+    async moderate(user, action) { await post('moderate', { target: user, action }); },
+  };
+}
 
 export class CallEngine {
   private sb = createClient();
@@ -50,10 +95,10 @@ export class CallEngine {
   private lastRosterOk = 0;
   private v: View = {
     state: 'connecting', error: '', people: [], audio: {}, video: {}, speaking: null, host: false, group: false, max: 2,
-    mic: true, cam: false, hand: false, dataSaver: false, autoSaver: false, micDenied: false, hostMutedMe: false,
+    mic: true, cam: false, hand: false, dataSaver: false, autoSaver: false, micDenied: false, hostMutedMe: false, onStage: false, invited: false,
   };
 
-  constructor(private call: string, private wantVideo: boolean, private onChange: (v: View) => void) {}
+  constructor(private a: Adapter, private wantVideo: boolean, private listen: boolean, private onChange: (v: View) => void) {}
 
   get view() { return this.v; }
   /** My own camera, for the small picture of myself. */
@@ -61,12 +106,7 @@ export class CallEngine {
   private set(p: Partial<View>) { this.v = { ...this.v, ...p }; if (!this.stopped) this.onChange(this.v); }
   private queue<T>(job: () => Promise<T>): Promise<T> { const run = this.chain.then(job, job); this.chain = run.catch(() => undefined); return run; }
 
-  private async post(path: string, body: object): Promise<{ ok: boolean; data: Record<string, any> }> {
-    try {
-      const res = await fetch(`/api/rtc/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ call: this.call, ...body }) });
-      return { ok: res.ok, data: await res.json().catch(() => ({})) };
-    } catch { return { ok: false, data: { error: 'network' } }; }
-  }
+  private post(path: 'publish' | 'pull' | 'renegotiate' | 'close', body: object) { return this.a.post(path, body); }
 
   // ------------------------------------------------------------ start and stop
 
@@ -81,15 +121,15 @@ export class CallEngine {
 
   /** Joins (or re-joins) the call and sets up sound. Returns false when the call cannot be used. */
   private async connect(): Promise<boolean> {
-    const joined = await this.post('join', {});
+    const joined = await this.a.join();
     if (this.stopped) return false;
     if (!joined.ok) {
-      const code = String(joined.data.error || 'unavailable');
+      const code = joined.error || 'unavailable';
       this.set({ state: code === 'call-removed' ? 'removed' : 'error', error: code });
       return false;
     }
-    this.session = joined.data.session;
-    this.set({ host: !!joined.data.host, group: !!joined.data.group, max: Number(joined.data.max) || 2 });
+    this.session = joined.session || '';
+    this.set({ host: !!joined.host, group: !!joined.group, max: joined.max || 2 });
 
     let iceServers: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }];
     try { const r = await fetch('/api/rtc-ice', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (Array.isArray(j.iceServers)) iceServers = j.iceServers; } } catch { /* stun only */ }
@@ -110,6 +150,7 @@ export class CallEngine {
       else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') this.downSince = this.downSince || Date.now();
     };
 
+    if (this.listen) { this.set({ mic: false }); return true; }
     await this.openMic();
     if (this.stopped) return false;
     if (this.wantVideo && !this.v.dataSaver) await this.setCamera(true);
@@ -148,18 +189,18 @@ export class CallEngine {
     const tracks: { name: string; kind: string }[] = [];
     if (this.audioTx && this.micTrack) tracks.push({ name: 'audio', kind: 'audio' });
     if (this.videoTx && this.camTrack) tracks.push({ name: 'video', kind: 'video' });
-    await this.sb.rpc('call_publish', { p_call: this.call, p_tracks: tracks });
+    await this.a.announce(tracks);
     await this.pushState();
   }
 
   private async pushState() {
-    await this.sb.rpc('call_state', { p_call: this.call, p_muted: !this.v.mic, p_camera: this.v.cam, p_hand: this.v.hand });
+    await this.a.state(!this.v.mic, this.v.cam, this.v.hand);
   }
 
   async leave() {
     const wasStopped = this.stopped;
     this.shutdown();
-    if (!wasStopped) await this.sb.rpc('call_leave', { p_call: this.call });
+    if (!wasStopped) await this.a.leave();
   }
 
   private shutdown() {
@@ -217,42 +258,59 @@ export class CallEngine {
   }
 
   async moderate(user: string, action: 'mute' | 'unmute' | 'remove' | 'lower_hand') {
-    await this.post('moderate', { target: user, action });
+    await this.a.moderate(user, action);
     void this.refresh();
   }
 
-  async end() { await this.sb.rpc('call_end', { p_call: this.call }); this.shutdown(); this.set({ state: 'ended' }); }
+  async end() { await this.a.end(); this.shutdown(); this.set({ state: 'ended' }); }
+
+  /** Classes: an audience member goes on stage (needs the host's invitation; the database decides). */
+  async speak(video: boolean): Promise<boolean> {
+    if (!this.pc || this.stopped || !this.a.stage) return false;
+    if (!(await this.a.stage())) return false;
+    this.listen = false; this.set({ onStage: true, mic: true });
+    await this.openMic();
+    if (video && !this.v.dataSaver) await this.setCamera(true);
+    return true;
+  }
+
+  /** Classes: back to the audience. */
+  async unspeak() {
+    this.micTrack?.stop(); this.micTrack = null; this.camTrack?.stop(); this.camTrack = null;
+    try { await this.audioTx?.sender.replaceTrack(null); await this.videoTx?.sender.replaceTrack(null); } catch { /* gone */ }
+    this.listen = true; this.set({ onStage: false, mic: false, cam: false });
+    await this.a.unstage?.();
+  }
 
   // ------------------------------------------------------------ the roll call, and who we listen to
 
   private async refresh() {
     if (this.stopped) return;
-    const { data, error } = await this.sb.rpc('call_roster', { p_call: this.call });
+    const got = await this.a.roster();
     if (this.stopped) return;
-    if (error || !Array.isArray(data)) {
+    if (!got.ok) {
       // the call is closed, or this person can no longer be in it
-      const closed = !!error && /not-found/.test(error.message);
       const silent = !!this.lastRosterOk && Date.now() - this.lastRosterOk > 15_000;
-      if (closed || silent) { this.shutdown(); this.set({ state: 'ended' }); }
+      if (got.closed || silent) { this.shutdown(); this.set({ state: 'ended' }); }
       return;
     }
     this.lastRosterOk = Date.now();
-    const people: Person[] = data.map((r: Record<string, any>) => ({
-      id: r.user_id, name: r.name, avatar: r.avatar, session: r.sfu_session, tracks: Array.isArray(r.tracks) ? r.tracks : [],
-      muted: !!r.muted, camera: !!r.camera, hand: !!r.hand, hostMuted: !!r.host_muted, isHost: !!r.is_host, isMe: !!r.is_me, blocked: !!r.blocked,
-    }));
+    const people = got.people;
     const me = people.find(p => p.isMe);
+    if (got.invited !== undefined && got.invited !== this.v.invited) this.set({ invited: got.invited });
+    if (!me && this.listen) { this.set({ people, onStage: false }); void this.sync(); return; }
+    if (!me && this.v.onStage) { await this.unspeak(); this.set({ people }); void this.sync(); return; }
     if (!me) { this.shutdown(); this.set({ state: 'removed' }); return; }
     // a host's mute switches my microphone off, and I cannot undo it
     if (me.hostMuted && this.v.mic) { if (this.micTrack) this.micTrack.enabled = false; this.set({ mic: false }); }
-    this.set({ people, hostMutedMe: me.hostMuted, host: me.isHost, hand: me.hand });
+    this.set({ people, hostMutedMe: me.hostMuted, host: me.isHost, hand: me.hand, onStage: true });
     void this.sync();
   }
 
   private async ping() {
     if (this.stopped) return;
-    const { data } = await this.sb.rpc('call_ping', { p_call: this.call });
-    if (data === false && !this.stopped) { this.shutdown(); this.set({ state: 'ended' }); }
+    const alive = await this.a.ping();
+    if (!alive && !this.stopped) { this.shutdown(); this.set({ state: 'ended' }); }
   }
 
   /** Works out which sound and pictures to receive, and starts or stops them. */

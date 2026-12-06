@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, type IconName } from '@/components/icons';
-import { CallEngine, type Person, type View } from '@/lib/rtc/engine';
+import { CallEngine, callAdapter, type Person, type View } from '@/lib/rtc/engine';
 
 const MESSAGES: Record<string, string> = {
   'call-full': 'This call is full.',
@@ -16,19 +16,19 @@ const MESSAGES: Record<string, string> = {
   unavailable: 'This call is not available.',
 };
 
-function Video({ stream, mirror, className = '' }: { stream: MediaStream; mirror?: boolean; className?: string }) {
+export function Video({ stream, mirror, className = '' }: { stream: MediaStream; mirror?: boolean; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => { if (ref.current && ref.current.srcObject !== stream) ref.current.srcObject = stream; }, [stream]);
   return <video ref={ref} autoPlay playsInline muted className={`${className} ${mirror ? '-scale-x-100' : ''}`} />;
 }
 
-function Sound({ stream }: { stream: MediaStream }) {
+export function Sound({ stream }: { stream: MediaStream }) {
   const ref = useRef<HTMLAudioElement>(null);
   useEffect(() => { if (ref.current && ref.current.srcObject !== stream) { ref.current.srcObject = stream; void ref.current.play().catch(() => undefined); } }, [stream]);
   return <audio ref={ref} autoPlay />;
 }
 
-function Tile({ p, v, me, menu, setMenu, act, live }: {
+export function Tile({ p, v, me, menu, setMenu, act, live }: {
   p: Person; v: View; me: MediaStream | null; menu: string | null; setMenu: (id: string | null) => void;
   act: (id: string, a: 'mute' | 'unmute' | 'remove' | 'lower_hand') => void; live: boolean;
 }) {
@@ -73,7 +73,7 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
   const [mine, setMine] = useState<MediaStream | null>(null);
 
   useEffect(() => {
-    const e = new CallEngine(callId, video, setV);
+    const e = new CallEngine(callAdapter(callId), video, false, setV);
     engine.current = e;
     void e.start();
     let lock: WakeLockSentinel | null = null;

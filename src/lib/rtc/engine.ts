@@ -108,6 +108,8 @@ export class CallEngine {
   get view() { return this.v; }
   /** My own microphone, for the class recording. */
   micStream(): MediaStream | null { return this.micTrack ? new MediaStream([this.micTrack]) : null; }
+  /** My own shared screen, for the class recording. */
+  screenStream(): MediaStream | null { return this.screenTrack ? new MediaStream([this.screenTrack]) : null; }
   /** The track of my own camera. */
   camTrackNow(): MediaStreamTrack | null { return this.camTrack; }
   /** My own camera, for the small picture of myself. */

@@ -37,11 +37,11 @@ export function ClassLive({ classroomId, isHost, signedIn }: { classroomId: stri
 
   const startRec = async () => {
     const e = engine.current; if (!e) return;
-    const cam = e.camTrackNow();
-    const mime = recorderMime(!!cam);
+    const mime = recorderMime();
     if (!mime) { setNote('This browser cannot record. Use a computer with Chrome, Edge or Firefox.'); return; }
     setNote('');
-    const r = new ClassRecorder(cam, mime);
+    const r = new ClassRecorder(mime);
+    r.setVideo(e.screenStream() ?? e.camStream());
     recorder.current = r; r.start(); setRecSecs(0);
     await createClient().rpc('class_recording_mark', { p_classroom: classroomId, p_on: true });
   };
@@ -67,6 +67,12 @@ export function ClassLive({ classroomId, isHost, signedIn }: { classroomId: stri
       setSaving(REC_ERRORS[code] || 'The recording could not be saved.');
     }
   };
+
+  // the recording shows the shared screen if there is one, otherwise the host's camera
+  useEffect(() => {
+    const e = engine.current;
+    recorder.current?.setVideo(e?.screenStream() ?? e?.camStream() ?? null);
+  }, [v?.sharing, v?.cam, recSecs === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the recording hears the host and everyone who is heard, and stops itself at the time limit
   useEffect(() => {

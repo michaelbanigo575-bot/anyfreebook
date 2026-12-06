@@ -1,0 +1,359 @@
+'use client';
+
+import { createClient } from '@/lib/supabase/client';
+
+/**
+ * The browser side of a call. It talks to our own /api/rtc routes (never straight to Cloudflare), and to the database
+ * for the roll call. Sound is always on; pictures are the optional, expensive part, so they are limited:
+ *   - a phone sends three sizes of its camera, and others receive the smallest that is useful
+ *   - at most MAX_VIDEOS pictures are received at once; everyone else shows as a name and picture
+ *   - "data saver" (or a bad connection) drops all pictures and keeps only sound
+ */
+
+export type CallState = 'connecting' | 'live' | 'reconnecting' | 'ended' | 'removed' | 'error';
+
+export type Person = {
+  id: string; name: string; avatar: string | null; session: string | null; tracks: { name: string; kind: string }[];
+  muted: boolean; camera: boolean; hand: boolean; hostMuted: boolean; isHost: boolean; isMe: boolean; blocked: boolean;
+};
+
+export type View = {
+  state: CallState; error: string; people: Person[]; audio: Record<string, MediaStream>; video: Record<string, MediaStream>;
+  speaking: string | null; host: boolean; group: boolean; max: number; mic: boolean; cam: boolean; hand: boolean;
+  dataSaver: boolean; autoSaver: boolean; micDenied: boolean; hostMutedMe: boolean;
+};
+
+const MAX_VIDEOS = 6;
+const ROSTER_MS = 3000;
+const PING_MS = 10_000;
+
+type Pulled = { mid: string; user: string; track: string };
+
+export class CallEngine {
+  private sb = createClient();
+  private pc: RTCPeerConnection | null = null;
+  private session = '';
+  private chain: Promise<unknown> = Promise.resolve();
+  private stopped = false;
+  private timers: ReturnType<typeof setInterval>[] = [];
+  private pulled = new Map<string, Pulled>();      // "session:track" -> where it lives
+  private pending = new Map<string, string>();     // mid -> key, until the browser hands over the track
+  private streams = new Map<string, MediaStream>(); // key -> stream
+  private audioTx: RTCRtpTransceiver | null = null;
+  private videoTx: RTCRtpTransceiver | null = null;
+  private micTrack: MediaStreamTrack | null = null;
+  private camTrack: MediaStreamTrack | null = null;
+  private lossStrikes = 0;
+  private tick = 0;
+  private retries = 0;
+  private downSince = 0;
+  private lastRosterOk = 0;
+  private v: View = {
+    state: 'connecting', error: '', people: [], audio: {}, video: {}, speaking: null, host: false, group: false, max: 2,
+    mic: true, cam: false, hand: false, dataSaver: false, autoSaver: false, micDenied: false, hostMutedMe: false,
+  };
+
+  constructor(private call: string, private wantVideo: boolean, private onChange: (v: View) => void) {}
+
+  get view() { return this.v; }
+  /** My own camera, for the small picture of myself. */
+  camStream(): MediaStream | null { return this.camTrack ? new MediaStream([this.camTrack]) : null; }
+  private set(p: Partial<View>) { this.v = { ...this.v, ...p }; if (!this.stopped) this.onChange(this.v); }
+  private queue<T>(job: () => Promise<T>): Promise<T> { const run = this.chain.then(job, job); this.chain = run.catch(() => undefined); return run; }
+
+  private async post(path: string, body: object): Promise<{ ok: boolean; data: Record<string, any> }> {
+    try {
+      const res = await fetch(`/api/rtc/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ call: this.call, ...body }) });
+      return { ok: res.ok, data: await res.json().catch(() => ({})) };
+    } catch { return { ok: false, data: { error: 'network' } }; }
+  }
+
+  // ------------------------------------------------------------ start and stop
+
+  async start() {
+    this.set({ state: 'connecting' });
+    if (!(await this.connect())) return;
+    this.timers.push(setInterval(() => void this.refresh(), ROSTER_MS));
+    this.timers.push(setInterval(() => void this.ping(), PING_MS));
+    this.timers.push(setInterval(() => void this.watch(), 1000));
+    void this.refresh();
+  }
+
+  /** Joins (or re-joins) the call and sets up sound. Returns false when the call cannot be used. */
+  private async connect(): Promise<boolean> {
+    const joined = await this.post('join', {});
+    if (this.stopped) return false;
+    if (!joined.ok) {
+      const code = String(joined.data.error || 'unavailable');
+      this.set({ state: code === 'call-removed' ? 'removed' : 'error', error: code });
+      return false;
+    }
+    this.session = joined.data.session;
+    this.set({ host: !!joined.data.host, group: !!joined.data.group, max: Number(joined.data.max) || 2 });
+
+    let iceServers: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+    try { const r = await fetch('/api/rtc-ice', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (Array.isArray(j.iceServers)) iceServers = j.iceServers; } } catch { /* stun only */ }
+
+    this.pulled.clear(); this.pending.clear(); this.streams.clear(); this.audioTx = null; this.videoTx = null;
+    const pc = new RTCPeerConnection({ iceServers, bundlePolicy: 'max-bundle' });
+    this.pc = pc;
+    pc.ontrack = e => {
+      const key = this.pending.get(e.transceiver.mid || '');
+      if (!key) return;
+      this.pending.delete(e.transceiver.mid || '');
+      this.streams.set(key, new MediaStream([e.track]));
+      this.syncStreams();
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc !== this.pc) return;
+      if (pc.connectionState === 'connected') { this.downSince = 0; this.retries = 0; if (this.v.state !== 'live') this.set({ state: 'live' }); }
+      else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') this.downSince = this.downSince || Date.now();
+    };
+
+    await this.openMic();
+    if (this.stopped) return false;
+    if (this.wantVideo && !this.v.dataSaver) await this.setCamera(true);
+    return true;
+  }
+
+  private async openMic() {
+    const pc = this.pc!;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      this.micTrack = stream.getAudioTracks()[0];
+      this.micTrack.enabled = this.v.mic;
+      this.audioTx = pc.addTransceiver(this.micTrack, { direction: 'sendonly' });
+      await this.queue(() => this.publish([{ tx: this.audioTx!, name: 'audio' }]));
+      this.set({ micDenied: false });
+    } catch {
+      // listen-only: the call still works for hearing others
+      this.micTrack = null;
+      this.set({ micDenied: true, mic: false });
+      await this.queue(async () => { /* nothing to publish; pulling will set the connection up */ });
+    }
+    await this.announce();
+  }
+
+  private async publish(list: { tx: RTCRtpTransceiver; name: string }[]) {
+    const pc = this.pc!;
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    const r = await this.post('publish', { sdp: offer.sdp, tracks: list.map(t => ({ mid: t.tx.mid, trackName: t.name })) });
+    if (!r.ok || !r.data.sessionDescription) throw new Error('publish-failed');
+    await pc.setRemoteDescription(r.data.sessionDescription);
+  }
+
+  /** Tells the roll call what this person is sharing right now. */
+  private async announce() {
+    const tracks: { name: string; kind: string }[] = [];
+    if (this.audioTx && this.micTrack) tracks.push({ name: 'audio', kind: 'audio' });
+    if (this.videoTx && this.camTrack) tracks.push({ name: 'video', kind: 'video' });
+    await this.sb.rpc('call_publish', { p_call: this.call, p_tracks: tracks });
+    await this.pushState();
+  }
+
+  private async pushState() {
+    await this.sb.rpc('call_state', { p_call: this.call, p_muted: !this.v.mic, p_camera: this.v.cam, p_hand: this.v.hand });
+  }
+
+  async leave() {
+    const wasStopped = this.stopped;
+    this.shutdown();
+    if (!wasStopped) await this.sb.rpc('call_leave', { p_call: this.call });
+  }
+
+  private shutdown() {
+    this.stopped = true;
+    this.timers.forEach(clearInterval); this.timers = [];
+    this.micTrack?.stop(); this.camTrack?.stop();
+    this.pc?.close(); this.pc = null;
+  }
+
+  // ------------------------------------------------------------ what the person does
+
+  setMic(on: boolean) {
+    if (this.v.hostMutedMe) return;
+    if (this.micTrack) this.micTrack.enabled = on;
+    this.set({ mic: on });
+    void this.pushState();
+  }
+
+  async setCamera(on: boolean) {
+    if (!this.pc || this.stopped) return;
+    if (on && this.v.dataSaver) return;
+    if (!on) {
+      this.camTrack?.stop(); this.camTrack = null;
+      try { await this.videoTx?.sender.replaceTrack(null); } catch { /* already gone */ }
+      this.set({ cam: false });
+      await this.announce();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 }, facingMode: 'user' } });
+      this.camTrack = stream.getVideoTracks()[0];
+      if (this.videoTx) await this.videoTx.sender.replaceTrack(this.camTrack);
+      else {
+        const pc = this.pc;
+        try {
+          this.videoTx = pc.addTransceiver(this.camTrack, { direction: 'sendonly', sendEncodings: [
+            { rid: 'q', scaleResolutionDownBy: 4, maxBitrate: 90_000 },
+            { rid: 'h', scaleResolutionDownBy: 2, maxBitrate: 300_000 },
+            { rid: 'f', maxBitrate: 700_000 },
+          ] });
+        } catch { this.videoTx = pc.addTransceiver(this.camTrack, { direction: 'sendonly' }); }
+        await this.queue(() => this.publish([{ tx: this.videoTx!, name: 'video' }]));
+      }
+      this.set({ cam: true });
+      await this.announce();
+    } catch { this.set({ cam: false }); }
+  }
+
+  setHand(up: boolean) { this.set({ hand: up }); void this.pushState(); }
+
+  setDataSaver(on: boolean, auto = false) {
+    this.set({ dataSaver: on, autoSaver: on && auto });
+    if (on && this.v.cam) void this.setCamera(false);
+    void this.sync();
+  }
+
+  async moderate(user: string, action: 'mute' | 'unmute' | 'remove' | 'lower_hand') {
+    await this.post('moderate', { target: user, action });
+    void this.refresh();
+  }
+
+  async end() { await this.sb.rpc('call_end', { p_call: this.call }); this.shutdown(); this.set({ state: 'ended' }); }
+
+  // ------------------------------------------------------------ the roll call, and who we listen to
+
+  private async refresh() {
+    if (this.stopped) return;
+    const { data, error } = await this.sb.rpc('call_roster', { p_call: this.call });
+    if (this.stopped) return;
+    if (error || !Array.isArray(data)) {
+      // the call is closed, or this person can no longer be in it
+      const closed = !!error && /not-found/.test(error.message);
+      const silent = !!this.lastRosterOk && Date.now() - this.lastRosterOk > 15_000;
+      if (closed || silent) { this.shutdown(); this.set({ state: 'ended' }); }
+      return;
+    }
+    this.lastRosterOk = Date.now();
+    const people: Person[] = data.map((r: Record<string, any>) => ({
+      id: r.user_id, name: r.name, avatar: r.avatar, session: r.sfu_session, tracks: Array.isArray(r.tracks) ? r.tracks : [],
+      muted: !!r.muted, camera: !!r.camera, hand: !!r.hand, hostMuted: !!r.host_muted, isHost: !!r.is_host, isMe: !!r.is_me, blocked: !!r.blocked,
+    }));
+    const me = people.find(p => p.isMe);
+    if (!me) { this.shutdown(); this.set({ state: 'removed' }); return; }
+    // a host's mute switches my microphone off, and I cannot undo it
+    if (me.hostMuted && this.v.mic) { if (this.micTrack) this.micTrack.enabled = false; this.set({ mic: false }); }
+    this.set({ people, hostMutedMe: me.hostMuted, host: me.isHost, hand: me.hand });
+    void this.sync();
+  }
+
+  private async ping() {
+    if (this.stopped) return;
+    const { data } = await this.sb.rpc('call_ping', { p_call: this.call });
+    if (data === false && !this.stopped) { this.shutdown(); this.set({ state: 'ended' }); }
+  }
+
+  /** Works out which sound and pictures to receive, and starts or stops them. */
+  private async sync() {
+    if (!this.pc || this.stopped) return;
+    const want = new Map<string, { user: string; session: string; track: string }>();
+    const others = this.v.people.filter(p => !p.isMe && !p.blocked && p.session);
+    for (const p of others) {
+      if (p.tracks.some(t => t.name === 'audio') && !p.hostMuted) want.set(`${p.session}:audio`, { user: p.id, session: p.session!, track: 'audio' });
+    }
+    if (!this.v.dataSaver) {
+      // pictures: the loudest speaker first, then whoever has a camera on, up to the limit
+      const withCam = others.filter(p => p.tracks.some(t => t.name === 'video'))
+        .sort((a, b) => (b.id === this.v.speaking ? 1 : 0) - (a.id === this.v.speaking ? 1 : 0)).slice(0, MAX_VIDEOS);
+      for (const p of withCam) want.set(`${p.session}:video`, { user: p.id, session: p.session!, track: 'video' });
+    }
+    const stale = Array.from(this.pulled.entries()).filter(([k]) => !want.has(k));
+    const fresh = Array.from(want.entries()).filter(([k]) => !this.pulled.has(k));
+    if (stale.length) await this.queue(() => this.drop(stale));
+    if (fresh.length) await this.queue(() => this.take(fresh));
+    this.syncStreams();
+  }
+
+  private async take(list: [string, { user: string; session: string; track: string }][]) {
+    const pc = this.pc; if (!pc) return;
+    const rid = this.v.people.length <= 4 ? 'h' : 'q';
+    for (let i = 0; i < list.length; i += 12) {
+      const part = list.slice(i, i + 12);
+      const r = await this.post('pull', { tracks: part.map(([, w]) => ({ session: w.session, track: w.track, rid: w.track === 'video' ? rid : undefined })) });
+      if (!r.ok) continue;
+      const got = Array.isArray(r.data.tracks) ? r.data.tracks : [];
+      for (const t of got) {
+        if (t.errorCode || !t.mid) continue;
+        const entry = part.find(([, w]) => w.session === t.sessionId && w.track === t.trackName);
+        if (!entry) continue;
+        this.pulled.set(entry[0], { mid: String(t.mid), user: entry[1].user, track: entry[1].track });
+        this.pending.set(String(t.mid), entry[0]);
+      }
+      await this.answer(r.data);
+    }
+  }
+
+  private async drop(list: [string, Pulled][]) {
+    for (const [key, p] of list) { this.pulled.delete(key); this.streams.delete(key); this.pending.delete(p.mid); }
+    const r = await this.post('close', { mids: list.map(([, p]) => p.mid) });
+    if (r.ok) await this.answer(r.data);
+  }
+
+  /** The media server sometimes asks us to renegotiate; answer it. */
+  private async answer(data: Record<string, any>) {
+    const pc = this.pc;
+    if (!pc || !data.requiresImmediateRenegotiation || !data.sessionDescription) return;
+    await pc.setRemoteDescription(data.sessionDescription);
+    const ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    await this.post('renegotiate', { sdp: ans.sdp });
+  }
+
+  private syncStreams() {
+    const audio: Record<string, MediaStream> = {}, video: Record<string, MediaStream> = {};
+    for (const [key, p] of Array.from(this.pulled)) {
+      const s = this.streams.get(key);
+      if (!s) continue;
+      (p.track === 'audio' ? audio : video)[p.user] = s;
+    }
+    this.set({ audio, video });
+  }
+
+  // ------------------------------------------------------------ keeping it healthy (once a second)
+
+  private async watch() {
+    const pc = this.pc;
+    if (!pc || this.stopped) return;
+    // who is talking: the loudest incoming sound
+    let loud = 0, who: string | null = null;
+    for (const r of pc.getReceivers()) {
+      if (r.track.kind !== 'audio') continue;
+      const level = r.getSynchronizationSources?.()[0]?.audioLevel ?? 0;
+      if (level > loud && level > 0.02) {
+        loud = level;
+        for (const [key, p] of Array.from(this.pulled)) if (p.track === 'audio' && this.streams.get(key)?.getTracks()[0] === r.track) who = p.user;
+      }
+    }
+    if (who !== this.v.speaking) this.set({ speaking: who });
+    // connection lost for a while: start again
+    if (this.downSince && Date.now() - this.downSince > 6000 && this.retries < 8) {
+      this.retries++; this.downSince = 0;
+      this.set({ state: 'reconnecting' });
+      await this.queue(async () => {
+        this.micTrack?.stop(); this.camTrack?.stop(); this.pc?.close(); this.pc = null; this.camTrack = null; this.micTrack = null;
+        await new Promise(r => setTimeout(r, Math.min(1000 * this.retries, 5000)));
+        if (!this.stopped) await this.connect();
+      });
+    } else if (this.downSince && this.retries >= 8) { this.shutdown(); this.set({ state: 'error', error: 'connection-lost' }); }
+    // a poor line: keep sound, drop pictures (every 5 s, twice in a row)
+    if (++this.tick % 5 === 0 && !this.v.dataSaver) {
+      let lost = 0, got = 0;
+      (await pc.getStats()).forEach(s => { if (s.type === 'inbound-rtp') { lost += s.packetsLost || 0; got += s.packetsReceived || 0; } });
+      const ratio = lost / Math.max(1, lost + got);
+      this.lossStrikes = ratio > 0.12 && got > 200 ? this.lossStrikes + 1 : 0;
+      if (this.lossStrikes >= 2) { this.lossStrikes = 0; this.setDataSaver(true, true); }
+    }
+  }
+}

@@ -13,6 +13,7 @@ import { Badge, groupsUnread, useChatUnread } from './Unread';
 import { MediaBubble, useMediaTools } from './MediaParts';
 import type { MediaTarget } from '@/lib/chat/media';
 import { notifyMessage } from '@/lib/push/client';
+import { useCalls } from './CallParts';
 
 /** What is open: nothing, a conversation, a first message to someone, or settings. */
 export type ChatView = { kind: 'inbox' } | { kind: 'thread'; id: string } | { kind: 'new'; to: string } | { kind: 'settings' };
@@ -203,6 +204,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
   };
 
   const waiting = thread.status === 'pending' && !thread.isRequest;
+  const calls = useCalls(thread.status === 'active' ? { conversation: thread.id } : undefined, thread.name);
 
   return (
     <section aria-label={`Chat with ${thread.name}`} className="flex flex-col h-full min-h-0">
@@ -213,6 +215,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
           <h2 className="font-semibold text-[var(--text)] truncate">{thread.name}</h2>
           {thread.handle && <Link href={`/author/${thread.handle}`} className="text-xs text-[var(--primary)]">View profile</Link>}
         </div>
+        {calls.buttons}
         <div className="relative">
           <button type="button" onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-label="Chat options" className="w-11 h-11 rounded-xl text-xl text-[var(--text)] hover:bg-[var(--surface-hover)]">⋯</button>
           {menu && (
@@ -223,6 +226,8 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
           )}
         </div>
       </header>
+      {calls.banner}
+      {calls.screen}
 
       <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-2" aria-live="polite"
         onScroll={e => {

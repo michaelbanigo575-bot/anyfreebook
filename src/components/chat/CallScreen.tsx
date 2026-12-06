@@ -1,0 +1,146 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon, type IconName } from '@/components/icons';
+import { CallEngine, type Person, type View } from '@/lib/rtc/engine';
+
+const MESSAGES: Record<string, string> = {
+  'call-full': 'This call is full.',
+  'call-removed': 'You were removed from this call.',
+  'timed-out': 'You are on a timeout in this group.',
+  'media-busy': 'Calls are busy right now. Please try again in a moment.',
+  'not-set-up': 'Calls are not switched on yet.',
+  'slow-down': 'Too many tries. Wait a moment, then join again.',
+  'connection-lost': 'The connection was lost.',
+  network: 'No internet connection.',
+  unavailable: 'This call is not available.',
+};
+
+function Video({ stream, mirror, className = '' }: { stream: MediaStream; mirror?: boolean; className?: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => { if (ref.current && ref.current.srcObject !== stream) ref.current.srcObject = stream; }, [stream]);
+  return <video ref={ref} autoPlay playsInline muted className={`${className} ${mirror ? '-scale-x-100' : ''}`} />;
+}
+
+function Sound({ stream }: { stream: MediaStream }) {
+  const ref = useRef<HTMLAudioElement>(null);
+  useEffect(() => { if (ref.current && ref.current.srcObject !== stream) { ref.current.srcObject = stream; void ref.current.play().catch(() => undefined); } }, [stream]);
+  return <audio ref={ref} autoPlay />;
+}
+
+function Tile({ p, v, me, menu, setMenu, act, live }: {
+  p: Person; v: View; me: MediaStream | null; menu: string | null; setMenu: (id: string | null) => void;
+  act: (id: string, a: 'mute' | 'unmute' | 'remove' | 'lower_hand') => void; live: boolean;
+}) {
+  const video = p.isMe ? me : v.video[p.id];
+  const speaking = v.speaking === p.id;
+  const canAct = v.host && !p.isMe && !p.isHost;
+  return (
+    <div className={`relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-[#1d2430] ${speaking ? 'ring-2 ring-emerald-400' : ''}`}>
+      {video ? <Video stream={video} mirror={p.isMe} className="absolute inset-0 h-full w-full object-cover" /> : (
+        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-2xl font-bold text-white">
+          {p.avatar ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={p.avatar} alt="" className="h-full w-full object-cover" /> : (p.name.trim()[0] || '?').toUpperCase()}
+        </div>
+      )}
+      <div className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-1.5 pt-6 text-xs font-semibold text-white">
+        <span className="min-w-0 flex-1 truncate">{p.isMe ? 'You' : p.name}{p.isHost ? ' · host' : ''}</span>
+        {(p.muted || p.hostMuted) && <Icon name="micOff" size={14} />}
+      </div>
+      {p.hand && <span className="absolute left-2 top-2 rounded-full bg-amber-400 p-1.5 text-black" aria-label={`${p.name} raised a hand`}><Icon name="hand" size={14} /></span>}
+      {canAct && live && (
+        <>
+          <button type="button" onClick={() => setMenu(menu === p.id ? null : p.id)} aria-label={`Options for ${p.name}`} aria-expanded={menu === p.id}
+            className="absolute right-1 top-1 h-11 w-11 rounded-xl text-xl text-white hover:bg-white/10">⋯</button>
+          {menu === p.id && (
+            <div className="absolute right-1 top-12 z-10 w-44 rounded-xl border border-white/10 bg-[#11161e] p-1 text-sm text-white shadow-2xl">
+              <button type="button" className="min-h-[44px] w-full rounded-lg px-3 text-left hover:bg-white/10" onClick={() => { act(p.id, p.hostMuted ? 'unmute' : 'mute'); setMenu(null); }}>{p.hostMuted ? 'Let them speak' : 'Mute'}</button>
+              {p.hand && <button type="button" className="min-h-[44px] w-full rounded-lg px-3 text-left hover:bg-white/10" onClick={() => { act(p.id, 'lower_hand'); setMenu(null); }}>Lower hand</button>}
+              <button type="button" className="min-h-[44px] w-full rounded-lg px-3 text-left text-red-400 hover:bg-white/10" onClick={() => { act(p.id, 'remove'); setMenu(null); }}>Remove from call</button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The call, full screen. Opening it joins; closing it leaves. */
+export function CallScreen({ callId, video, title, onClose }: { callId: string; video: boolean; title: string; onClose: () => void }) {
+  const [v, setV] = useState<View | null>(null);
+  const engine = useRef<CallEngine | null>(null);
+  const [menu, setMenu] = useState<string | null>(null);
+  const [endAsk, setEndAsk] = useState(false);
+  const [mine, setMine] = useState<MediaStream | null>(null);
+
+  useEffect(() => {
+    const e = new CallEngine(callId, video, setV);
+    engine.current = e;
+    void e.start();
+    let lock: WakeLockSentinel | null = null;
+    try { void navigator.wakeLock?.request('screen').then(l => { lock = l; }).catch(() => undefined); } catch { /* not supported */ }
+    return () => { void e.leave(); void lock?.release().catch(() => undefined); engine.current = null; };
+  }, [callId, video]);
+
+  useEffect(() => { setMine(v?.cam ? engine.current?.camStream() ?? null : null); }, [v?.cam]);
+
+  const people = useMemo(() => (v?.people ?? []).filter(p => !p.blocked).sort((a, b) => Number(b.isMe) - Number(a.isMe) || Number(b.isHost) - Number(a.isHost)), [v?.people]);
+  const sounds = useMemo(() => Object.entries(v?.audio ?? {}), [v?.audio]);
+
+  const over = v && ['ended', 'removed', 'error'].includes(v.state);
+  const btn = 'flex h-14 w-14 items-center justify-center rounded-full text-white transition-colors';
+  const ctl = (name: IconName, label: string, on: boolean, onClick: () => void, extra = '') => (
+    <button type="button" onClick={onClick} aria-label={label} aria-pressed={on} className={`${btn} ${on ? 'bg-white/20 hover:bg-white/30' : 'bg-white/10 hover:bg-white/20'} ${extra}`}><Icon name={name} size={24} /></button>
+  );
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Call with ${title}`} className="fixed inset-0 z-[95] flex flex-col bg-[#0b0f16] text-white" style={{ height: '100dvh' }}>
+      <header className="flex items-center gap-2 px-4 pb-2 pt-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-base font-bold">{title}</h2>
+          <p className="text-xs text-white/60" role="status">
+            {!v || v.state === 'connecting' ? 'Connecting…' : v.state === 'reconnecting' ? 'Reconnecting…' : over ? '' : `${people.length} in the call${v.group ? ` · up to ${v.max}` : ''}`}
+          </p>
+        </div>
+        {v?.dataSaver && <span className="flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-300"><Icon name="leaf" size={14} />{v.autoSaver ? 'Weak signal: sound only' : 'Data saver'}</span>}
+      </header>
+
+      {v?.micDenied && !over && <p className="mx-4 rounded-xl bg-amber-500/20 px-3 py-2 text-sm text-amber-200">Microphone is blocked, so you can listen but not speak. Allow the microphone in your browser, then rejoin.</p>}
+
+      {over ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+          <p className="text-lg font-semibold">{v!.state === 'ended' ? 'The call has ended.' : MESSAGES[v!.state === 'removed' ? 'call-removed' : v!.error] || 'This call is not available.'}</p>
+          <button type="button" onClick={onClose} className="min-h-[44px] rounded-xl bg-white px-6 font-semibold text-black">Back to chat</button>
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${people.length <= 2 ? 150 : 110}px, 1fr))` }}>
+            {people.map(p => <Tile key={p.id} p={p} v={v!} me={mine} menu={menu} setMenu={setMenu} act={(id, a) => void engine.current?.moderate(id, a)} live={v!.state === 'live'} />)}
+          </div>
+        </div>
+      )}
+
+      {sounds.map(([id, s]) => <Sound key={id} stream={s} />)}
+
+      {!over && v && (
+        <footer className="flex flex-wrap items-center justify-center gap-3 px-4 pb-5 pt-3" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
+          {ctl(v.mic ? 'mic' : 'micOff', v.hostMutedMe ? 'A host muted you' : v.mic ? 'Mute microphone' : 'Unmute microphone', !v.mic, () => engine.current?.setMic(!v.mic), v.hostMutedMe ? 'opacity-40' : '')}
+          {ctl(v.cam ? 'video' : 'videoOff', v.cam ? 'Turn camera off' : 'Turn camera on', v.cam, () => void engine.current?.setCamera(!v.cam), v.dataSaver ? 'opacity-40' : '')}
+          {ctl('hand', v.hand ? 'Lower hand' : 'Raise hand', v.hand, () => engine.current?.setHand(!v.hand), v.hand ? '!bg-amber-400 !text-black' : '')}
+          {ctl('leaf', v.dataSaver ? 'Turn data saver off' : 'Turn data saver on', v.dataSaver, () => engine.current?.setDataSaver(!v.dataSaver))}
+          <button type="button" onClick={() => (v.host && v.group ? setEndAsk(true) : (void engine.current?.leave().then(onClose)))} aria-label="Leave call" className={`${btn} bg-red-600 hover:bg-red-500`}><Icon name="phone" size={24} className="rotate-[135deg]" /></button>
+        </footer>
+      )}
+
+      {endAsk && (
+        <div role="alertdialog" aria-label="Leave or end the call" className="absolute inset-0 z-20 flex items-end justify-center bg-black/60 p-4 sm:items-center">
+          <div className="w-full max-w-sm space-y-2 rounded-2xl bg-[#161c27] p-4">
+            <p className="text-sm text-white/80">You are a host of this call.</p>
+            <button type="button" className="min-h-[48px] w-full rounded-xl bg-white/10 font-semibold hover:bg-white/20" onClick={() => void engine.current?.leave().then(onClose)}>Leave, call continues</button>
+            <button type="button" className="min-h-[48px] w-full rounded-xl bg-red-600 font-semibold hover:bg-red-500" onClick={() => void engine.current?.end().then(onClose)}>End for everyone</button>
+            <button type="button" className="min-h-[48px] w-full rounded-xl font-semibold text-white/70" onClick={() => setEndAsk(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -12,6 +12,7 @@ import { CHAT_CHANGED, watchChat } from '@/lib/chat/watch';
 import { StudyRoom } from './StudyRoom';
 import { GroupBanner, GroupSettingsForm, HelperPicker, StudySessions, fullDate, useGroupExtras } from './GroupAdmin';
 import { MediaBubble } from './MediaParts';
+import { useCalls } from './CallParts';
 import { notifyMessage } from '@/lib/push/client';
 import { Avatar, Back, Composer, MessagesSwitch, SuspendedNotice, card, outline, primary, when } from './ChatScreen';
 
@@ -194,14 +195,18 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
   };
 
   const byId = new Map((log || []).map(m => [m.id, m]));
+  const calls = useCalls({ group: group.id }, group.name);
 
   return (
     <section aria-label={`Group ${group.name}`} className="flex flex-col h-full min-h-0">
       <PanelHeader title={group.name} onBack={onBack}>
+        {calls.buttons}
         <button type="button" onClick={onInfo} aria-label={`Group details, ${people(group.members)}${group.waiting ? `, ${group.waiting} waiting to join` : ''}`} className={`${small} flex items-center gap-1.5 text-[var(--primary)]`}>
           Details{group.waiting > 0 && <span aria-hidden className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">{group.waiting}</span>}
         </button>
       </PanelHeader>
+      {calls.banner}
+      {calls.screen}
       <div role="tablist" aria-label="Chat or study" className="grid grid-cols-2 border-b border-[var(--border-subtle)] bg-[var(--surface)]">
         {([[false, 'Chat'], [true, 'Study Room']] as const).map(([value, label]) => (
           <button key={label} type="button" role="tab" aria-selected={studying === value} onClick={() => onTab(value)} className={`min-h-[42px] text-sm font-semibold border-b-[3px] ${studying === value ? 'border-[var(--primary)] text-[var(--text)]' : 'border-transparent text-[var(--text-muted)]'}`}>

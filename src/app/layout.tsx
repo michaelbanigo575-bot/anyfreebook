@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { AudioProvider, AudioPlayerBar } from '@/components/AudioPlayer';
@@ -63,6 +64,11 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
+// Self-hosted at build time. A Google Fonts <link> in the head was rewritten by Cloudflare Fonts into a <style>,
+// so the head no longer matched what React rendered and every page re-rendered from scratch (React error 418).
+const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
+const mono = JetBrains_Mono({ subsets: ['latin'], display: 'swap', variable: '--font-mono' });
+
 export default function RootLayout({
   children,
 }: {
@@ -71,7 +77,7 @@ export default function RootLayout({
   const schemas = [websiteSchema(), organizationSchema()];
 
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang="en" className={`scroll-smooth ${inter.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#050F26" />
@@ -81,15 +87,6 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="ANYFREEBOOK" />
-        {/* Webfonts: a <link> in the head, not an @import inside the stylesheet.
-            An @import after other rules is invalid CSS and browsers drop it —
-            the site was silently rendering in system fonts. */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
-        />
         {process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID && (
           <script
             async

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { TextBook } from '@/components/reader/TextBook';
 import { ReaderFrame, barBtn } from '@/components/reader/ReaderFrame';
 import { LibrarySheet, ListenSheet, MarkSheet } from '@/components/reader/Panels';
+import { AiSheet, PageToast, TapMenu, fingerGap } from '@/components/reader/Touch';
 import { docKey, exportMarkup, uid, useBookState, type Chapter, type Mark } from '@/lib/reader/marks';
 import { useSpeech } from '@/lib/reader/speech';
 import { useLiveSync, type LiveSync } from '@/lib/reader/liveSync';
@@ -298,6 +299,14 @@ function PdfStage({ url, title, height, live, onFail }: { url: string; title?: s
   const [sheet, setSheet] = useState<'library' | 'listen' | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [status, setStatus] = useState('');
+  const [menu, setMenu] = useState(false);
+  const [ai, setAi] = useState<string | null>(null);
+  const [toast, setToast] = useState(0);
+  const [pinchScale, setPinchScale] = useState<number | null>(null);
+  const pinch = useRef<{ gap: number } | null>(null);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchAt = useRef<{ x: number; y: number } | null>(null);
+  const frameApi = useRef<{ immersive: boolean; exit: () => void } | null>(null);
   pageRef.current = page;
 
   const book = useBookState(docKey(url));
@@ -541,6 +550,57 @@ function PdfStage({ url, title, height, live, onFail }: { url: string; title?: s
     setEditing(null);
   };
 
+  /* ----- fingers: pinch to zoom, double-tap to zoom, tap the sides to turn, tap the middle for tools ----- */
+  const clampZoom = (z: number) => Math.min(3, Math.max(0.5, Math.round(z * 4) / 4));
+  const onTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 2) { pinch.current = { gap: fingerGap(e.touches) }; touchAt.current = null; return; }
+    touchAt.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (pinch.current && e.touches.length === 2) setPinchScale(Math.min(3 / zoom, Math.max(0.5 / zoom, fingerGap(e.touches) / pinch.current.gap)));
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (pinch.current) {
+      if (e.touches.length === 0) { if (pinchScale) setZoom(z => clampZoom(z * pinchScale)); pinch.current = null; setPinchScale(null); }
+      return;
+    }
+    const t = touchAt.current; touchAt.current = null;
+    if (!t || zoom > 1.05) return;
+    const dx = e.changedTouches[0].clientX - t.x, dy = e.changedTouches[0].clientY - t.y;
+    // pull down to leave full screen
+    if (dy > 110 && Math.abs(dx) < 60 && frameApi.current?.immersive) frameApi.current.exit();
+  };
+  const onTap = (e: React.MouseEvent) => {
+    const box = scrollerRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const x = (e.clientX - box.left) / box.width;
+    if (tapTimer.current) clearTimeout(tapTimer.current);
+    // wait a moment, so a double-tap zooms instead of turning the page
+    tapTimer.current = setTimeout(() => {
+      if (zoom <= 1.05 && x < 0.22) goToPage(page - 1);
+      else if (zoom <= 1.05 && x > 0.78) goToPage(page + 1);
+      else setMenu(m => !m);
+    }, 260);
+  };
+  const onDoubleTap = () => {
+    if (tapTimer.current) clearTimeout(tapTimer.current);
+    setZoom(z => (z > 1.05 ? 1 : 2));
+  };
+  const firstTurn = useRef(true);
+  useEffect(() => {
+    if (loading) return;
+    if (firstTurn.current) { firstTurn.current = false; return; }
+    setToast(n => n + 1);
+  }, [page, loading]);
+  const closeMenu = useCallback(() => setMenu(false), []);
+  const openAi = async () => {
+    setMenu(false);
+    let text = '';
+    try { const c = await (await docRef.current!.getPage(page)).getTextContent(); text = c.items.map(i => i.str || '').join(' ').replace(/\s+/g, ' ').trim(); } catch { /* picture page */ }
+    if (text.length < 20) { setStatus('This page is a picture, so the AI tools can’t read it.'); return; }
+    setAi(text);
+  };
+
   const btn = 'min-h-[44px] flex-1 rounded-xl text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface-hover)]';
   const chevron = 'absolute top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-lg text-white backdrop-blur-sm transition-colors hover:bg-black/60 disabled:opacity-30 [@media(pointer:fine)]:flex';
 
@@ -554,19 +614,13 @@ function PdfStage({ url, title, height, live, onFail }: { url: string; title?: s
         <span className="hidden w-9 text-center text-[10px] text-[var(--text-muted)] min-[400px]:inline">{Math.round(zoom * 100)}%</span>
         <button type="button" onClick={() => setZoom(z => Math.min(3, +(z + 0.25).toFixed(2)))} className={barBtn} title="Zoom in" aria-label="Zoom in">+</button>
         <button type="button" onClick={toggleBookmark} className={barBtn} aria-pressed={here.length > 0} aria-label={here.length ? 'Remove bookmark' : 'Bookmark this page'} title="Bookmark">{here.length ? '★' : '☆'}</button>
+        <button type="button" onClick={() => setMenu(m => !m)} className={barBtn} aria-label="Reader tools" title="Tools (or tap the middle of the page)">⋯</button>
       </>}
       bottom={!loading && (
         <div className="px-2 pb-1 pt-1.5">
           <div className="mx-1 mb-1 flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
             <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--border)]"><div className="accent-gradient h-full rounded-full transition-[width] duration-300" style={{ width: `${numPages ? Math.round((page / numPages) * 100) : 0}%` }} /></div>
             <span className="tabular-nums" role="status">{status || `Page ${page} of ${numPages}`}</span>
-          </div>
-          <div className="flex gap-1">
-            <button type="button" className={btn} onClick={() => setSheet('library')}>☰ {chapters.length ? 'Contents' : 'Notes'}</button>
-            <button type="button" className={btn} onClick={addNote}>✎ Note</button>
-            {speech.supported && <button type="button" className={btn} onClick={playButton} aria-label={speech.state === 'playing' ? 'Pause reading aloud' : 'Read this page aloud'}>{speech.state === 'playing' ? '⏸ Pause' : '🔊 Listen'}</button>}
-            {speech.supported && speech.state !== 'idle' && <button type="button" className="min-h-[44px] w-12 rounded-xl text-sm text-[var(--text)]" onClick={() => setSheet('listen')} aria-label="Reading speed and voice">⚙</button>}
-            {speech.supported && speech.state !== 'idle' && <button type="button" className="min-h-[44px] w-12 rounded-xl text-sm text-[var(--text)]" onClick={speech.stop} aria-label="Stop reading aloud">■</button>}
           </div>
         </div>
       )}
@@ -578,10 +632,30 @@ function PdfStage({ url, title, height, live, onFail }: { url: string; title?: s
             onExportText={() => exportMarkup(title || 'Notes', book.state.marks, where)} onClose={() => setSheet(null)} />
         )}
         {sheet === 'listen' && <ListenSheet speech={speech} onClose={() => setSheet(null)} />}
+        <PageToast show={toast} text={`Page ${page} of ${numPages}`} />
+        {pinchScale && <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-black/70 px-4 py-2 text-lg font-bold text-white">{Math.round(zoom * pinchScale * 100)}%</div>}
+        {speech.supported && speech.state !== 'idle' && !sheet && (
+          <div className="absolute right-3 top-3 z-20 flex items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--surface)] p-0.5 shadow-lg" role="group" aria-label="Reading aloud">
+            <button type="button" onClick={playButton} className="h-9 w-9 rounded-full text-sm text-[var(--text)]" aria-label={speech.state === 'playing' ? 'Pause' : 'Resume'}>{speech.state === 'playing' ? '⏸' : '▶'}</button>
+            <button type="button" onClick={() => setSheet('listen')} className="h-9 w-9 rounded-full text-sm text-[var(--text)]" aria-label="Speed and voice">⚙</button>
+            <button type="button" onClick={speech.stop} className="h-9 w-9 rounded-full text-sm text-[var(--text)]" aria-label="Stop reading aloud">■</button>
+          </div>
+        )}
+        {menu && !sheet && !editingMark && ai === null && (
+          <TapMenu onClose={closeMenu} items={[
+            { key: 'mark', label: here.length ? 'Marked' : 'Mark', icon: here.length ? '★' : '☆', on: here.length > 0, onClick: toggleBookmark },
+            { key: 'note', label: 'Note', icon: '✎', onClick: () => { setMenu(false); addNote(); } },
+            ...(speech.supported ? [{ key: 'listen', label: speech.state === 'playing' ? 'Pause' : 'Listen', icon: speech.state === 'playing' ? '⏸' : '🔊', onClick: () => { setMenu(false); playButton(); } }] : []),
+            { key: 'ai', label: 'AI', icon: '✦', onClick: openAi },
+            { key: 'zoom', label: zoom > 1.05 ? 'Fit' : 'Zoom', icon: zoom > 1.05 ? '⤡' : '⤢', onClick: () => setZoom(z => (z > 1.05 ? 1 : 2)) },
+            { key: 'toc', label: chapters.length ? 'Contents' : 'Notes', icon: '☰', onClick: () => { setMenu(false); setSheet('library'); } },
+          ]} />
+        )}
+        {ai !== null && <AiSheet quote="" page={ai} onClose={() => setAi(null)} />}
         {editingMark && <MarkSheet key={editingMark.id} mark={editingMark} quote={`Page ${editingMark.loc}`} onSave={patch => book.edit(editingMark.id, patch)} onRemove={() => { book.remove(editingMark.id); setEditing(null); }} onClose={closeEditor} />}
       </>}
     >
-      {() => loading ? (
+      {api => { frameApi.current = api; return loading ? (
         <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-white/70">
           <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white" />
           Opening in the ANYFREEBOOK Reader…
@@ -595,8 +669,10 @@ function PdfStage({ url, title, height, live, onFail }: { url: string; title?: s
             role="region"
             aria-label="Document pages. Swipe sideways, or use the arrow keys, Page Up or Page Down to turn pages"
             onKeyDown={onKeyDown}
+            onClick={onTap} onDoubleClick={onDoubleTap} onContextMenu={e => { e.preventDefault(); setMenu(true); }}
+            onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
             className="absolute inset-0 flex overflow-x-auto overflow-y-hidden overscroll-x-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-            style={{ scrollSnapType: 'x mandatory', scrollbarWidth: 'none' }}
+            style={{ scrollSnapType: 'x mandatory', scrollbarWidth: 'none', touchAction: pinchScale ? 'none' : 'pan-x pan-y' }}
           >
             {Array.from({ length: numPages }, (_, i) => (
               <div
@@ -608,14 +684,15 @@ function PdfStage({ url, title, height, live, onFail }: { url: string; title?: s
                 {/* The canvas is a pure visual rendering of the PDF page; the document text
                     lives in the PdfDoc and is not exposed to AT, so the canvas
                     is decorative to a screen reader. */}
-                <canvas ref={el => { canvasRefs.current[i] = el; }} aria-hidden="true" className="flex-shrink-0 rounded-sm shadow-2xl" />
+                <canvas ref={el => { canvasRefs.current[i] = el; }} aria-hidden="true" className="flex-shrink-0 rounded-sm shadow-2xl"
+                  style={pinchScale && i === page - 1 ? { transform: `scale(${pinchScale})`, transition: 'none' } : undefined} />
               </div>
             ))}
           </div>
           <button type="button" onClick={() => goToPage(page - 1)} disabled={page <= 1} className={`${chevron} left-2`} aria-label="Previous page">‹</button>
           <button type="button" onClick={() => goToPage(page + 1)} disabled={page >= numPages} className={`${chevron} right-2`} aria-label="Next page">›</button>
         </>
-      )}
+      ); }}
     </ReaderFrame>
   );
 }

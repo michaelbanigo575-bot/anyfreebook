@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
  * page of its own (the browser's full screen where that works, and a full-window view on
  * phones where it doesn't). Back or Esc leaves it. The bars hide in full screen so the book fills the screen.
  */
-export interface FrameApi { immersive: boolean; chrome: boolean; toggleChrome: () => void }
+export interface FrameApi { immersive: boolean; chrome: boolean; toggleChrome: () => void; exit: () => void }
 
 export const barBtn = 'inline-flex h-10 min-w-[40px] items-center justify-center rounded-full px-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface-hover)] disabled:opacity-40';
 
@@ -56,7 +56,7 @@ export function ReaderFrame({ title, height, top, bottom, overlay, bg, children 
     return () => { window.removeEventListener('popstate', onPop); window.removeEventListener('keydown', onKey); document.removeEventListener('fullscreenchange', onFs); document.body.style.overflow = prev; };
   }, [immersive, leave]);
 
-  const api: FrameApi = { immersive, chrome: !immersive || chrome, toggleChrome: () => setChrome(c => !c) };
+  const api: FrameApi = { immersive, chrome: !immersive || chrome, toggleChrome: () => setChrome(c => !c), exit: () => leave() };
   const showBars = api.chrome;
 
   return (

@@ -7,6 +7,7 @@ import { useLiveSync, type LiveSync } from '@/lib/reader/liveSync';
 import { LiveBanner } from './LiveBanner';
 import { ReaderFrame, barBtn, type FrameApi } from './ReaderFrame';
 import { LibrarySheet, ListenSheet, MarkSheet, Sheet } from './Panels';
+import { AiSheet, PageToast, TapMenu, fingerGap, shareQuote } from './Touch';
 
 /**
  * A text book in real pages you swipe sideways. Only one section of the book (about 18,000
@@ -49,10 +50,19 @@ export function TextBook({ text, url, title, height, liveClass }: { text: string
   const [range, setRange] = useState({ first: 0, last: 0 });
   const [drag, setDrag] = useState<number | null>(null);
   const [sel, setSel] = useState<Sel | null>(null);
+  const selNow = useRef<Sel | null>(null);
+  selNow.current = sel;
   const [sheet, setSheet] = useState<'library' | 'listen' | 'text' | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
+  const [menu, setMenu] = useState(false);
+  const [pen, setPen] = useState(false);
+  const [ai, setAi] = useState<string | null>(null);
+  const [toast, setToast] = useState(0);
+  const [pinchSize, setPinchSize] = useState<number | null>(null);
+  const pinch = useRef<{ gap: number; size: number } | null>(null);
+  const penFrom = useRef<Range | null>(null);
 
   const anchor = useRef<number | null>(null);
   const toEnd = useRef(false);
@@ -148,11 +158,33 @@ export function TextBook({ text, url, title, height, liveClass }: { text: string
   /* ----- what the finger and keyboard do ----- */
 
   const hasSelection = () => !!window.getSelection()?.toString();
+  const caretAt = (x: number, y: number): Range | null => {
+    const d = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null };
+    if (d.caretPositionFromPoint) { const p = d.caretPositionFromPoint(x, y); if (!p) return null; const r = document.createRange(); r.setStart(p.offsetNode, p.offset); return r; }
+    return document.caretRangeFromPoint?.(x, y) ?? null;
+  };
   const onTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 2) { touch.current = null; setDrag(null); pinch.current = { gap: fingerGap(e.touches), size: comfort.size }; return; }
+    if (pen && e.touches.length === 1) {
+      touch.current = null;
+      penFrom.current = caretAt(e.touches[0].clientX, e.touches[0].clientY);
+      return;
+    }
     if (e.touches.length > 1 || hasSelection()) { touch.current = null; return; }
     touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, horizontal: null };
   };
   const onTouchMove = (e: React.TouchEvent) => {
+    if (pinch.current && e.touches.length === 2) {
+      const p = pinch.current;
+      setPinchSize(Math.round(Math.min(30, Math.max(13, p.size * (fingerGap(e.touches) / p.gap)))));
+      return;
+    }
+    if (pen && penFrom.current) {
+      const to = caretAt(e.touches[0].clientX, e.touches[0].clientY);
+      const s = window.getSelection();
+      if (to && s) s.setBaseAndExtent(penFrom.current.startContainer, penFrom.current.startOffset, to.startContainer, to.startOffset);
+      return;
+    }
     const t = touch.current;
     if (!t) return;
     if (hasSelection()) { touch.current = null; setDrag(null); return; }
@@ -164,8 +196,24 @@ export function TextBook({ text, url, title, height, liveClass }: { text: string
     }
   };
   const onTouchEnd = (e: React.TouchEvent) => {
+    if (pinch.current) {
+      if (e.touches.length === 0) { if (pinchSize) setComfort({ size: pinchSize }); pinch.current = null; setPinchSize(null); swiped.current = Date.now(); }
+      return;
+    }
+    if (pen && penFrom.current) {
+      penFrom.current = null;
+      const s = readSel();
+      if (s) highlight('yellow', false, s);
+      swiped.current = Date.now();
+      return;
+    }
     const t = touch.current;
     touch.current = null;
+    if (t && t.horizontal === false) {
+      const dy = e.changedTouches[0].clientY - t.y;
+      // pull down to leave full screen
+      if (dy > 110 && frame.current?.immersive && !hasSelection()) { frame.current.exit(); swiped.current = Date.now(); }
+    }
     if (!t || !t.horizontal) { setDrag(null); return; }
     const dx = e.changedTouches[0].clientX - t.x;
     setDrag(null);
@@ -184,7 +232,7 @@ export function TextBook({ text, url, title, height, liveClass }: { text: string
     const x = (e.clientX - rect.left) / rect.width;
     if (x < 0.22) go(-1);
     else if (x > 0.78) go(1);
-    else frame.current?.toggleChrome();
+    else { frame.current?.toggleChrome(); setMenu(m => !m); }
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) { e.preventDefault(); go(1); }
@@ -200,14 +248,12 @@ export function TextBook({ text, url, title, height, liveClass }: { text: string
 
   /* ----- selecting text ----- */
 
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const read = () => {
+  const readSel = useCallback((): Sel | null => {
       const s = window.getSelection();
       const el = inner.current;
-      if (!s || s.isCollapsed || !s.rangeCount || !el) { setSel(null); return; }
+      if (!s || s.isCollapsed || !s.rangeCount || !el) return null;
       const r = s.getRangeAt(0);
-      if (!el.contains(r.commonAncestorContainer)) { setSel(null); return; }
+      if (!el.contains(r.commonAncestorContainer)) return null;
       const parts: Sel['parts'] = [];
       el.querySelectorAll<HTMLElement>('[data-p]').forEach(p => {
         if (!r.intersectsNode(p)) return;
@@ -217,14 +263,18 @@ export function TextBook({ text, url, title, height, liveClass }: { text: string
         if (p.contains(r.endContainer)) { const a = document.createRange(); a.selectNodeContents(p); a.setEnd(r.endContainer, r.endOffset); end = a.toString().length; }
         if (end > start) parts.push({ para: Number(p.dataset.p), start, end });
       });
-      setSel(parts.length ? { parts, quote: s.toString().trim().slice(0, 600) } : null);
-    };
+      return parts.length ? { parts, quote: s.toString().trim().slice(0, 600) } : null;
+  }, []);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const read = () => setSel(readSel());
     const on = () => { clearTimeout(timer); timer = setTimeout(read, 160); };
     document.addEventListener('selectionchange', on);
     return () => { document.removeEventListener('selectionchange', on); clearTimeout(timer); };
-  }, []);
+  }, [readSel]);
 
-  const highlight = (color: string, withNote = false) => {
+  const highlight = (color: string, withNote = false, picked?: Sel | null) => {
+    const sel = picked === undefined ? selNow.current : picked;
     if (!sel) return;
     const group = sel.parts.length > 1 ? uid() : undefined;
     const made: Mark[] = sel.parts.map(p => ({ id: uid(), kind: 'highlight', loc: p.para, start: p.start, end: p.end, group, color, quote: paras[p.para].slice(p.start, p.end), at: Date.now() }));
@@ -241,6 +291,25 @@ export function TextBook({ text, url, title, height, liveClass }: { text: string
     if (bookmarkHere.length) bookmarkHere.forEach(m => book.remove(m.id));
     else book.add([{ id: uid(), kind: 'bookmark', loc: range.first, quote: (paras[range.first] || '').slice(0, 90), at: Date.now() }]);
   };
+
+  const addPageNote = () => {
+    const id = uid();
+    book.add([{ id, kind: 'bookmark', loc: range.first, quote: (paras[range.first] || '').slice(0, 90), at: Date.now() }]);
+    setMenu(false);
+    setEditing(id);
+  };
+  const closeMenu = useCallback(() => setMenu(false), []);
+  // first time only: say where the tools are
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    try { if (!localStorage.getItem('afb_reader_hint')) { setHint(true); localStorage.setItem('afb_reader_hint', '1'); setTimeout(() => setHint(false), 4500); } } catch { /* ignore */ }
+  }, []);
+  // the page number shows for a moment as each page turns in full screen
+  const firstTurn = useRef(true);
+  useEffect(() => {
+    if (firstTurn.current) { firstTurn.current = false; return; }
+    if (frame.current?.immersive) setToast(n => n + 1);
+  }, [page, block]);
 
   const follow = useCallback((para: number) => {
     const el = inner.current?.querySelector<HTMLElement>(`[data-p="${para}"]`);
@@ -284,30 +353,49 @@ export function TextBook({ text, url, title, height, liveClass }: { text: string
       title={title}
       height={height}
       bg={paper?.bg ?? 'var(--bg-secondary)'}
-      top={<button type="button" onClick={toggleBookmark} className={barBtn} aria-pressed={bookmarkHere.length > 0} aria-label={bookmarkHere.length ? 'Remove bookmark' : 'Bookmark this page'} title="Bookmark">{bookmarkHere.length ? '★' : '☆'}</button>}
+      top={<><button type="button" onClick={toggleBookmark} className={barBtn} aria-pressed={bookmarkHere.length > 0} aria-label={bookmarkHere.length ? 'Remove bookmark' : 'Bookmark this page'} title="Bookmark">{bookmarkHere.length ? '★' : '☆'}</button>
+        <button type="button" onClick={() => setMenu(m => !m)} className={barBtn} aria-label="Reader tools" title="Tools (or tap the middle of the page)">⋯</button></>}
       bottom={
         <div className="px-2 pb-1 pt-1.5">
           <div className="mx-1 mb-1 flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
             <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--border)]"><div className="accent-gradient h-full rounded-full transition-[width] duration-300" style={{ width: `${doc}%` }} /></div>
             <span className="tabular-nums">{doc}% · page {Math.min(page + 1, pages)} of {pages}{blocks.length > 1 ? ` (part ${block + 1}/${blocks.length})` : ''}</span>
           </div>
-          <div className="flex gap-1">
-            <button type="button" className={btn} onClick={() => setSheet('library')}>☰ Contents</button>
-            {speech.supported && <button type="button" className={btn} onClick={playButton} aria-label={speech.state === 'playing' ? 'Pause reading aloud' : 'Read aloud'}>{speech.state === 'playing' ? '⏸ Pause' : '🔊 Listen'}</button>}
-            {speech.supported && speech.state !== 'idle' && <button type="button" className="min-h-[44px] w-12 rounded-xl text-sm text-[var(--text)]" onClick={() => setSheet('listen')} aria-label="Reading speed and voice">⚙</button>}
-            {speech.supported && speech.state !== 'idle' && <button type="button" className="min-h-[44px] w-12 rounded-xl text-sm text-[var(--text)]" onClick={speech.stop} aria-label="Stop reading aloud">■</button>}
-            <button type="button" className={btn} onClick={() => setSheet('text')}>Aa</button>
-          </div>
         </div>
       }
       overlay={
         <>
           <LiveBanner live={liveSync} />
+          <PageToast show={toast} text={`Page ${Math.min(page + 1, pages)} of ${pages}`} />
+          {speech.supported && speech.state !== 'idle' && !sheet && (
+            <div className="absolute right-3 top-3 z-20 flex items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--surface)] p-0.5 shadow-lg" role="group" aria-label="Reading aloud">
+              <button type="button" onClick={playButton} className="h-9 w-9 rounded-full text-sm text-[var(--text)]" aria-label={speech.state === 'playing' ? 'Pause' : 'Resume'}>{speech.state === 'playing' ? '⏸' : '▶'}</button>
+              <button type="button" onClick={() => setSheet('listen')} className="h-9 w-9 rounded-full text-sm text-[var(--text)]" aria-label="Speed and voice">⚙</button>
+              <button type="button" onClick={speech.stop} className="h-9 w-9 rounded-full text-sm text-[var(--text)]" aria-label="Stop reading aloud">■</button>
+            </div>
+          )}
+          {hint && <div className="pointer-events-none absolute inset-x-6 top-1/2 z-20 -translate-y-1/2 rounded-2xl bg-black/75 p-4 text-center text-sm text-white">Tap the middle for tools · tap the sides or swipe to turn · pinch to resize text · hold a word to highlight</div>}
+          {pen && <div className="pointer-events-none absolute left-1/2 top-4 z-20 -translate-x-1/2 rounded-full accent-gradient px-3 py-1 text-xs font-semibold">🖍 Drag over text to highlight</div>}
+          {pinchSize && <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-black/70 px-4 py-2 text-lg font-bold text-white">{pinchSize}px</div>}
+          {menu && !sel && !sheet && !editing && !ai && (
+            <TapMenu onClose={closeMenu} items={[
+              { key: 'pen', label: 'Pen', icon: '🖍', on: pen, onClick: () => { setPen(p => !p); setMenu(false); } },
+              { key: 'mark', label: bookmarkHere.length ? 'Marked' : 'Mark', icon: bookmarkHere.length ? '★' : '☆', on: bookmarkHere.length > 0, onClick: toggleBookmark },
+              { key: 'note', label: 'Note', icon: '✎', onClick: addPageNote },
+              ...(speech.supported ? [{ key: 'listen', label: speech.state === 'playing' ? 'Pause' : 'Listen', icon: speech.state === 'playing' ? '⏸' : '🔊', onClick: () => { playButton(); setMenu(false); } }] : []),
+              { key: 'ai', label: 'AI', icon: '✦', onClick: () => { setAi(''); setMenu(false); } },
+              { key: 'aa', label: 'Text', icon: 'Aa', onClick: () => { setSheet('text'); setMenu(false); } },
+              { key: 'toc', label: 'Contents', icon: '☰', onClick: () => { setSheet('library'); setMenu(false); } },
+            ]} />
+          )}
+          {ai !== null && <AiSheet quote={ai} page={paras.slice(range.first, range.last + 1).join('\n\n')} onClose={() => { setAi(null); window.getSelection()?.removeAllRanges(); setSel(null); }} />}
           {sel && !editing && (
             <div className="absolute inset-x-3 bottom-20 z-20 mx-auto flex max-w-md items-center justify-between gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-xl" role="toolbar" aria-label="Selected text">
               {Object.entries(COLORS).map(([name, c]) => <button key={name} type="button" aria-label={`Highlight ${name}`} onClick={() => highlight(name)} className="h-11 w-11 shrink-0 rounded-full border-2 border-[var(--border)]" style={{ background: c }} />)}
               <button type="button" onClick={() => highlight('yellow', true)} className="min-h-[44px] rounded-xl px-2 text-sm font-semibold text-[var(--text)]">Note</button>
               {speech.supported && <button type="button" onClick={() => listen(sel.parts[0].para)} className="min-h-[44px] rounded-xl px-2 text-sm font-semibold text-[var(--text)]" aria-label="Read aloud from here">🔊</button>}
+              <button type="button" onClick={() => setAi(sel.quote)} className="min-h-[44px] rounded-xl px-2 text-sm font-semibold text-[var(--text)]" aria-label="Explain with AI">✦</button>
+              <button type="button" onClick={() => shareQuote(sel.quote, title || 'A book')} className="min-h-[44px] rounded-xl px-2 text-sm font-semibold text-[var(--text)]" aria-label="Share quote as a picture">⤴</button>
               <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(sel.quote); } catch { /* not available */ } window.getSelection()?.removeAllRanges(); setSel(null); }} className="min-h-[44px] rounded-xl px-2 text-sm font-semibold text-[var(--text)]">Copy</button>
             </div>
           )}
@@ -345,8 +433,8 @@ export function TextBook({ text, url, title, height, liveClass }: { text: string
         return (
           <div ref={view} tabIndex={0} role="region" aria-label={`${title || 'Book'}. Swipe sideways or use the arrow keys to turn pages`}
             className="absolute inset-0 overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-            style={{ touchAction: 'pan-y', color: paper?.text ?? 'var(--text)', fontFamily: fontCss, fontSize: comfort.size, lineHeight: comfort.lineHeight }}
-            onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onClick={onClick} onKeyDown={onKeyDown} onWheel={onWheel}>
+            style={{ touchAction: pen ? 'none' : 'pan-y', color: paper?.text ?? 'var(--text)', fontFamily: fontCss, fontSize: pinchSize ?? comfort.size, userSelect: pen ? 'text' : undefined, lineHeight: comfort.lineHeight }}
+            onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onClick={onClick} onContextMenu={e => { if (hasSelection()) return; e.preventDefault(); setMenu(true); }} onKeyDown={onKeyDown} onWheel={onWheel}>
             {size.w > 0 && (
               <div ref={inner} className="relative"
                 style={{

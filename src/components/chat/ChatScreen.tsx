@@ -18,7 +18,7 @@ import { useCalls } from './CallParts';
 /** What is open: nothing, a conversation, a first message to someone, or settings. */
 export type ChatView = { kind: 'inbox' } | { kind: 'thread'; id: string } | { kind: 'new'; to: string } | { kind: 'settings' };
 
-export const primary = 'min-h-[46px] px-5 rounded-xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold disabled:opacity-50';
+export const primary = 'min-h-[46px] px-5 rounded-xl accent-gradient text-sm font-semibold disabled:opacity-50';
 export const outline = 'min-h-[46px] px-4 rounded-xl border border-[var(--border)] text-sm font-semibold text-[var(--text-secondary)] disabled:opacity-50';
 export const card = 'premium-card rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)]';
 

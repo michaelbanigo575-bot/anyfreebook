@@ -58,7 +58,7 @@ export default function UniversitiesPage() {
           Gutenberg and the Internet Archive.
         </p>
         <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-          <a href="mailto:partners@anyfreebook.com" className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
+          <a href="mailto:partners@anyfreebook.com" className="px-8 py-3.5 rounded-xl accent-gradient font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
             Partner With Us
           </a>
           <a href="/search" className="px-8 py-3.5 rounded-xl bg-[var(--surface)] text-[var(--text)] font-semibold border border-[var(--border)] hover:bg-[var(--surface-hover)] transition-all">
@@ -70,7 +70,7 @@ export default function UniversitiesPage() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
         {[
-          { number: '7M+', label: 'Free books & papers' },
+          { number:'7M+', label: 'Free books & papers' },
           { number: '7', label: 'Open-access sources searched live' },
           { number: '241', label: 'Subject categories to explore' },
           { number: '0', label: 'Cost to run an institution' },
@@ -126,7 +126,7 @@ export default function UniversitiesPage() {
         <div className="grid md:grid-cols-3 gap-4">
           {GET_STARTED.map(s => (
             <div key={s.n} className="p-6 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)]">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white font-bold flex items-center justify-center mb-3">
+              <div className="w-10 h-10 rounded-full accent-gradient font-bold flex items-center justify-center mb-3">
                 {s.n}
               </div>
               <h3 className="text-sm font-bold text-[var(--text)]">{s.title}</h3>
@@ -142,7 +142,7 @@ export default function UniversitiesPage() {
       </div>
 
       {/* CTA */}
-      <div className="text-center py-7 px-8 rounded-2xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white">
+      <div className="text-center py-7 px-8 rounded-2xl accent-gradient">
         <h2 className="text-2xl md:text-3xl font-display font-bold mb-3">
           Ready to bring free reading to your students?
         </h2>

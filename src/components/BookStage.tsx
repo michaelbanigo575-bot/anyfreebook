@@ -17,7 +17,7 @@ export function BookStage({ prev, next, children }: { prev: Neighbour | null; ne
 
   return (
     <div
-      className="relative -mx-4 sm:mx-0 sm:rounded-2xl flex justify-center py-5 bg-gradient-to-b from-[#0A1F4A] to-[#00486B] touch-pan-y"
+      className="relative -mx-4 sm:mx-0 sm:rounded-2xl flex justify-center py-5 bg-[var(--bg-secondary)] touch-pan-y"
       onTouchStart={e => { start.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
       onTouchEnd={e => {
         if (!start.current) return;

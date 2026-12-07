@@ -51,7 +51,7 @@ export function ReferralSystem() {
   if (!user || !profile?.referral_code) {
     return (
       <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
-        <div className="bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] px-6 py-5 text-white">
+        <div className="accent-gradient px-6 py-5 ">
           <h3 className="text-lg font-bold">Spread the word, earn rewards</h3>
           <p className="text-sm opacity-90 mt-1">Share free books with friends and level up</p>
         </div>
@@ -63,7 +63,7 @@ export function ReferralSystem() {
           </p>
           <a
             href="/login"
-            className="inline-flex px-6 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold hover:shadow-lg transition-all"
+            className="inline-flex px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold transition-all"
           >
             Sign in / Create account
           </a>
@@ -86,7 +86,7 @@ export function ReferralSystem() {
 
   const shareWhatsApp = () => {
     const msg = `Hey! I found this amazing site with 7 million+ free books — textbooks, novels, everything, verified free and legal. Check it out:`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(msg + '\n' + referralUrl)}`, '_blank');
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg +'\n' + referralUrl)}`, '_blank');
   };
 
   const shareTwitter = () => {
@@ -97,7 +97,7 @@ export function ReferralSystem() {
   return (
     <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
       {/* Header */}
-      <div className="bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] px-6 py-5 text-white">
+      <div className="accent-gradient px-6 py-5 ">
         <h3 className="text-lg font-bold">Spread the word, earn rewards</h3>
         <p className="text-sm opacity-90 mt-1">Share free books with friends and level up</p>
       </div>
@@ -115,7 +115,7 @@ export function ReferralSystem() {
                 <span>{tier.nextAt} for {nextTier.label}</span>
               </div>
               <div className="h-2 rounded-full bg-[var(--bg-secondary)]">
-                <div className="h-full rounded-full bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] transition-all" style={{ width: `${Math.min(progress, 100)}%` }} />
+                <div className="h-full rounded-full accent-gradient transition-all" style={{ width: `${Math.min(progress, 100)}%` }} />
               </div>
             </div>
           )}

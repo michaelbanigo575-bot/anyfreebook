@@ -27,12 +27,12 @@ export default function JoinInstitutionPage() {
         <p className="text-5xl mb-4">🏛</p>
         <h1 className="text-xl font-bold text-[var(--text)] mb-2">Sign in to join</h1>
         <p className="text-sm text-[var(--text-muted)] mb-6">You&apos;ve been invited to join an institution on ANYFREEBOOK.</p>
-        <a href={`/login?redirect=/institutions/join/${params.token}`} className="inline-flex px-6 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">Sign In</a>
+        <a href={`/login?redirect=/institutions/join/${params.token}`} className="inline-flex px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold">Sign In</a>
       </div>
     );
   }
 
-  if (status === 'error') {
+  if (status ==='error') {
     return (
       <div className="content-wrapper py-10 text-center max-w-md mx-auto">
         <p className="text-5xl mb-4">⚠️</p>

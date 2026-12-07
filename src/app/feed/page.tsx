@@ -160,7 +160,7 @@ export default async function FeedPage({ searchParams }: { searchParams?: { limi
           <p className="text-lg font-medium text-[var(--text-secondary)]">
             {tab !== 'following' ? 'Nothing in the feed yet' : followed === null ? 'Sign in to see the authors you follow' : 'Nothing from authors you follow yet'}
           </p>
-          <Link href={tab === 'following' ? (followed === null ? '/login?redirect=/feed' : '/feed') : '/feed/new'} className="inline-flex items-center min-h-[44px] mt-5 px-6 rounded-xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">
+          <Link href={tab === 'following' ? (followed === null ? '/login?redirect=/feed' : '/feed') : '/feed/new'} className="inline-flex items-center min-h-[44px] mt-5 px-6 rounded-xl accent-gradient text-sm font-semibold">
             {tab !== 'following' ? 'Create a post' : followed === null ? 'Sign in' : 'Find authors in For you'}
           </Link>
         </div>
@@ -189,7 +189,7 @@ export default async function FeedPage({ searchParams }: { searchParams?: { limi
                     <span className={`relative flex-1 min-h-0 aspect-[2/3] lg:flex-none lg:aspect-auto lg:w-24 lg:h-36 overflow-hidden rounded-r-lg rounded-l-sm bg-gradient-to-br ${placeholderGradient(pub.title)} shadow-book`}>
                       {pub.cover_url
                         ? <Image src={pub.cover_url} alt="" fill sizes="96px" className="object-cover object-top" />
-                        : <span className="absolute inset-0 flex items-end p-2 font-serif-title text-xs font-bold text-white line-clamp-4">{pub.title}</span>}
+                        : <span className="absolute inset-0 flex items-end p-2 font-serif-title text-xs font-bold line-clamp-4">{pub.title}</span>}
                     </span>
                     <span className="min-w-0">
                       <span className="block font-serif-title text-lg font-bold leading-snug text-[var(--text)] line-clamp-2 lg:line-clamp-3">{pub.title}</span>
@@ -216,8 +216,8 @@ export default async function FeedPage({ searchParams }: { searchParams?: { limi
             return (
               <article key={`post-${post.id}`} className="premium-card flex flex-col rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
                 <div className="p-4 flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                    {(post.author?.display_name || 'A').slice(0, 1).toUpperCase()}
+                  <div className="w-9 h-9 rounded-full accent-gradient flex items-center justify-center font-bold text-sm flex-shrink-0">
+                    {(post.author?.display_name ||'A').slice(0, 1).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
                     {post.author?.creator_handle ? (

@@ -146,7 +146,7 @@ export function BookPreviewModal({ book, onClose }: BookPreviewModalProps) {
                 href={externalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-xs font-semibold hover:shadow-md transition-all"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg accent-gradient text-xs font-semibold transition-all"
               >
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
                 Open at Source
@@ -177,7 +177,7 @@ export function BookPreviewModal({ book, onClose }: BookPreviewModalProps) {
           <div className="flex-1 flex flex-col items-center justify-center text-center p-8 gap-4">
             <p className="text-5xl">📖</p>
             <p className="text-lg font-semibold text-[var(--text)]">
-              {book.sourceType === 'googlebooks'
+              {book.sourceType ==='googlebooks'
                 ? "Google Books doesn't allow in-page previews"
                 : book.sourceType === 'pubmed' || book.sourceType === 'doaj'
                 ? 'This is a research article, not a book'
@@ -195,7 +195,7 @@ export function BookPreviewModal({ book, onClose }: BookPreviewModalProps) {
                 href={externalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold hover:shadow-lg transition-all"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl accent-gradient text-sm font-semibold transition-all"
               >
                 Read Free at Source
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
@@ -206,8 +206,8 @@ export function BookPreviewModal({ book, onClose }: BookPreviewModalProps) {
 
         {/* Phones: the way out to the full book stays within thumb reach */}
         {readerTarget && externalUrl && (
-          <div className="sm:hidden p-3 border-t border-[var(--border-subtle)]" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
-            <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center min-h-[46px] rounded-xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">
+          <div className="sm:hidden p-3 border-t border-[var(--border-subtle)]" style={{ paddingBottom:'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
+            <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center min-h-[46px] rounded-xl accent-gradient text-sm font-semibold">
               Open at source
             </a>
           </div>

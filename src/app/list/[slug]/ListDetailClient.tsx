@@ -109,7 +109,7 @@ export function ListDetailClient({ list, initialBooks }: { list: ListInfo; initi
           {!showAdd ? (
             <button
               onClick={() => setShowAdd(true)}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold"
+              className="px-4 py-2 rounded-xl accent-gradient text-sm font-semibold"
             >
               + Add books to this list
             </button>
@@ -143,7 +143,7 @@ export function ListDetailClient({ list, initialBooks }: { list: ListInfo; initi
                         <button
                           onClick={() => addBook(b)}
                           disabled={already}
-                          className="flex-shrink-0 px-2 py-1 rounded text-[10px] font-semibold bg-[var(--primary)] text-white disabled:opacity-40"
+                          className="flex-shrink-0 px-2 py-1 rounded text-[10px] font-semibold bg-[var(--primary)] disabled:opacity-40"
                         >
                           {already ? 'Added' : 'Add'}
                         </button>

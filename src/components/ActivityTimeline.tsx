@@ -110,7 +110,7 @@ export function ActivityTimeline({ userId }: { userId: string }) {
         <p className="text-lg font-medium text-[var(--text-secondary)]">No activity yet</p>
         <p className="text-sm text-[var(--text-muted)] mt-2">Attend a class or explore books — your history builds here.</p>
         <div className="flex gap-2 justify-center mt-4">
-          <a href="/classrooms" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold shadow-md">Browse classes</a>
+          <a href="/classrooms" className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold shadow-md">Browse classes</a>
           <a href="/explore" className="px-5 py-2.5 rounded-xl border border-[var(--border)] text-[var(--text-secondary)] text-sm font-semibold hover:bg-[var(--surface-hover)]">Explore books</a>
         </div>
       </div>
@@ -126,7 +126,7 @@ export function ActivityTimeline({ userId }: { userId: string }) {
     else groups.push({ day, rows: [it] });
   }
 
-  const classesAttended = items.filter(i => i.kind === 'class').length;
+  const classesAttended = items.filter(i => i.kind ==='class').length;
 
   return (
     <div>

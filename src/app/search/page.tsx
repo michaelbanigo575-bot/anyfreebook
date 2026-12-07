@@ -272,7 +272,7 @@ function SearchResults() {
                     href={book.downloadLinks[0].url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-xs font-semibold hover:shadow-md transition-all"
+                    className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg accent-gradient text-xs font-semibold transition-all"
                   >
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
                     {book.downloadLinks[0].label}
@@ -282,7 +282,7 @@ function SearchResults() {
                     href={book.sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-xs font-semibold hover:shadow-md transition-all"
+                    className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg accent-gradient text-xs font-semibold transition-all"
                   >
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
                     Read Free
@@ -290,7 +290,7 @@ function SearchResults() {
                 ) : (
                   <a
                     href={`/book/${book.slug}`}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-xs font-semibold hover:shadow-md transition-all"
+                    className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg accent-gradient text-xs font-semibold transition-all"
                   >
                     View Details
                   </a>

@@ -16,7 +16,7 @@ function Grid({ items }: { items: Shelf[] }) {
       {items.map(i => (
         <li key={i.href}>
           <Link href={i.href} className="block">
-            <span className={`flex items-end aspect-[2/3] p-2 rounded-r-lg rounded-l-sm border-l-[3px] border-[#6EC1EA] bg-gradient-to-br ${placeholderGradient(i.title)} shadow-book`}>
+            <span className={`flex items-end aspect-[2/3] p-2 rounded-r-lg rounded-l-sm border-l-[3px] border-[var(--primary)] bg-gradient-to-br ${placeholderGradient(i.title)} shadow-book`}>
               <span className="font-serif-title text-white text-xs font-bold leading-snug line-clamp-4">{i.title}</span>
             </span>
             <span className="block mt-1.5 text-[11px] text-[var(--text-muted)] line-clamp-1">{i.note}</span>
@@ -61,7 +61,7 @@ export default function LibraryPage() {
   const empty = (text: string) => (
     <div className="text-center py-8">
       <p className="text-[var(--text-secondary)]">{text}</p>
-      <Link href="/explore" className="inline-flex items-center min-h-[44px] mt-4 px-6 rounded-xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">Find a book</Link>
+      <Link href="/explore" className="inline-flex items-center min-h-[44px] mt-4 px-6 rounded-xl accent-gradient text-sm font-semibold">Find a book</Link>
     </div>
   );
 
@@ -84,10 +84,10 @@ export default function LibraryPage() {
       {tab === 'saved' && !loading && !user && (
         <div className="text-center py-8">
           <p className="text-[var(--text-secondary)]">Sign in to see the books you saved.</p>
-          <Link href="/login?redirect=/library" className="inline-flex items-center min-h-[44px] mt-4 px-6 rounded-xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">Sign in</Link>
+          <Link href="/login?redirect=/library" className="inline-flex items-center min-h-[44px] mt-4 px-6 rounded-xl accent-gradient text-sm font-semibold">Sign in</Link>
         </div>
       )}
-      {tab === 'saved' && user && saved === null && <p className="py-8 text-center text-[var(--text-muted)]">Loading your shelf…</p>}
+      {tab ==='saved' && user && saved === null && <p className="py-8 text-center text-[var(--text-muted)]">Loading your shelf…</p>}
       {tab === 'saved' && user && saved !== null && (
         <>
           {failed && <p role="alert" className="mb-3 text-sm text-red-600">Some saved items couldn&apos;t load. Refresh to try again.</p>}

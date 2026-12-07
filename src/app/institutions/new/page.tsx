@@ -30,7 +30,7 @@ export default function NewInstitutionPage() {
       <div className="content-wrapper py-10 text-center max-w-md mx-auto">
         <p className="text-5xl mb-4">🏛</p>
         <h1 className="text-xl font-bold text-[var(--text)] mb-2">Sign in to add your institution</h1>
-        <a href="/login?redirect=/institutions/new" className="inline-flex px-6 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">Sign In</a>
+        <a href="/login?redirect=/institutions/new" className="inline-flex px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold">Sign In</a>
       </div>
     );
   }
@@ -98,8 +98,8 @@ export default function NewInstitutionPage() {
 
         {error && <p className="text-sm text-red-500 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{error}</p>}
 
-        <button onClick={submit} disabled={saving} className="w-full py-3 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white font-semibold hover:shadow-lg transition-all disabled:opacity-60">
-          {saving ? 'Creating…' : 'Create institution'}
+        <button onClick={submit} disabled={saving} className="w-full py-3 rounded-xl accent-gradient font-semibold transition-all disabled:opacity-60">
+          {saving ?'Creating…' : 'Create institution'}
         </button>
 
         <p className="text-[11px] text-[var(--text-muted)] text-center">

@@ -103,7 +103,7 @@ export default function MyCollectionsPage() {
         <p className="text-sm text-[var(--text-muted)] mb-6">
           Reading lists sync across your devices and can be shared with anyone via a link.
         </p>
-        <a href="/login" className="inline-flex px-6 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">
+        <a href="/login" className="inline-flex px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold">
           Sign In
         </a>
       </div>
@@ -123,7 +123,7 @@ export default function MyCollectionsPage() {
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold hover:shadow-lg transition-all"
+          className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold transition-all"
         >
           + New List
         </button>
@@ -149,7 +149,7 @@ export default function MyCollectionsPage() {
             <div className="flex gap-2">
               <button
                 onClick={createCollection}
-                className="flex-1 py-2.5 rounded-xl bg-[var(--primary)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
+                className="flex-1 py-2.5 rounded-xl bg-[var(--primary)] text-sm font-semibold hover:opacity-90 transition-opacity"
               >
                 Create
               </button>
@@ -175,7 +175,7 @@ export default function MyCollectionsPage() {
           </p>
           <button
             onClick={() => setShowCreate(true)}
-            className="mt-6 px-6 py-2.5 rounded-xl bg-[var(--primary)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
+            className="mt-6 px-6 py-2.5 rounded-xl bg-[var(--primary)] text-sm font-semibold hover:opacity-90 transition-opacity"
           >
             Create your first list
           </button>
@@ -183,7 +183,7 @@ export default function MyCollectionsPage() {
       ) : (
         <div className="space-y-4">
           {collections.map(col => (
-            <div key={col.id} className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] hover:shadow-lg transition-shadow overflow-hidden">
+            <div key={col.id} className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] transition-shadow overflow-hidden">
               <div className="p-6">
                 <div className="flex items-start justify-between gap-4">
                   <a href={`/list/${col.slug}`} className="flex-1">

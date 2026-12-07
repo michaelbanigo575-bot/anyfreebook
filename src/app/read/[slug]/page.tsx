@@ -115,7 +115,7 @@ export default async function ReadPublicationPage({ params, searchParams }: { pa
         <div className="flex items-center gap-3 mt-5 pb-5 border-b border-[var(--border-subtle)]">
           {institution ? (
             <>
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] flex items-center justify-center text-white font-bold overflow-hidden">
+              <div className="w-10 h-10 rounded-xl accent-gradient flex items-center justify-center font-bold overflow-hidden">
                 {institution.logo_url ? <img src={institution.logo_url} alt="" className="w-full h-full object-cover" /> : (institution.name || 'I').slice(0, 1).toUpperCase()}
               </div>
               <div className="flex-1 min-w-0">
@@ -129,7 +129,7 @@ export default async function ReadPublicationPage({ params, searchParams }: { pa
             </>
           ) : (
             <>
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] flex items-center justify-center text-white font-bold">
+              <div className="w-10 h-10 rounded-full accent-gradient flex items-center justify-center font-bold">
                 {(author?.display_name || 'A').slice(0, 1).toUpperCase()}
               </div>
               <div className="flex-1 min-w-0">
@@ -142,7 +142,7 @@ export default async function ReadPublicationPage({ params, searchParams }: { pa
                   {fmt(author?.follower_count || 0)} readers · {fmt(pub.view_count)} reads · {fmt(pub.read_count)} verified reads
                 </div>
                 {liveClass && (
-                  <Link href={`/class/${liveClass.room_code}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold hover:bg-red-600 transition-colors">
+                  <Link href={`/class/${liveClass.room_code}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-red-500 text-[10px] font-bold hover:bg-red-600 transition-colors">
                     <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> LIVE — teaching now →
                   </Link>
                 )}
@@ -174,7 +174,7 @@ export default async function ReadPublicationPage({ params, searchParams }: { pa
             <div className="flex flex-wrap items-center gap-2">
               <a
                 href={`/api/publications/${pub.slug}/download?format=pdf`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold hover:shadow-lg transition-all"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl accent-gradient text-sm font-semibold transition-all"
               >
                 ⬇ Download
               </a>
@@ -188,7 +188,7 @@ export default async function ReadPublicationPage({ params, searchParams }: { pa
       {chapters.length > 0 && (
         <div className="mb-6 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4">
           <div className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">
-            {chapters.length} chapter{chapters.length !== 1 ? 's' : ''}
+            {chapters.length} chapter{chapters.length !== 1 ?'s' : ''}
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
@@ -241,11 +241,11 @@ export default async function ReadPublicationPage({ params, searchParams }: { pa
             </Link>
           ) : <span />}
           {activeIdx === null && chapters.length > 0 ? (
-            <Link href={`/read/${pub.slug}?ch=1`} className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold hover:shadow-lg transition-all">
+            <Link href={`/read/${pub.slug}?ch=1`} className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold transition-all">
               Start reading — Chapter 1 →
             </Link>
           ) : activeIdx !== null && activeIdx < chapters.length - 1 ? (
-            <Link href={`/read/${pub.slug}?ch=${activeIdx + 2}`} className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold hover:shadow-lg transition-all">
+            <Link href={`/read/${pub.slug}?ch=${activeIdx + 2}`} className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold transition-all">
               Next: Ch. {activeIdx + 2} →
             </Link>
           ) : <span />}
@@ -258,7 +258,7 @@ export default async function ReadPublicationPage({ params, searchParams }: { pa
         <p className="text-xs text-[var(--text-muted)] mb-4">
           {author?.display_name
             ? `Published by ${author.display_name} on ANYFREEBOOK — free to read.`
-            : 'Published on ANYFREEBOOK — free to read.'}{' '}
+            :'Published on ANYFREEBOOK — free to read.'}{' '}
           Take a copy with you.
         </p>
         <div className="flex flex-wrap items-center gap-3">
@@ -307,8 +307,8 @@ export default async function ReadPublicationPage({ params, searchParams }: { pa
       {author && (
         <div className="mt-10 p-6 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)]">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] flex items-center justify-center text-white text-xl font-bold flex-shrink-0">
-              {(author.display_name || 'A').slice(0, 1).toUpperCase()}
+            <div className="w-14 h-14 rounded-full accent-gradient flex items-center justify-center text-xl font-bold flex-shrink-0">
+              {(author.display_name ||'A').slice(0, 1).toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-[var(--text)]">{author.display_name || 'Author'}</div>

@@ -130,7 +130,7 @@ export default function ProfilePage() {
       {/* Profile header */}
       <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] flex items-center justify-center text-white text-2xl font-bold shadow-lg">
+          <div className="w-16 h-16 rounded-2xl accent-gradient flex items-center justify-center text-2xl font-bold shadow-lg">
             {displayName[0].toUpperCase()}
           </div>
           <div>
@@ -151,7 +151,7 @@ export default function ProfilePage() {
       {/* Publish & Earn — the creator entry point lives here once signed in */}
       <a
         href={profile?.is_creator ? '/creators/dashboard' : '/creators'}
-        className="block mb-4 p-4 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white flex items-center justify-between gap-4 flex-wrap hover:shadow-lg hover:-translate-y-0.5 transition-all"
+        className="block mb-4 p-4 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 flex items-center justify-between gap-4 flex-wrap hover:-translate-y-0.5 transition-all"
       >
         <div>
           <p className="text-sm font-bold">{profile?.is_creator ? '✍️ Your Creator Studio' : '💸 Publish & Earn'}</p>
@@ -204,7 +204,7 @@ export default function ProfilePage() {
           </div>
           <button
             onClick={copyReferralLink}
-            className="px-4 py-2 rounded-lg bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold hover:shadow-md transition-all flex-shrink-0"
+            className="px-4 py-2 rounded-lg accent-gradient text-sm font-semibold transition-all flex-shrink-0"
           >
             {copied ? '✓ Copied!' : 'Copy Link'}
           </button>
@@ -273,7 +273,7 @@ export default function ProfilePage() {
           <p className="text-sm text-[var(--text-muted)] mt-2">
             Start exploring to build your personal library.
           </p>
-          <a href="/explore" className="inline-flex mt-4 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold shadow-md">
+          <a href="/explore" className="inline-flex mt-4 px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold shadow-md">
             Browse books
           </a>
         </div>

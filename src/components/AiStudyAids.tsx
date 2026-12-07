@@ -19,7 +19,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   'generation-failed': 'This one didn’t work. Try again in a minute.',
 };
 
-const primary = 'min-h-[48px] px-5 rounded-xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold disabled:opacity-60';
+const primary = 'min-h-[48px] px-5 rounded-xl accent-gradient text-sm font-semibold disabled:opacity-60';
 const secondary = 'min-h-[48px] px-5 rounded-xl border border-[var(--primary)] text-[var(--primary)] text-sm font-semibold disabled:opacity-60';
 const card = 'premium-card rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 sm:p-5';
 const heading = 'text-xs font-bold uppercase tracking-wider text-[var(--primary)] mb-2';

@@ -46,7 +46,7 @@ export default async function CreatorProgramPage() {
             Publish your writing on ANYFREEBOOK, reach readers who come here for free books, and earn a share of the revenue your work generates — just like creators do on YouTube and TikTok.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/creators/dashboard" className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
+            <Link href="/creators/dashboard" className="px-8 py-3.5 rounded-xl accent-gradient font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
               Start publishing — free
             </Link>
             <Link href="/creators/discover" className="px-8 py-3.5 rounded-xl border-2 border-[var(--border)] text-[var(--text)] font-semibold hover:bg-[var(--surface-hover)] transition-all">
@@ -85,7 +85,7 @@ export default async function CreatorProgramPage() {
             { n: '4', title: 'Cash out', desc: `Once you pass ${config.monthly_read_threshold.toLocaleString()} verified reads, ${config.monthly_follower_threshold.toLocaleString()} readers and reach $${config.min_payout_usd}, request a payout.` },
           ].map(s => (
             <div key={s.n} className="text-center">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white font-bold text-lg flex items-center justify-center mx-auto mb-3">{s.n}</div>
+              <div className="w-12 h-12 rounded-full accent-gradient font-bold text-lg flex items-center justify-center mx-auto mb-3">{s.n}</div>
               <h3 className="font-bold text-[var(--text)]">{s.title}</h3>
               <p className="text-sm text-[var(--text-muted)] mt-1.5">{s.desc}</p>
             </div>
@@ -99,7 +99,7 @@ export default async function CreatorProgramPage() {
           <h2 className="text-xl font-bold text-[var(--text)] mb-2">A fair, transparent split</h2>
           <p className="text-sm text-[var(--text-muted)] mb-6">We put a full <strong className="text-[var(--primary)]">{config.pool_percentage}%</strong> of the ad revenue your content generates back into the creator pool. We keep {config.platform_percentage}% to run the platform, keep the lights on, and bring you more readers.</p>
           <div className="flex rounded-full overflow-hidden h-10 text-xs font-bold">
-            <div className="bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white flex items-center justify-center" style={{ width: `${config.pool_percentage}%` }}>
+            <div className="accent-gradient flex items-center justify-center" style={{ width: `${config.pool_percentage}%` }}>
               {config.pool_percentage}% Creators
             </div>
             <div className="bg-[var(--bg-secondary)] text-[var(--text-secondary)] flex items-center justify-center" style={{ width: `${config.platform_percentage}%` }}>
@@ -118,7 +118,7 @@ export default async function CreatorProgramPage() {
             <div key={t.id} className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-5 text-center">
               <div className={`w-12 h-12 rounded-full bg-gradient-to-br ${t.color} mx-auto mb-3`} />
               <div className="font-bold text-[var(--text)]">{t.label}</div>
-              <div className="text-[11px] text-[var(--text-muted)] mt-1">{t.minReads === 0 ? 'Start here' : `${t.minReads.toLocaleString()}+ reads`}</div>
+              <div className="text-[11px] text-[var(--text-muted)] mt-1">{t.minReads === 0 ?'Start here' : `${t.minReads.toLocaleString()}+ reads`}</div>
               <div className="text-xs text-[var(--text-secondary)] mt-2">{t.perk}</div>
             </div>
           ))}
@@ -149,7 +149,7 @@ export default async function CreatorProgramPage() {
       <section className="content-wrapper py-8 text-center">
         <h2 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)] mb-3">Publish free. Earn from every verified read.</h2>
         <p className="text-[var(--text-secondary)] mb-8 max-w-md mx-auto">Join the Creator Program free and start earning from your writing today.</p>
-        <Link href="/creators/dashboard" className="inline-flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white font-semibold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
+        <Link href="/creators/dashboard" className="inline-flex items-center gap-2 px-8 py-3.5 accent-gradient font-semibold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
           Become an author — free
         </Link>
       </section>

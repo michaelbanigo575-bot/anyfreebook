@@ -324,7 +324,7 @@ export default function SettingsPage() {
             <SettingsSection title="Account">
               <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-center">
                 <p className="text-sm text-[var(--text-secondary)] mb-3">Sign in to sync your library and reading progress across devices. The preferences on this page are stored on this device only.</p>
-                <a href="/login" className="inline-flex px-6 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all">
+                <a href="/login" className="inline-flex px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold shadow-md transition-all">
                   Sign in
                 </a>
               </div>

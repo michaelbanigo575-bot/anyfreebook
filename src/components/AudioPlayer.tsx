@@ -283,7 +283,7 @@ export function AudioPlayerBar() {
     <>
       {/* --stack-1 is the shared bottom offset that clears the mobile bottom nav. */}
       <div className="fixed bottom-[var(--stack-1)] md:bottom-0 left-0 right-0 z-40 glass border-t border-[var(--border)] shadow-xl">
-        <div className="h-1 bg-[var(--bg-secondary)]"><div className="h-full bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)]" style={{ width: `${progress}%` }} /></div>
+        <div className="h-1 bg-[var(--bg-secondary)]"><div className="h-full accent-gradient" style={{ width: `${progress}%` }} /></div>
         <div className="content-wrapper flex h-16 items-center gap-2">
           <button type="button" onClick={() => setOpen(true)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label="Open the player">
             <span aria-hidden className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-purple-500 to-purple-700 text-lg text-white">🎧</span>

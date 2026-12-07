@@ -37,7 +37,7 @@ export function AgeQuestion({ onAnswer, onClose }: { onAnswer: (adult: boolean) 
           <span>I am 18 or over, I agree to the <Link href="/community-rules" target="_blank" className={link}>Community Rules</Link> and <Link href="/terms" target="_blank" className={link}>Terms</Link>, and have read the <Link href="/privacy" target="_blank" className={link}>Privacy Policy</Link>.</span>
         </label>
         {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
-        <button type="button" disabled={!agreed || busy} onClick={() => answer(true)} className="w-full mt-3 min-h-[46px] rounded-xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold disabled:opacity-50">Turn on messages</button>
+        <button type="button" disabled={!agreed || busy} onClick={() => answer(true)} className="w-full mt-3 min-h-[46px] rounded-xl accent-gradient text-sm font-semibold disabled:opacity-50">Turn on messages</button>
         <button type="button" disabled={busy} onClick={() => answer(false)} className="w-full mt-2 min-h-[44px] rounded-xl border border-[var(--border)] text-sm font-semibold text-[var(--text-secondary)]">I’m under 18</button>
       </div>
     </FocusPopup>
@@ -46,7 +46,7 @@ export function AgeQuestion({ onAnswer, onClose }: { onAnswer: (adult: boolean) 
 
 /** Asks a signed-in person once, right after they join. */
 export function AgePrompt({ userId }: { userId: string }) {
-  const path = usePathname() || '/';
+  const path = usePathname() ||'/';
   const [ask, setAsk] = useState(false);
   const [done, setDone] = useState('');
 

@@ -64,7 +64,7 @@ export function Samples() {
       <h1 className="text-lg font-bold text-[var(--text)]">Chat media samples</h1>
       {items.map(({ label, mine, info }) => (
         <div key={label} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-          <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 ${mine ? 'rounded-br-md bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white' : 'rounded-bl-md bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text)]'}`}>
+          <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 ${mine ? 'rounded-br-md accent-gradient ' : 'rounded-bl-md bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text)]'}`}>
             <p className="mb-1 text-[10px] font-bold uppercase opacity-60">{label}</p>
             <MediaView info={info} />
           </div>

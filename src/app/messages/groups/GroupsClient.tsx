@@ -48,7 +48,7 @@ export function GroupsClient() {
       <div className="content-wrapper py-8 max-w-md mx-auto text-center">
         <h1 className="text-2xl font-display font-bold text-[var(--text)]">Groups</h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">Sign in to join group chats.</p>
-        <Link href={`/login?redirect=${encodeURIComponent(here)}`} className="inline-flex items-center min-h-[46px] mt-4 px-6 rounded-xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">Sign in</Link>
+        <Link href={`/login?redirect=${encodeURIComponent(here)}`} className="inline-flex items-center min-h-[46px] mt-4 px-6 rounded-xl accent-gradient text-sm font-semibold">Sign in</Link>
       </div>
     );
   }

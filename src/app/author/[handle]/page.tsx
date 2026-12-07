@@ -50,12 +50,12 @@ export default async function AuthorPage({ params, searchParams }: { params: { h
     <div className="content-wrapper pt-3 pb-8 max-w-4xl mx-auto">
       {/* Banner and identity */}
       <header className="premium-card rounded-2xl overflow-hidden bg-[var(--surface)] border border-[var(--border-subtle)]">
-        <div aria-hidden className="relative aspect-[3/1] bg-gradient-to-br from-[#050F26] via-[#00486B] to-[#00628C] border-b-2 border-[#6EC1EA]">
+        <div aria-hidden className="relative aspect-[3/1] accent-gradient">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {banner && <img src={banner} alt="" className="absolute inset-0 w-full h-full object-cover" />}
         </div>
         <div className="px-4 sm:px-6 pb-5">
-          <div className="-mt-10 w-20 h-20 sm:w-24 sm:h-24 sm:-mt-12 rounded-full overflow-hidden ring-4 ring-[var(--surface)] border-2 border-[#6EC1EA] bg-[#050F26] flex items-center justify-center text-white text-3xl font-serif-title font-bold relative">
+          <div className="-mt-10 w-20 h-20 sm:w-24 sm:h-24 sm:-mt-12 rounded-full overflow-hidden ring-4 ring-[var(--surface)] border-2 border-[var(--primary)] bg-[var(--surface)] flex items-center justify-center text-white text-3xl font-serif-title font-bold relative">
             {author.avatar_url
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={author.avatar_url} alt="" className="w-full h-full object-cover" />
@@ -106,7 +106,7 @@ export default async function AuthorPage({ params, searchParams }: { params: { h
           {pubs.map(p => (
             <li key={p.id}>
               <Link href={`/read/${p.slug}`} className="group block">
-                <span className={`relative block aspect-[2/3] overflow-hidden rounded-r-lg rounded-l-sm border-l-[3px] border-[#6EC1EA] bg-gradient-to-br ${placeholderGradient(p.title)} shadow-book group-hover:-translate-y-1 transition-transform`}>
+                <span className={`relative block aspect-[2/3] overflow-hidden rounded-r-lg rounded-l-sm border-l-[3px] border-[var(--primary)] bg-gradient-to-br ${placeholderGradient(p.title)} shadow-book group-hover:-translate-y-1 transition-transform`}>
                   {p.cover_url
                     ? <Image src={p.cover_url} alt="" fill sizes="(max-width: 768px) 33vw, 220px" className="object-cover object-top" />
                     : <span className="absolute inset-0 flex items-end p-2 font-serif-title text-xs sm:text-sm font-bold text-white line-clamp-5">{p.title}</span>}

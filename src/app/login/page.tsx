@@ -112,13 +112,13 @@ function LoginForm() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] flex items-center justify-center mx-auto mb-4 shadow-lg">
+          <div className="w-14 h-14 rounded-2xl accent-gradient flex items-center justify-center mx-auto mb-4 shadow-lg">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
             </svg>
           </div>
           <h1 className="text-2xl font-display font-bold text-[var(--text)]">
-            {mode === 'signup' ? 'Create your account' : 'Welcome back'}
+            {mode ==='signup' ? 'Create your account' : 'Welcome back'}
           </h1>
           <p className="text-sm text-[var(--text-muted)] mt-1">
             {mode === 'signup' ? 'Sync your library across every device' : 'Sign in to sync your library across devices'}
@@ -204,9 +204,9 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white font-semibold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:hover:translate-y-0"
+            className="w-full py-3 rounded-xl accent-gradient font-semibold shadow-md hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:hover:translate-y-0"
           >
-            {loading ? 'Please wait...' : mode === 'signup' ? 'Create Account' : 'Sign In'}
+            {loading ?'Please wait...' : mode === 'signup' ? 'Create Account' : 'Sign In'}
           </button>
         </form>
 

@@ -110,8 +110,8 @@ export function ChaptersManager({ publicationId, slug }: { publicationId: string
         />
         {error && <p className="text-sm text-red-500">{error}</p>}
         <div className="flex gap-2">
-          <button onClick={() => add(true)} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold disabled:opacity-60">
-            {saving ? 'Saving…' : 'Publish chapter'}
+          <button onClick={() => add(true)} disabled={saving} className="flex-1 py-2.5 rounded-xl accent-gradient text-sm font-semibold disabled:opacity-60">
+            {saving ?'Saving…' : 'Publish chapter'}
           </button>
           <button onClick={() => add(false)} disabled={saving} className="px-5 py-2.5 rounded-xl border border-[var(--border)] text-[var(--text)] text-sm font-medium disabled:opacity-60">
             Save as draft

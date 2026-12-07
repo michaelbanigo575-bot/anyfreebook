@@ -98,7 +98,7 @@ export function InstitutionJoin({
           <>
             <Link
               href={`/institutions/${slug}/dashboard`}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold hover:shadow-lg transition-all"
+              className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold transition-all"
             >
               Go to dashboard
             </Link>
@@ -108,7 +108,7 @@ export function InstitutionJoin({
               disabled={busy}
               className="px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] transition-all disabled:opacity-60"
             >
-              {busy ? 'Leaving…' : 'Leave'}
+              {busy ?'Leaving…' : 'Leave'}
             </button>
           </>
         ) : (
@@ -116,9 +116,9 @@ export function InstitutionJoin({
             type="button"
             onClick={onJoin}
             disabled={busy}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold hover:shadow-lg transition-all disabled:opacity-60"
+            className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold transition-all disabled:opacity-60"
           >
-            {busy ? 'Joining…' : 'Join this institution'}
+            {busy ?'Joining…' : 'Join this institution'}
           </button>
         )}
 

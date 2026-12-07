@@ -685,6 +685,7 @@ main h1, main h2 { letter-spacing: -0.005em; }
 /* Dark accent is yellow: white text on it is unreadable, so primary buttons use black text. */
 .dark .bg-\[var\(--primary\)\].text-white,
 .dark .bg-\[var\(--primary\)\] .text-white { color: var(--on-primary); }
+.accent-gradient .text-white, .accent-gradient.text-white { color: var(--on-primary); }
 
 /* TikTok-style feed on phones: snap per card, next card peeks in (FeedSnap). */
 @media (max-width: 1023px) {

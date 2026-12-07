@@ -94,8 +94,8 @@ export function CommentsSection({ publicationId }: { publicationId: string }) {
 
       {/* Composer */}
       <div className="flex gap-3 mb-6">
-        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
-          {(user?.email || '?').slice(0, 1).toUpperCase()}
+        <div className="w-9 h-9 rounded-full accent-gradient flex items-center justify-center text-sm font-bold flex-shrink-0">
+          {(user?.email ||'?').slice(0, 1).toUpperCase()}
         </div>
         <div className="flex-1">
           <label htmlFor="comment-body" className="sr-only">Your comment</label>
@@ -114,9 +114,9 @@ export function CommentsSection({ publicationId }: { publicationId: string }) {
             <button
               onClick={submit}
               disabled={posting || !text.trim()}
-              className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold disabled:opacity-50"
+              className="px-4 py-1.5 rounded-lg accent-gradient text-sm font-semibold disabled:opacity-50"
             >
-              {posting ? 'Posting…' : user ? 'Comment' : 'Sign in'}
+              {posting ?'Posting…' : user ? 'Comment' : 'Sign in'}
             </button>
           </div>
         </div>

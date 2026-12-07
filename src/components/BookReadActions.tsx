@@ -17,7 +17,7 @@ export function BookReadActions({ book, formats }: BookReadActionsProps) {
   const primaryLink = book.downloadLinks?.[0];
   const audio = isAudioBook(book.id);
   const links = readable || audio ? book.downloadLinks || [] : book.downloadLinks?.slice(1) || [];
-  const main = 'flex flex-1 items-center justify-center gap-2 min-h-[48px] px-6 rounded-xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold';
+  const main = 'flex flex-1 items-center justify-center gap-2 min-h-[48px] px-6 rounded-xl accent-gradient text-sm font-semibold';
 
   return (
     <div className="mt-4">

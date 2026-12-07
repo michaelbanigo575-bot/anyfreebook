@@ -13,5 +13,5 @@ export function cardClass(opts: { hover?: boolean; padding?: string } = {}): str
 
 export function primaryButtonClass(size: 'sm' | 'md' = 'md'): string {
   const padding = size === 'sm' ? 'px-4 py-2 text-sm' : 'px-5 py-2.5 text-sm';
-  return `${padding} min-h-[44px] rounded-xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white font-semibold hover:shadow-[var(--shadow-md)] transition-all`;
+  return `${padding} min-h-[44px] rounded-xl accent-gradient font-semibold hover:shadow-[var(--shadow-md)] transition-all`;
 }

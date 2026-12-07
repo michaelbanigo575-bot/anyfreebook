@@ -130,7 +130,7 @@ function MembersTab({ members, canManage, institutionId, onChangeRole, onKick }:
               <option value="teacher">Teacher</option>
               <option value="admin">Admin</option>
             </select>
-            <button onClick={makeInvite} disabled={generating} className="px-4 py-2 rounded-lg bg-[var(--primary)] text-white text-sm font-semibold disabled:opacity-60">
+            <button onClick={makeInvite} disabled={generating} className="px-4 py-2 rounded-lg bg-[var(--primary)] text-sm font-semibold disabled:opacity-60">
               {generating ? 'Generating…' : 'Generate invite link'}
             </button>
           </div>
@@ -146,7 +146,7 @@ function MembersTab({ members, canManage, institutionId, onChangeRole, onKick }:
       <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden">
         {members.map(m => (
           <div key={m.id} className="px-4 py-3 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+            <div className="w-8 h-8 rounded-full accent-gradient flex items-center justify-center text-xs font-bold flex-shrink-0">
               {(m.profile?.display_name || m.profile?.email || '?').slice(0, 1).toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">

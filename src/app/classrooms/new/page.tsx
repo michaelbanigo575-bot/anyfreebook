@@ -39,7 +39,7 @@ export default function NewClassroomPage() {
       <div className="content-wrapper py-10 text-center max-w-md mx-auto">
         <p className="text-5xl mb-4">🎓</p>
         <h1 className="text-xl font-bold text-[var(--text)] mb-2">Sign in to host a class</h1>
-        <a href="/login?redirect=/classrooms/new" className="inline-flex px-6 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">Sign In</a>
+        <a href="/login?redirect=/classrooms/new" className="inline-flex px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold">Sign In</a>
       </div>
     );
   }
@@ -50,7 +50,7 @@ export default function NewClassroomPage() {
         <p className="text-5xl mb-4">🚀</p>
         <h1 className="text-xl font-bold text-[var(--text)] mb-2">Classrooms are for authors</h1>
         <p className="text-sm text-[var(--text-muted)] mb-6">Create your free author account first, then host live classes for your readers.</p>
-        <a href="/creators/dashboard" className="inline-flex px-6 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">Become an author</a>
+        <a href="/creators/dashboard" className="inline-flex px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold">Become an author</a>
       </div>
     );
   }
@@ -116,7 +116,7 @@ export default function NewClassroomPage() {
           </button>
         </div>
         <div className="flex gap-3 justify-center">
-          <button onClick={() => router.push(`/class/${created.roomCode}${created.inviteToken ? `?t=${created.inviteToken}` : ''}`)} className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">
+          <button onClick={() => router.push(`/class/${created.roomCode}${created.inviteToken ? `?t=${created.inviteToken}` : ''}`)} className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold">
             Go to classroom
           </button>
           <button onClick={() => router.push('/classrooms')} className="px-5 py-2.5 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--text)]">
@@ -197,8 +197,8 @@ export default function NewClassroomPage() {
 
         {error && <p className="text-sm text-red-500 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{error}</p>}
 
-        <button onClick={submit} disabled={saving} className="w-full py-3 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white font-semibold hover:shadow-lg transition-all disabled:opacity-60">
-          {saving ? 'Scheduling…' : 'Schedule class'}
+        <button onClick={submit} disabled={saving} className="w-full py-3 rounded-xl accent-gradient font-semibold transition-all disabled:opacity-60">
+          {saving ?'Scheduling…' : 'Schedule class'}
         </button>
 
         <p className="text-[11px] text-[var(--text-muted)] text-center">

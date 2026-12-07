@@ -123,7 +123,7 @@ export function ThemeSwitcher() {
               accent: customForm.accent,
               surface: customForm.surface,
             })}
-            className="w-full py-2 rounded-lg bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold"
+            className="w-full py-2 rounded-lg accent-gradient text-sm font-semibold"
           >
             Apply custom theme
           </button>
@@ -140,7 +140,7 @@ function ColorInput({ label, value, onChange }: { label: string; value: string; 
       <div className="flex items-center gap-2">
         <input
           type="color"
-          value={value || '#000000'}
+          value={value ||'#000000'}
           onChange={e => onChange(e.target.value)}
           className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent"
         />

@@ -44,7 +44,7 @@ export default async function InstitutionProfilePage({ params }: { params: { slu
       )}
       <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] flex items-center justify-center text-2xl flex-shrink-0 overflow-hidden">
+          <div className="w-16 h-16 rounded-2xl accent-gradient flex items-center justify-center text-2xl flex-shrink-0 overflow-hidden">
             {institution.logo_url ? <img src={institution.logo_url} alt="" className="w-full h-full object-cover" /> : TYPE_LABEL[institution.type]?.slice(0, 2)}
           </div>
           <div>
@@ -58,7 +58,7 @@ export default async function InstitutionProfilePage({ params }: { params: { slu
           </div>
         </div>
         {myRole && (
-          <Link href={`/institutions/${institution.slug}/dashboard`} className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold hover:shadow-lg transition-all whitespace-nowrap">
+          <Link href={`/institutions/${institution.slug}/dashboard`} className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold transition-all whitespace-nowrap">
             Go to dashboard
           </Link>
         )}
@@ -73,7 +73,7 @@ export default async function InstitutionProfilePage({ params }: { params: { slu
       {institution.description && <p className="text-[var(--text-secondary)] mb-8 max-w-2xl">{institution.description}</p>}
       {institution.website && (
         <a href={institution.website} target="_blank" rel="noopener noreferrer" className="text-sm text-[var(--primary)] hover:underline mb-8 inline-block">
-          {institution.website.replace(/^https?:\/\//, '')} ↗
+          {institution.website.replace(/^https?:\/\//,'')} ↗
         </a>
       )}
 

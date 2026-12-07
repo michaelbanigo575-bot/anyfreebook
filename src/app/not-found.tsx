@@ -15,7 +15,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all"
+        className="inline-flex items-center gap-2 px-6 py-3 accent-gradient font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all"
       >
         Go home
       </Link>

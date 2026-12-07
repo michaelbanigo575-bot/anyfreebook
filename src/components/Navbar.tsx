@@ -75,7 +75,7 @@ export function Navbar() {
           <div className="flex items-center justify-between h-14 md:h-16">
             {/* Logo */}
             <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-              <div className="relative w-8 h-8 rounded-lg bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] flex items-center justify-center shadow-sm">
+              <div className="relative w-8 h-8 rounded-lg accent-gradient flex items-center justify-center shadow-sm">
                 <LogoFestive />
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
@@ -89,7 +89,7 @@ export function Navbar() {
             {/* Desktop nav links */}
             <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">
               {primaryLinks.map(link => {
-                const active = pathname === link.href || pathname?.startsWith(link.href + '/');
+                const active = pathname === link.href || pathname?.startsWith(link.href +'/');
                 return (
                   <Link
                     key={link.href}
@@ -140,7 +140,7 @@ export function Navbar() {
               ) : (
                 <Link
                   href="/login"
-                  className="px-4 py-2 whitespace-nowrap rounded-lg bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold hover:shadow-md transition-all"
+                  className="px-4 py-2 whitespace-nowrap rounded-lg accent-gradient text-sm font-semibold transition-all"
                 >
                   Sign In
                 </Link>

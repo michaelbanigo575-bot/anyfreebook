@@ -19,7 +19,7 @@ export function BecomeCreator({ config }: { config: { pool_percentage: number; m
         <p className="text-5xl mb-4">✍️</p>
         <h1 className="text-2xl font-bold text-[var(--text)] mb-2">Sign in to start publishing</h1>
         <p className="text-sm text-[var(--text-muted)] mb-6">Create your author account and start earning from your writing.</p>
-        <a href="/login?redirect=/creators/dashboard" className="inline-flex px-6 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">Sign in</a>
+        <a href="/login?redirect=/creators/dashboard" className="inline-flex px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold">Sign in</a>
       </div>
     );
   }
@@ -85,9 +85,9 @@ export function BecomeCreator({ config }: { config: { pool_percentage: number; m
         <button
           onClick={join}
           disabled={saving}
-          className="w-full py-3 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white font-semibold hover:shadow-lg transition-all disabled:opacity-60"
+          className="w-full py-3 rounded-xl accent-gradient font-semibold transition-all disabled:opacity-60"
         >
-          {saving ? 'Creating your author account…' : 'Create author account — free'}
+          {saving ?'Creating your author account…' : 'Create author account — free'}
         </button>
         <p className="text-[11px] text-[var(--text-muted)] text-center">
           By joining you agree to the Creator Program terms. Payouts begin once you pass {config.monthly_read_threshold.toLocaleString()} verified reads/month, {config.monthly_follower_threshold.toLocaleString()} readers, and reach the ${config.min_payout_usd} minimum.

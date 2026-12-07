@@ -77,7 +77,7 @@ export function AccountMenu() {
         aria-label="Account menu"
         className="flex items-center gap-2 pl-1.5 pr-2.5 py-1.5 rounded-full hover:bg-[var(--surface-hover)] transition-colors"
       >
-        <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+        <span className="w-8 h-8 rounded-full accent-gradient flex items-center justify-center text-sm font-bold flex-shrink-0">
           {name[0].toUpperCase()}
         </span>
         <span className="hidden 2xl:block text-sm font-medium text-[var(--text)] max-w-[110px] truncate">{name}</span>

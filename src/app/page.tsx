@@ -160,7 +160,7 @@ export default async function HomePage() {
             const tile = (
             <a key={f.title} href={f.href} className={`relative ${cardClass({ padding: 'p-4' })}`}>
               {f.badge && (
-                <span className="absolute top-3 right-3 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-[8px] font-bold">{f.badge}</span>
+                <span className="absolute top-3 right-3 px-1.5 py-0.5 rounded-full accent-gradient text-[8px] font-bold">{f.badge}</span>
               )}
               <span className="text-2xl">{f.icon}</span>
               <h3 className="text-sm font-bold text-[var(--text)] mt-2">{f.title}</h3>
@@ -174,7 +174,7 @@ export default async function HomePage() {
 
       {/* TRENDING — Live from APIs */}
       <section className="content-wrapper py-5">
-        <SectionHeader title="Trending now — Live" icon="🔥" action={{ label: 'Search more', href: '/search' }} />
+        <SectionHeader title="Trending now — Live" icon="🔥" action={{ label:'Search more', href: '/search' }} />
         <LiveTrendingSection books={allTrending} />
       </section>
 
@@ -256,7 +256,7 @@ export default async function HomePage() {
         </p>
         <a
           href="/search"
-          className="inline-flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white font-semibold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300"
+          className="inline-flex items-center gap-2 px-8 py-3.5 accent-gradient font-semibold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300"
         >
           Search the library
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>

@@ -31,7 +31,7 @@ function useStart(meta: Meta, onStarted?: () => void) {
   return { audio, state, message, start };
 }
 
-const main = 'flex flex-1 items-center justify-center gap-2 min-h-[48px] px-6 rounded-xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold disabled:opacity-60';
+const main = 'flex flex-1 items-center justify-center gap-2 min-h-[48px] px-6 rounded-xl accent-gradient text-sm font-semibold disabled:opacity-60';
 
 /** The big Listen button on an audiobook's page. */
 export function ListenHere({ onStarted, ...meta }: Meta & { onStarted?: () => void }) {

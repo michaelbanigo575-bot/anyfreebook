@@ -128,7 +128,7 @@ export function ReadingChallenge() {
                 <div className="mt-1.5 flex items-center gap-2">
                   <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-secondary)]">
                     <div
-                      className={`h-full rounded-full transition-all ${completed ? 'bg-emerald-500' : 'bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)]'}`}
+                      className={`h-full rounded-full transition-all ${completed ? 'bg-emerald-500' : 'accent-gradient'}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>

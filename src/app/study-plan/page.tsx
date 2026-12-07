@@ -208,9 +208,9 @@ export default function StudyPlanPage() {
         <div className="flex gap-3 pt-2">
           <button
             onClick={handleSave}
-            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold hover:shadow-lg transition-all"
+            className="flex-1 py-3 rounded-xl accent-gradient text-sm font-semibold transition-all"
           >
-            {saved ? '✓ Saved!' : plan.enabled ? 'Update Study Plan' : 'Activate Study Plan'}
+            {saved ?'✓ Saved!' : plan.enabled ? 'Update Study Plan' : 'Activate Study Plan'}
           </button>
           {plan.enabled && (
             <button

@@ -22,7 +22,7 @@ export default async function DiscoverPage() {
           <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">Published on ANYFREEBOOK</h1>
           <p className="text-[var(--text-secondary)] mt-1">Original works posted directly by independent authors.</p>
         </div>
-        <Link href="/creators" className="px-4 py-2 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">Become an author</Link>
+        <Link href="/creators" className="px-4 py-2 rounded-xl accent-gradient text-sm font-semibold">Become an author</Link>
       </div>
 
       {pubs.length === 0 ? (

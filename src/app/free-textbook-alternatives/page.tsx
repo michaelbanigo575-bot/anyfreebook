@@ -135,7 +135,7 @@ export default function FreeTextbookAlternativesPage() {
       </div>
 
       {/* CTA */}
-      <div className="mt-6 text-center py-5 px-6 rounded-2xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white">
+      <div className="mt-6 text-center py-5 px-6 rounded-2xl accent-gradient">
         <h2 className="text-2xl font-display font-bold mb-2">Stop overpaying for textbooks</h2>
         <p className="opacity-90 mb-6">Search 7 million+ free books right now. No sign-up required.</p>
         <Link

@@ -51,14 +51,14 @@ export function HomeCategoryFinder({ categories }: { categories: Category[] }) {
         onClick={() => setOpen(o => !o)}
         className={`h-full inline-flex items-center gap-2 px-4 sm:px-5 rounded-xl text-sm font-bold transition-all ${
           open
-            ? 'bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white shadow-lg'
+            ? 'accent-gradient shadow-lg'
             : 'bg-[var(--surface)] text-[var(--text)] border-2 border-[var(--border)] hover:border-[var(--primary)] hover:text-[var(--primary)] shadow-sm'
         }`}
         aria-expanded={open}
       >
         <span className="grid grid-cols-2 gap-[3px]" aria-hidden>
           {[0, 1, 2, 3].map(i => (
-            <span key={i} className={`w-[5px] h-[5px] rounded-[1.5px] ${open ? 'bg-white' : 'bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)]'}`} />
+            <span key={i} className={`w-[5px] h-[5px] rounded-[1.5px] ${open ? 'bg-white' : 'accent-gradient'}`} />
           ))}
         </span>
         Category

@@ -69,7 +69,7 @@ export function DocumentReader({ url, title, height = 'clamp(260px, 40vh, 440px)
           <p className="text-base font-semibold text-[var(--text)]">This PDF didn&apos;t open here</p>
           <p className="text-sm text-[var(--text-secondary)] max-w-sm">Try again, or open it in your phone&apos;s PDF viewer.</p>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <button type="button" onClick={() => setPdfFailed(false)} className="min-h-[44px] px-5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">Try again</button>
+            <button type="button" onClick={() => setPdfFailed(false)} className="min-h-[44px] px-5 rounded-xl accent-gradient text-sm font-semibold">Try again</button>
             <a href={proxied(url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] px-5 rounded-xl border border-[var(--border)] text-sm font-semibold text-[var(--text)]">Open the PDF</a>
           </div>
         </div>
@@ -223,7 +223,7 @@ function TextStage({ url, title, height, live }: { url: string; title?: string; 
           <p className="text-4xl">📖</p>
           <p className="text-base font-semibold text-[var(--text)]">This book can&apos;t be shown as text here</p>
           <p className="text-sm text-[var(--text-secondary)] max-w-sm">Open the original file instead. It will open in your browser or reading app.</p>
-          <a href={url} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">Open original</a>
+          <a href={url} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold">Open original</a>
         </div>
       </div>
     );

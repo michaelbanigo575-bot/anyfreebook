@@ -16,6 +16,15 @@ import { useCalls } from './CallParts';
 import { notifyMessage } from '@/lib/push/client';
 import { Avatar, Back, Composer, MessagesSwitch, SuspendedNotice, card, outline, primary, when } from './ChatScreen';
 
+
+/** Each member keeps one colour in group chats (Snapchat-style names). */
+const MEMBER_COLOURS = ['#E5484D', '#F76B15', '#30A46C', '#12A594', '#8E4EC6', '#D6409F'];
+function memberColour(id: string) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+  return MEMBER_COLOURS[Math.abs(h) % MEMBER_COLOURS.length];
+}
+
 export type GroupView =
   | { kind: 'list' } | { kind: 'discover' } | { kind: 'create' }
   | { kind: 'group'; id: string } | { kind: 'study'; id: string } | { kind: 'info'; id: string } | { kind: 'invite'; token: string };
@@ -219,7 +228,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
       <div className={studying ? 'hidden' : 'contents'}>
       <GroupBanner pins={pins} sessions={extras.sessions} canUnpin={announce} onUnpin={id => act(() => api.pin(group.id, id, false), 'Unpinned')} />
 
-      <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-2" aria-live="polite"
+      <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-4 py-3" aria-live="polite"
         onScroll={e => {
           const box = e.currentTarget;
           atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
@@ -235,26 +244,28 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
         )}
         {log?.map((m, i) => {
           const quoted = m.replyTo !== null ? byId.get(m.replyTo) : undefined;
-          const showName = !m.mine && log[i - 1]?.senderId !== m.senderId;
+          // Snapchat-style: a coloured name starts each run, a thin line in that colour runs beside it.
+          const showName = log[i - 1]?.senderId !== m.senderId;
+          const tone = m.mine ? 'var(--primary)' : memberColour(m.senderId);
           return (
-            <div key={m.id} className={`flex flex-col ${m.mine ? 'items-end' : 'items-start'}`}>
-              {showName && <span className="px-1 mb-0.5 text-xs font-semibold text-[var(--primary)]">{m.sender}</span>}
-              <div className={`flex items-end gap-1 max-w-[90%] ${m.mine ? 'flex-row-reverse' : ''}`}>
-                <div className={`min-w-0 rounded-2xl px-4 py-2.5 ${m.mine ? 'rounded-br-md bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white' : 'rounded-bl-md bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text)]'}`}>
+            <div key={m.id} className={showName ? 'pt-2' : ''}>
+              {showName && <span className="block text-[11px] font-bold uppercase tracking-wide mb-0.5" style={{ color: tone }}>{m.mine ? 'Me' : m.sender}</span>}
+              <div className="flex items-start gap-1">
+                <div className="flex-1 min-w-0 pl-2.5 py-0.5 border-l-2 text-[var(--text)]" style={{ borderColor: tone }}>
                   <span className="sr-only">{m.mine ? 'You said: ' : `${m.sender} said: `}</span>
                   {m.replyTo !== null && (
-                    <p className={`mb-1.5 border-l-[3px] pl-2 text-xs line-clamp-2 break-words ${m.mine ? 'border-white/70 text-white/85' : 'border-[var(--primary)] text-[var(--text-muted)]'}`}>
+                    <p className={"mb-1 rounded-lg bg-[var(--bg-secondary)] px-2 py-1 text-xs line-clamp-2 break-words text-[var(--text-muted)]"}>
                       {quoted ? <><span className="font-semibold">{quoted.mine ? 'You' : quoted.sender}: </span>{quoted.body}</> : 'An earlier or removed message'}
                     </p>
                   )}
                   {/* plain text only: links are never turned into something you can tap by accident */}
-                  {m.mediaId ? <MediaBubble id={m.mediaId} fallback={m.body} /> : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}
-                  <p className={`mt-0.5 text-[10px] text-right ${m.mine ? 'text-white/75' : 'text-[var(--text-muted)]'}`}>{when(m.at)}</p>
+                  {m.mediaId ? <div className="max-w-[82%] py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}
+                  <p className="text-[10px] text-[var(--text-muted)]">{when(m.at)}</p>
                 </div>
-                <button type="button" onClick={() => setPicked(m)} aria-label={`Options for message from ${m.mine ? 'you' : m.sender}`} className="flex-shrink-0 w-9 h-9 rounded-full text-lg text-[var(--text-muted)] hover:bg-[var(--surface-hover)]">⋯</button>
+                <button type="button" onClick={() => setPicked(m)} aria-label={`Options for message from ${m.mine ? 'you' : m.sender}`} className="flex-shrink-0 w-8 h-8 rounded-full text-base text-[var(--text-muted)] opacity-60 hover:opacity-100 hover:bg-[var(--surface-hover)]">⋯</button>
               </div>
               {m.reactions.length > 0 && (
-                <div className="flex flex-wrap gap-1 mt-1">
+                <div className="flex flex-wrap gap-1 mt-1 pl-3">
                   {m.reactions.map(r => (
                     <button key={r.emoji} type="button" disabled={(suspended || !!pausedUntil) && !r.mine} aria-pressed={r.mine}
                       aria-label={`${r.emoji} ${r.total}${r.mine ? ', including yours' : ''}`}
@@ -271,7 +282,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
       </div>
       {newBelow && (
         <div className="relative h-0">
-          <button type="button" onClick={toBottom} className="absolute left-1/2 -translate-x-1/2 -top-12 min-h-[40px] px-4 rounded-full bg-[#050F26] text-white text-xs font-semibold shadow-2xl whitespace-nowrap">New messages ↓</button>
+          <button type="button" onClick={toBottom} className="absolute left-1/2 -translate-x-1/2 -top-12 min-h-[40px] px-4 rounded-full bg-[var(--text)] text-[var(--bg)] text-xs font-semibold shadow-2xl whitespace-nowrap">New messages ↓</button>
         </div>
       )}
 

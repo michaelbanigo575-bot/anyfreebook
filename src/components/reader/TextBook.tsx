@@ -51,7 +51,7 @@ export function TextBook({ text, url, title, height, liveClass }: { text: string
   const [drag, setDrag] = useState<number | null>(null);
   const [sel, setSel] = useState<Sel | null>(null);
   const selNow = useRef<Sel | null>(null);
-  selNow.current = sel;
+  useEffect(() => { selNow.current = sel; }, [sel]);
   const [sheet, setSheet] = useState<'library' | 'listen' | 'text' | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState<number | null>(null);

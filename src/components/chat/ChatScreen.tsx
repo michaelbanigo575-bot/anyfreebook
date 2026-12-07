@@ -229,7 +229,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
       {calls.banner}
       {calls.screen}
 
-      <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-1" aria-live="polite"
+      <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-4 py-3" aria-live="polite"
         onScroll={e => {
           const box = e.currentTarget;
           atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
@@ -244,7 +244,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
           return (
             <div key={m.id} className={first ? 'pt-2' : ''}>
               {first && <p className="text-[11px] font-bold uppercase tracking-wide mb-0.5" style={{ color: tone }}>{m.mine ? 'Me' : thread.name}</p>}
-              <div className="pl-2.5 border-l-2 text-[var(--text)]" style={{ borderColor: tone }}>
+              <div className="pl-2.5 py-0.5 border-l-2 text-[var(--text)]" style={{ borderColor: tone }}>
                 <span className="sr-only">{m.mine ? 'You said: ' : `${thread.name} said: `}</span>
                 {/* plain text only: links are never turned into something you can tap by accident */}
                 {m.mediaId ? <div className="max-w-[82%] py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}

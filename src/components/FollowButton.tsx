@@ -74,7 +74,7 @@ export function FollowButton({
         className={`${pad} rounded-full font-semibold transition-all disabled:opacity-60 ${
           following
             ? 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border border-[var(--border)] hover:bg-[var(--surface-hover)]'
-            : 'bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] text-white hover:shadow-md'
+            : 'accent-gradient hover:shadow-md'
         }`}
       >
         {following ? 'Following' : '+ Follow'}

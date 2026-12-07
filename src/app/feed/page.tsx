@@ -8,6 +8,8 @@ import { Icon } from '@/components/icons';
 import { SponsorStrip } from '@/components/Sponsors';
 import { placeholderGradient } from '@/lib/covers';
 import { FeedPubActions } from '@/components/FeedPubActions';
+import { FeedSnap } from '@/components/FeedSnap';
+import { FollowButton } from '@/components/FollowButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +43,7 @@ const PUB_TYPE_LABEL: Record<string, string> = {
   story: '📖 Story', guide: '🧭 Guide',
 };
 
-type Tab = 'foryou' | 'following' | 'live';
+type Tab = 'foryou' | 'following' | 'community' | 'live';
 
 const SIDE_LINKS = [
   { href: '/', label: 'Home' }, { href: '/explore', label: 'Explore' }, { href: '/library', label: 'My library' },
@@ -51,7 +53,7 @@ const SIDE_LINKS = [
 export default async function FeedPage({ searchParams }: { searchParams?: { limit?: string; tab?: string } }) {
   // Pagination: ?limit grows by 30 as the reader nears the end (capped at 300)
   const limit = Math.min(300, Math.max(30, parseInt(searchParams?.limit || '30', 10) || 30));
-  const tab: Tab = searchParams?.tab === 'following' ? 'following' : searchParams?.tab === 'live' ? 'live' : 'foryou';
+  const tab: Tab = searchParams?.tab === 'following' ? 'following' : searchParams?.tab === 'live' ? 'live' : searchParams?.tab === 'community' ? 'community' : 'foryou';
   const [feed, followed] = await Promise.all([
     getUnifiedFeed(tab === 'following' ? 300 : limit),
     tab === 'following' ? getFollowedAuthorIds() : Promise.resolve(null),
@@ -60,6 +62,7 @@ export default async function FeedPage({ searchParams }: { searchParams?: { limi
   const items = tab === 'live' ? []
     : tab === 'following'
       ? feed.items.filter(i => followed?.includes(i.kind === 'publication' ? i.publication.author_id : i.post.author_id))
+      : tab === 'community' ? feed.items.filter(i => i.kind === 'post')
       : feed.items;
   const mayHaveMore = tab === 'foryou' && limit < 300 && feed.items.length >= limit;
 
@@ -87,13 +90,16 @@ export default async function FeedPage({ searchParams }: { searchParams?: { limi
             <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">Community</h1>
             <Link href="/feed/new" className="hidden md:inline-flex items-center min-h-[44px] px-4 rounded-xl border border-[var(--primary)] text-[var(--primary)] text-sm font-semibold whitespace-nowrap">Post</Link>
           </div>
-          {/* on phones the tabs are in the Menu; say which view this is when it isn't the usual one */}
-          {tab !== 'foryou' && (
-            <p className="lg:hidden flex items-center justify-between gap-3 mb-3 text-sm font-bold text-[var(--text)]">
-              {tab === 'live' ? 'Live classes' : 'Following'}
-              <Link href="/feed" className="inline-flex items-center min-h-[40px] px-3 rounded-full border border-[var(--border)] text-xs text-[var(--text-secondary)]">Back to For you</Link>
-            </p>
-          )}
+          {/* phones: TikTok-style tabs over the feed */}
+          <nav aria-label="Feed" className="lg:hidden flex items-center justify-center gap-6 -mt-1 mb-2">
+            {([['following', 'Following', '/feed?tab=following'], ['community', 'Community', '/feed?tab=community'], ['foryou', 'For you', '/feed']] as const).map(([id, label, href]) => (
+              <Link key={id} href={href} aria-current={tab === id ? 'page' : undefined}
+                className={`relative min-h-[40px] flex items-center text-[15px] ${tab === id ? 'font-bold text-[var(--text)]' : 'font-medium text-[var(--text-muted)]'}`}>
+                {label}
+                {tab === id && <span className="accent-gradient absolute bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-6 rounded-full" />}
+              </Link>
+            ))}
+          </nav>
 
           <nav aria-label="Feed filters" className="hidden lg:grid grid-cols-3 mb-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
             {([['foryou', 'For you', '/feed'], ['following', 'Following', '/feed?tab=following'], ['live', 'Live', '/feed?tab=live']] as const).map(([id, label, href]) => (
@@ -159,16 +165,16 @@ export default async function FeedPage({ searchParams }: { searchParams?: { limi
           </Link>
         </div>
       ) : (
-        <div className="space-y-5">
+        <FeedSnap>
           {items.map(item => {
             if (item.kind === 'publication') {
               const pub = item.publication;
               return (
-                <article key={`pub-${pub.id}`} className="premium-card rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
+                <article key={`pub-${pub.id}`} className="premium-card flex flex-col rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
                   <div className="p-4 pb-0 flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-full bg-[#050F26] ring-2 ring-[#6EC1EA] flex items-center justify-center text-white font-serif-title font-bold flex-shrink-0">
+                    <div className="accent-gradient w-11 h-11 rounded-full p-[2px] flex-shrink-0"><div className="w-full h-full rounded-full bg-[var(--surface)] flex items-center justify-center text-[var(--text)] font-bold">
                       {(pub.author?.display_name || 'A').slice(0, 1).toUpperCase()}
-                    </div>
+                    </div></div>
                     <div className="flex-1 min-w-0">
                       {pub.author?.creator_handle ? (
                         <Link href={`/author/${pub.author.creator_handle}`} className="block truncate text-sm font-semibold text-[var(--text)] hover:text-[var(--primary)]">{pub.author.display_name || 'Author'}</Link>
@@ -177,20 +183,21 @@ export default async function FeedPage({ searchParams }: { searchParams?: { limi
                       )}
                       <div className="text-xs text-[var(--text-muted)]">{(PUB_TYPE_LABEL[pub.publication_type || ''] || 'Publication').replace(/^[^A-Za-z]+/, '')} · {timeAgo(pub.published_at)}</div>
                     </div>
+                    {pub.author_id && <FollowButton authorId={pub.author_id} initialFollowers={0} size="sm" />}
                   </div>
-                  <Link href={`/read/${pub.slug}`} className="flex gap-4 p-4">
-                    <span className={`relative flex-shrink-0 w-24 h-36 overflow-hidden rounded-r-lg rounded-l-sm border-l-[3px] border-[#6EC1EA] bg-gradient-to-br ${placeholderGradient(pub.title)} shadow-book`}>
+                  <Link href={`/read/${pub.slug}`} className="flex-1 min-h-0 flex flex-col items-center text-center lg:flex-none lg:flex-row lg:items-start lg:text-left gap-3 lg:gap-4 p-4">
+                    <span className={`relative flex-1 min-h-0 aspect-[2/3] lg:flex-none lg:aspect-auto lg:w-24 lg:h-36 overflow-hidden rounded-r-lg rounded-l-sm bg-gradient-to-br ${placeholderGradient(pub.title)} shadow-book`}>
                       {pub.cover_url
                         ? <Image src={pub.cover_url} alt="" fill sizes="96px" className="object-cover object-top" />
                         : <span className="absolute inset-0 flex items-end p-2 font-serif-title text-xs font-bold text-white line-clamp-4">{pub.title}</span>}
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-serif-title text-lg font-bold leading-snug text-[var(--text)] line-clamp-3">{pub.title}</span>
-                      {pub.description && <span className="block mt-1.5 text-sm text-[var(--text-muted)] line-clamp-3">{pub.description}</span>}
+                      <span className="block font-serif-title text-lg font-bold leading-snug text-[var(--text)] line-clamp-2 lg:line-clamp-3">{pub.title}</span>
+                      {pub.description && <span className="block mt-1 text-sm text-[var(--text-muted)] line-clamp-1 lg:mt-1.5 lg:line-clamp-3">{pub.description}</span>}
                     </span>
                   </Link>
                   <div className="px-4">
-                    <Link href={`/read/${pub.slug}`} className="flex items-center justify-center min-h-[46px] rounded-xl bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-sm font-semibold">Read free</Link>
+                    <Link href={`/read/${pub.slug}`} className="accent-gradient flex items-center justify-center min-h-[46px] rounded-full text-sm font-semibold">Read free</Link>
                   </div>
                   <FeedPubActions
                     publicationId={pub.id}
@@ -207,7 +214,7 @@ export default async function FeedPage({ searchParams }: { searchParams?: { limi
             const post = item.post;
             const embed = post.video_url ? youtubeEmbed(post.video_url) : null;
             return (
-              <article key={`post-${post.id}`} className="premium-card rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
+              <article key={`post-${post.id}`} className="premium-card flex flex-col rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
                 <div className="p-4 flex items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
                     {(post.author?.display_name || 'A').slice(0, 1).toUpperCase()}
@@ -230,11 +237,11 @@ export default async function FeedPage({ searchParams }: { searchParams?: { limi
                 <h2 className="px-4 text-lg font-bold text-[var(--text)] leading-snug">{post.title}</h2>
 
                 {post.body && (
-                  <p className="px-4 mt-2 text-sm text-[var(--text-secondary)] leading-relaxed line-clamp-4">{post.body}</p>
+                  <p className="px-4 mt-2 text-sm text-[var(--text-secondary)] leading-relaxed line-clamp-4 lg:flex-none">{post.body}</p>
                 )}
 
                 {post.cover_url && !embed && (
-                  <Image src={post.cover_url} alt={post.title} width={672} height={320} className="w-full mt-3 max-h-80 object-cover" />
+                  <Image src={post.cover_url} alt={post.title} width={672} height={320} className="w-full mt-3 flex-1 min-h-0 lg:flex-none max-h-80 object-cover" />
                 )}
 
                 {embed && (
@@ -251,7 +258,7 @@ export default async function FeedPage({ searchParams }: { searchParams?: { limi
                   </div>
                 )}
 
-                <div className="px-4 py-2 mt-2 border-t border-[var(--border-subtle)] flex items-center gap-5 text-xs text-[var(--text-muted)]">
+                <div className="px-4 py-2 mt-auto border-t border-[var(--border-subtle)] flex items-center gap-5 text-xs text-[var(--text-muted)]">
                   <span className="inline-flex items-center gap-1.5"><Icon name="heart" size={17} />{post.like_count}</span>
                   <span className="inline-flex items-center gap-1.5"><Icon name="comment" size={17} />{post.comment_count}</span>
                   <span>{post.view_count} reads</span>
@@ -260,10 +267,9 @@ export default async function FeedPage({ searchParams }: { searchParams?: { limi
               </article>
             );
           })}
-        </div>
+          {mayHaveMore && <AutoLoadMore href={`/feed?limit=${limit + 30}`} />}
+        </FeedSnap>
       )}
-
-      {mayHaveMore && <AutoLoadMore href={`/feed?limit=${limit + 30}`} />}
         </div>
 
         {/* Desktop side column */}

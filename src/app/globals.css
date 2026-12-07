@@ -685,3 +685,27 @@ main h1, main h2 { letter-spacing: -0.005em; }
 /* Dark accent is yellow: white text on it is unreadable, so primary buttons use black text. */
 .dark .bg-\[var\(--primary\)\].text-white,
 .dark .bg-\[var\(--primary\)\] .text-white { color: var(--on-primary); }
+
+/* TikTok-style feed on phones: snap per card, next card peeks in (FeedSnap). */
+@media (max-width: 1023px) {
+  .feed-snap {
+    --peek: 44px;
+    height: var(--feed-h, calc(100dvh - 12rem));
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scrollbar-width: none;
+  }
+  .feed-snap::-webkit-scrollbar { display: none; }
+  .feed-snap > * {
+    flex: none;
+    scroll-snap-align: start;
+    height: calc((var(--feed-h, calc(100dvh - 12rem)) - var(--peek) - 8px * (var(--per, 1) - 1)) / var(--per, 1));
+    overflow: hidden;
+  }
+  .feed-snap[data-per="2"] { --per: 2; }
+  .feed-snap[data-per="3"] { --per: 3; }
+}

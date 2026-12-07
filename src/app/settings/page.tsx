@@ -1,5 +1,6 @@
 'use client';
 
+import { FeedPerSetting } from '@/components/FeedSnap';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
@@ -227,6 +228,7 @@ export default function SettingsPage() {
           {activeSection === 'appearance' && (
             <SettingsSection title="Appearance">
               <ThemeSwitcher />
+              <FeedPerSetting />
               <FestiveSetting />
               <ToggleSetting label="Enable animations" value={settings.appearance.animations}
                 onChange={v => update('appearance', 'animations', v)} />

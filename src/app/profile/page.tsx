@@ -149,8 +149,8 @@ export default function ProfilePage() {
         </dl>
         <div className="mt-4 flex gap-2">
           <a href="/settings" className="min-h-[40px] px-5 inline-flex items-center rounded-full accent-gradient text-sm font-semibold">Settings</a>
-          {profile?.creator_handle && <a href={`/author/${profile.creator_handle}`} className="min-h-[40px] px-5 inline-flex items-center rounded-full bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text)]">Public page</a>}
-          <button onClick={() => signOut()} className="min-h-[40px] px-5 rounded-full bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text-secondary)]">Sign out</button>
+          {profile?.creator_handle && <a href={`/author/${profile.creator_handle}`} className="min-h-[40px] px-5 inline-flex items-center whitespace-nowrap rounded-full bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text)]">Public page</a>}
+          <button onClick={() => signOut()} className="min-h-[40px] px-4 whitespace-nowrap rounded-full bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text-secondary)]">Sign out</button>
         </div>
       </div>
 

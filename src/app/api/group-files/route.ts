@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     try { host = new URL(origin).host; } catch { /* treated as foreign */ }
     if (host !== request.headers.get('host')) return reply({ code: 'chat:unavailable' }, 403);
   }
-  const { data: { user } } = await createClient().auth.getUser();
+  const { data: { user } } = await (await createClient()).auth.getUser();
   if (!user) return reply({ code: 'chat:sign-in-required' }, 401);
   if (!(await rateLimitEdge(`file:${user.id}`, 30, 60_000)).ok) return reply({ code: 'chat:slow-down' }, 429);
 

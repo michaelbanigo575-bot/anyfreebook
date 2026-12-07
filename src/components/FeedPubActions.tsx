@@ -46,7 +46,7 @@ export function FeedPubActions({ publicationId, slug, title, initialLikes, comme
   const [error, setError] = useState('');
   const [canChoose, setCanChoose] = useState(false);
   const busy = useRef(false);
-  const hold = useRef<ReturnType<typeof setTimeout>>();
+  const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const held = useRef(false);
 
   useEffect(() => {

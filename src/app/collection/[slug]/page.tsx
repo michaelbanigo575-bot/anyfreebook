@@ -7,7 +7,8 @@ export async function generateStaticParams() {
   return getCollections().map(c => ({ slug: c.slug }));
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const collection = getCollectionBySlug(params.slug);
   if (!collection) return {};
 
@@ -22,7 +23,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default function CollectionPage({ params }: { params: { slug: string } }) {
+export default async function CollectionPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const collection = getCollectionBySlug(params.slug);
   if (!collection) notFound();
 

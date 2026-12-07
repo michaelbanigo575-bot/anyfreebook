@@ -23,7 +23,8 @@ function sample(): string {
 }
 
 /** The reader with a long sample book and a PDF, for checking it on a developer's computer only. */
-export default function ReaderPreviewPage({ searchParams }: { searchParams?: { pdf?: string; live?: string } }) {
+export default async function ReaderPreviewPage(props: { searchParams?: Promise<{ pdf?: string; live?: string }> }) {
+  const searchParams = await props.searchParams;
   if (process.env.NODE_ENV === 'production') notFound();
   // ?live=host or ?live=student tries "follow the teacher" with two tabs
   const liveClass = searchParams?.live ? { classroomId: 'reader-preview-room', isHost: searchParams.live === 'host' } : undefined;

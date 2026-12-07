@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
     try { host = new URL(origin).host; } catch { /* foreign */ }
     if (host !== request.headers.get('host')) return reply({ error: 'forbidden' }, 403);
   }
-  const { data: { user } } = await createClient().auth.getUser();
+  const { data: { user } } = await (await createClient()).auth.getUser();
   if (!user) return reply({ error: 'sign-in' }, 401);
   if (!(await rateLimitEdge(`cls-rec:${user.id}`, 10, 60_000)).ok) return reply({ error: 'slow-down' }, 429);
   const b = (await request.json().catch(() => null)) as { id?: unknown } | null;

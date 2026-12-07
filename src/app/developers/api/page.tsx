@@ -34,7 +34,7 @@ const LIMITS = [
   ['partner', '300', '50,000'],
 ];
 
-function Table({ head, rows }: { head: string[]; rows: (string | JSX.Element)[][] }) {
+function Table({ head, rows }: { head: string[]; rows: (string | React.JSX.Element)[][] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm border-collapse">

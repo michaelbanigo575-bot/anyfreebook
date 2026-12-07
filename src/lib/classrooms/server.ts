@@ -30,7 +30,7 @@ export function autoEndStale(classes: Pick<Classroom, 'id' | 'status' | 'schedul
 
 export async function getClassroomByCode(code: string): Promise<ClassroomWithHost | null> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb
       .from('classrooms')
       .select('*, host:profiles!classrooms_host_id_fkey(display_name, creator_handle), publication:publications(title, slug)')
@@ -49,7 +49,7 @@ export async function getClassroomByCode(code: string): Promise<ClassroomWithHos
 
 export async function getUpcomingClassrooms(limit = 20): Promise<ClassroomWithHost[]> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const cutoff = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(); // include recently started
     const { data } = await sb
       .from('classrooms')
@@ -70,7 +70,7 @@ export async function getUpcomingClassrooms(limit = 20): Promise<ClassroomWithHo
 /** The author's currently-live PUBLIC class, if any — for LIVE badges on their pages. */
 export async function getLiveClassForAuthor(authorId: string): Promise<{ room_code: string; title: string } | null> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb
       .from('classrooms')
       .select('id, room_code, title, status, scheduled_at, started_at, duration_min')
@@ -89,7 +89,7 @@ export async function getLiveClassForAuthor(authorId: string): Promise<{ room_co
 
 export async function getPastClassrooms(limit = 12): Promise<ClassroomWithHost[]> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb
       .from('classrooms')
       .select('*, host:profiles!classrooms_host_id_fkey(display_name, creator_handle), publication:publications(title, slug)')

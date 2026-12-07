@@ -9,7 +9,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function GET(request: NextRequest) {
   const c = request.nextUrl.searchParams.get('c') || '';
   if (!UUID.test(c)) return NextResponse.json({ error: 'bad-request' }, { status: 400 });
-  const { data: { user } } = await createClient().auth.getUser();
+  const { data: { user } } = await (await createClient()).auth.getUser();
   if (!(await rateLimitEdge(`cls-replay:${user?.id ?? clientIp(request.headers)}`, 60, 60_000)).ok) return NextResponse.json({ error: 'slow-down' }, { status: 429 });
   const sb = createServiceClient();
   const { data: path } = await sb.rpc('class_recording_for', { p_classroom: c, p_user: user?.id ?? null });

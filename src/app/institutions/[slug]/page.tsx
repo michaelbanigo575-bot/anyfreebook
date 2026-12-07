@@ -11,7 +11,8 @@ const TYPE_LABEL: Record<string, string> = {
   school: '🏫 School', university: '🎓 University', library: '📚 Library', ngo: '🤝 NGO', other: '🏢 Organization',
 };
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const institution = await getInstitutionBySlug(params.slug);
   if (!institution) return {};
   return {
@@ -20,11 +21,12 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function InstitutionProfilePage({ params }: { params: { slug: string } }) {
+export default async function InstitutionProfilePage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const institution = await getInstitutionBySlug(params.slug);
   if (!institution) notFound();
 
-  const sb = createClient();
+  const sb = await createClient();
   const { data: { user } } = await sb.auth.getUser();
   const [publications, classrooms, myRole, banner] = await Promise.all([
     getInstitutionPublications(institution.id),

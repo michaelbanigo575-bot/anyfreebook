@@ -50,7 +50,8 @@ const SIDE_LINKS = [
   { href: '/classrooms', label: 'Live classes' }, { href: '/profile', label: 'Profile' },
 ];
 
-export default async function FeedPage({ searchParams }: { searchParams?: { limit?: string; tab?: string } }) {
+export default async function FeedPage(props: { searchParams?: Promise<{ limit?: string; tab?: string }> }) {
+  const searchParams = await props.searchParams;
   // Pagination: ?limit grows by 30 as the reader nears the end (capped at 300)
   const limit = Math.min(300, Math.max(30, parseInt(searchParams?.limit || '30', 10) || 30));
   const tab: Tab = searchParams?.tab === 'following' ? 'following' : searchParams?.tab === 'live' ? 'live' : searchParams?.tab === 'community' ? 'community' : 'foryou';

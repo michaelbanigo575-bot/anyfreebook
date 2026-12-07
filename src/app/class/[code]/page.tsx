@@ -6,7 +6,8 @@ import { ClassroomClient } from './ClassroomClient';
 
 export const dynamic = 'force-dynamic';
 
-export async function generateMetadata({ params }: { params: { code: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const room = await getClassroomByCode(params.code);
   if (!room) return {};
   return {
@@ -16,7 +17,11 @@ export async function generateMetadata({ params }: { params: { code: string } })
   };
 }
 
-export default async function ClassroomPage({ params, searchParams }: { params: { code: string }; searchParams: { t?: string } }) {
+export default async function ClassroomPage(
+  props: { params: Promise<{ code: string }>; searchParams: Promise<{ t?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const room = await getClassroomByCode(params.code);
   if (!room) notFound();
 
@@ -24,7 +29,7 @@ export default async function ClassroomPage({ params, searchParams }: { params: 
   let inviteToken = searchParams.t ?? null;
   let allowed = room.visibility !== 'private';
   if (!allowed) {
-    const sb = createClient();
+    const sb = await createClient();
     const { data: ok } = await sb.rpc('classroom_access_ok', { p_code: room.room_code, p_token: inviteToken });
     allowed = ok === true;
     if (allowed && !inviteToken) {

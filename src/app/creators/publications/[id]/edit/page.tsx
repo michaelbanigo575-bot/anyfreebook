@@ -6,8 +6,9 @@ import type { Publication } from '@/lib/creators/types';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Edit Publication', robots: { index: false } };
 
-export default async function EditPublicationPage({ params }: { params: { id: string } }) {
-  const supabase = createClient();
+export default async function EditPublicationPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?redirect=/creators/dashboard');
 

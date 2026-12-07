@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid class code' }, { status: 400 });
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: room } = await supabase
     .from('classrooms')
     .select('id, host_id, room_code')

@@ -15,7 +15,7 @@ export async function guard(request: NextRequest, name: string, perMinute: numbe
     if (host !== request.headers.get('host')) return { fail: reply({ error: 'forbidden' }, 403) };
   }
   if (!sfuConfigured()) return { fail: reply({ error: 'not-set-up' }, 503) };
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { fail: reply({ error: 'sign-in' }, 401) };
   if (!(await rateLimitEdge(`rtc-${name}:${user.id}`, perMinute, 60_000)).ok) return { fail: reply({ error: 'slow-down' }, 429) };

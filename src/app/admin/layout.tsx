@@ -17,7 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!admin) {
     // The sign-in page sends signed-in people straight back, so only send visitors there.
     // Anyone signed in without admin access goes home, or the two pages would loop.
-    const { data: { user } } = await createClient().auth.getUser();
+    const { data: { user } } = await (await createClient()).auth.getUser();
     redirect(user ? '/' : '/login?redirect=/admin');
   }
 

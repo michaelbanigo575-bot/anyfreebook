@@ -12,7 +12,7 @@ export function isAdminEmail(email: string | null | undefined): boolean {
 }
 
 export async function requireAdmin(): Promise<{ email: string; id: string } | null> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.email || !isAdminEmail(user.email)) return null;
   return { email: user.email, id: user.id };

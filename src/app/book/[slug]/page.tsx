@@ -20,7 +20,8 @@ export async function generateStaticParams() {
   return getAllBooks().map(book => ({ slug: book.slug }));
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const book = getBookBySlug(params.slug);
   if (!book) return {};
 
@@ -51,7 +52,8 @@ async function getSourceTier(book: Book): Promise<SourceTier> {
   return resolved?.tier || 'unverified';
 }
 
-export default async function BookPage({ params }: { params: { slug: string } }) {
+export default async function BookPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const localBook = getBookBySlug(params.slug);
   if (!localBook) notFound();
 

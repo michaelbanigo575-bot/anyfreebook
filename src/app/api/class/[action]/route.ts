@@ -32,7 +32,8 @@ async function recordingOn(service: ReturnType<typeof createServiceClient>, clas
  *   host       invite, uninvite, ban, unban, lower hand, mute, unmute
  *   hands      the raised hands list (host only)
  */
-export async function POST(request: NextRequest, { params }: { params: { action: string } }) {
+export async function POST(request: NextRequest, props: { params: Promise<{ action: string }> }) {
+  const params = await props.params;
   const origin = request.headers.get('origin');
   if (origin) {
     let host = '';
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest, { params }: { params: { action:
   const classroom = typeof body?.classroom === 'string' && UUID.test(body.classroom) ? body.classroom : null;
   if (!body || !classroom) return reply({ error: 'bad-request' }, 400);
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const service = createServiceClient();
   const who = user?.id ?? `ip:${clientIp(request.headers)}`;

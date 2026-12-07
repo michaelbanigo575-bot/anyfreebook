@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     try { host = new URL(origin).host; } catch { /* treated as foreign */ }
     if (host !== request.headers.get('host')) return reply({ code: 'ai:failed' }, 403);
   }
-  const { data: { user } } = await createClient().auth.getUser();
+  const { data: { user } } = await (await createClient()).auth.getUser();
   if (!user) return reply({ code: 'ai:sign-in' }, 401);
   if (!(await rateLimitEdge(`ai-assistant:${user.id}`, 8, 60_000)).ok) return reply({ code: 'ai:slow-down' }, 429);
 

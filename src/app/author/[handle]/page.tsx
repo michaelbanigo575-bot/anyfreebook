@@ -13,7 +13,8 @@ import { MessageButton } from '@/components/chat/MessageButton';
 
 export const dynamic = 'force-dynamic';
 
-export async function generateMetadata({ params }: { params: { handle: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ handle: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const data = await getAuthorByHandle(params.handle);
   if (!data) return {};
   return {
@@ -24,7 +25,11 @@ export async function generateMetadata({ params }: { params: { handle: string } 
 
 function fmt(n: number) { return n >= 1000 ? (n / 1000).toFixed(1) + 'K' : String(n); }
 
-export default async function AuthorPage({ params, searchParams }: { params: { handle: string }; searchParams?: { tab?: string } }) {
+export default async function AuthorPage(
+  props: { params: Promise<{ handle: string }>; searchParams?: Promise<{ tab?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const tab = searchParams?.tab === 'posts' ? 'posts' : searchParams?.tab === 'about' ? 'about' : 'works';
   const data = await getAuthorByHandle(params.handle);
   if (!data) notFound();

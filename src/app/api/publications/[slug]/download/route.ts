@@ -91,13 +91,11 @@ function escapeXml(s: string): string {
 }
 
 function safeFilename(name: string): string {
-  return (
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '')
-      .slice(0, 80) || 'download'
-  );
+  return (name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+    .slice(0, 80) || 'download');
 }
 
 const MAX_ATTACHED_BYTES = 40 * 1024 * 1024;
@@ -123,10 +121,8 @@ async function fetchAttachedFile(url: string): Promise<{ buf: ArrayBuffer; type:
   }
 }
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { slug: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const format = (request.nextUrl.searchParams.get('format') || 'epub').toLowerCase();
   if (format !== 'epub' && format !== 'txt' && format !== 'pdf') {
     return NextResponse.json({ error: 'format must be epub, txt or pdf' }, { status: 400 });

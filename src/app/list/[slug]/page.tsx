@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { ListDetailClient } from './ListDetailClient';
 
 async function getList(slug: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: list } = await supabase
     .from('collections')
     .select('id, user_id, title, slug, description, is_public, created_at')
@@ -22,7 +22,8 @@ async function getList(slug: string) {
   return { list, books: books || [] };
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const data = await getList(params.slug);
   if (!data) return {};
   return {
@@ -31,7 +32,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function ListDetailPage({ params }: { params: { slug: string } }) {
+export default async function ListDetailPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const data = await getList(params.slug);
   if (!data || !data.list.is_public) notFound();
 

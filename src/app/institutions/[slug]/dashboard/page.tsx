@@ -9,11 +9,12 @@ export const revalidate = 0;
 
 export const metadata = { title: 'Institution Dashboard', robots: { index: false } };
 
-export default async function InstitutionDashboardPage({ params }: { params: { slug: string } }) {
+export default async function InstitutionDashboardPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const institution = await getInstitutionBySlug(params.slug);
   if (!institution) notFound();
 
-  const sb = createClient();
+  const sb = await createClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect(`/login?redirect=/institutions/${params.slug}/dashboard`);
 

@@ -3,7 +3,7 @@ import { DEFAULT_CONFIG, type ProgramConfig, type Publication, type CreatorProfi
 
 export async function getProgramConfig(): Promise<ProgramConfig> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     // maybeSingle(), not single(): the config row is a singleton that an admin
     // can delete. single() throws on zero rows and would burn a throw/catch on
     // every creator page load.
@@ -23,7 +23,7 @@ export async function getProgramConfig(): Promise<ProgramConfig> {
 
 export async function getPublicationBySlug(slug: string): Promise<{ pub: Publication; author: CreatorProfile } | null> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data: pub } = await sb.from('publications').select('*').eq('slug', slug).eq('status', 'published').single();
     if (!pub) return null;
     const { data: author } = await sb
@@ -46,7 +46,7 @@ export interface PublicChapter {
 
 export async function getPublishedChapters(publicationId: string): Promise<PublicChapter[]> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb
       .from('chapters')
       .select('id, title, position, body')
@@ -60,13 +60,13 @@ export async function getPublishedChapters(publicationId: string): Promise<Publi
 }
 
 export async function getBanner(table: 'profiles' | 'institutions', id: string): Promise<string | null> {
-  const { data } = await createClient().from(table).select('banner_url').eq('id', id).maybeSingle();
+  const { data } = await (await createClient()).from(table).select('banner_url').eq('id', id).maybeSingle();
   return (data as { banner_url: string | null } | null)?.banner_url || null;
 }
 
 export async function getAuthorByHandle(handle: string): Promise<{ author: CreatorProfile; pubs: Publication[]; totalReads: number } | null> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data: author } = await sb
       .from('profiles')
       .select('id, display_name, creator_handle, creator_bio, creator_tier, avatar_url, creator_joined_at, follower_count')
@@ -90,7 +90,7 @@ export async function getAuthorByHandle(handle: string): Promise<{ author: Creat
 /** Recently published works across all authors, for discovery. */
 export async function getRecentPublications(limit = 12): Promise<(Publication & { authorName: string; authorHandle: string | null })[]> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb
       .from('publications')
       .select('*, profiles!publications_author_id_fkey(display_name, creator_handle)')
@@ -175,7 +175,7 @@ export async function getCreatorDashboard(authorId: string): Promise<{
 /** An author's published feed posts, newest first. */
 export async function getAuthorPosts(authorId: string): Promise<{ id: string; title: string; body: string | null; post_type: string; published_at: string | null }[]> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb
       .from('feed_posts')
       .select('id, title, body, post_type, published_at')

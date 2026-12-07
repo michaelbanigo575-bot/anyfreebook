@@ -11,7 +11,7 @@ export const revalidate = 0;
 export const metadata = { title: 'Creator Dashboard', robots: { index: false } };
 
 export default async function CreatorDashboardPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const config = await getProgramConfig();
 

@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
   if (saved && saved._v === VERSION && saved._src === fingerprint) return NextResponse.json({ content: saved, cached: true });
 
   // 3. Only signed-in readers can start a new one. Guests still get an older result if there is one.
-  const { data: { user } } = await createClient().auth.getUser();
+  const { data: { user } } = await (await createClient()).auth.getUser();
   if (!user) return saved ? NextResponse.json({ content: saved, cached: true }) : fail('sign-in-required', 401);
 
   const apiKey = process.env.GEMINI_API_KEY;

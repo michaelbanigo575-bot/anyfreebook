@@ -12,7 +12,8 @@ export const dynamic = 'force-dynamic';
  * tomorrow. There is no call to Reddit in this file, and there is no way to
  * make one from this app.
  */
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await requireAdmin();
   if (!admin) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

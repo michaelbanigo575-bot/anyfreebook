@@ -4,7 +4,7 @@ import { autoEndStale, isStaleLive, type ClassroomWithHost } from '@/lib/classro
 
 export async function getFeedPosts(limit = 20, offset = 0): Promise<FeedPost[]> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb
       .from('feed_posts')
       .select('*, author:profiles!feed_posts_author_id_fkey(display_name, creator_handle, avatar_url)')
@@ -35,7 +35,7 @@ export interface FeedPublication {
 /** Recently published works by authors — they flow into the feed alongside posts. */
 export async function getFeedPublications(limit = 20): Promise<FeedPublication[]> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb
       .from('publications')
       .select('id, author_id, title, slug, description, publication_type, cover_url, view_count, like_count, comment_count, published_at, author:profiles!publications_author_id_fkey(display_name, creator_handle)')
@@ -51,7 +51,7 @@ export async function getFeedPublications(limit = 20): Promise<FeedPublication[]
 /** Public classrooms that are live right now — pinned at the top of the feed. */
 export async function getLivePublicClassrooms(): Promise<ClassroomWithHost[]> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb
       .from('classrooms')
       .select('*, host:profiles!classrooms_host_id_fkey(display_name, creator_handle), publication:publications(title, slug)')
@@ -70,7 +70,7 @@ export async function getLivePublicClassrooms(): Promise<ClassroomWithHost[]> {
 /** Public classrooms starting within the next 48h — shown as a strip under the live banner. */
 export async function getSoonPublicClassrooms(): Promise<ClassroomWithHost[]> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const now = new Date().toISOString();
     const horizon = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
     const { data } = await sb
@@ -118,7 +118,7 @@ export async function getUnifiedFeed(limit = 30): Promise<{
 /** Authors the signed-in reader follows. null means nobody is signed in. */
 export async function getFollowedAuthorIds(): Promise<string[] | null> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data: { user } } = await sb.auth.getUser();
     if (!user) return null;
     const { data } = await sb.from('author_follows').select('author_id').eq('follower_id', user.id).limit(500);

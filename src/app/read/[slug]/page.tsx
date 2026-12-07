@@ -43,7 +43,8 @@ function htmlToText(html: string): string {
 
 /** Data-URL downloads get unwieldy on very long works — keep the file small. */
 const TEXT_DOWNLOAD_LIMIT = 150_000;
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const data = await getPublicationBySlug(params.slug);
   if (!data) return {};
   const { pub, author } = data;
@@ -61,7 +62,11 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 
 function fmt(n: number) { return n >= 1000 ? (n / 1000).toFixed(1) + 'K' : String(n); }
 
-export default async function ReadPublicationPage({ params, searchParams }: { params: { slug: string }; searchParams: { ch?: string } }) {
+export default async function ReadPublicationPage(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ ch?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const data = await getPublicationBySlug(params.slug);
   if (!data) notFound();
   const { pub, author } = data;

@@ -3,7 +3,7 @@ import type { Institution, InstitutionRole } from './client';
 
 export async function listInstitutions(limit = 60): Promise<Institution[]> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb.from('institutions').select('*').order('member_count', { ascending: false }).limit(limit);
     return (data as Institution[]) || [];
   } catch {
@@ -13,7 +13,7 @@ export async function listInstitutions(limit = 60): Promise<Institution[]> {
 
 export async function getInstitutionById(id: string): Promise<Institution | null> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb.from('institutions').select('*').eq('id', id).single();
     return (data as Institution) || null;
   } catch {
@@ -23,7 +23,7 @@ export async function getInstitutionById(id: string): Promise<Institution | null
 
 export async function getInstitutionBySlug(slug: string): Promise<Institution | null> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb.from('institutions').select('*').eq('slug', slug).single();
     return (data as Institution) || null;
   } catch {
@@ -34,7 +34,7 @@ export async function getInstitutionBySlug(slug: string): Promise<Institution | 
 export async function getMyRole(institutionId: string, userId: string | null | undefined): Promise<InstitutionRole | null> {
   if (!userId) return null;
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb.from('institution_members').select('role').eq('institution_id', institutionId).eq('profile_id', userId).maybeSingle();
     return (data?.role as InstitutionRole) || null;
   } catch {
@@ -61,7 +61,7 @@ export interface InstitutionPublication {
 
 export async function getInstitutionPublications(institutionId: string): Promise<InstitutionPublication[]> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb
       .from('publications')
       .select('id, slug, title, cover_url, category, content_type, status, view_count, read_count, like_count, comment_count, save_count, published_at, created_at')
@@ -85,7 +85,7 @@ export interface InstitutionClassroom {
 
 export async function getInstitutionClassrooms(institutionId: string): Promise<InstitutionClassroom[]> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb
       .from('classrooms')
       .select('id, title, room_code, status, scheduled_at, peak_attendance, recording_url')
@@ -109,7 +109,7 @@ export interface InstitutionComment {
 /** Recent comments across all of an institution's publications, for the community/moderation feed. */
 export async function getInstitutionComments(institutionId: string, limit = 30): Promise<InstitutionComment[]> {
   try {
-    const sb = createClient();
+    const sb = await createClient();
     const { data } = await sb
       .from('publication_comments')
       .select('id, body, created_at, user_id, commenter:profiles(display_name), publication:publications!inner(title, slug, institution_id)')

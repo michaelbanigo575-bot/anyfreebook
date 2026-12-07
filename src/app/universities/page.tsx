@@ -58,7 +58,7 @@ export default function UniversitiesPage() {
           Gutenberg and the Internet Archive.
         </p>
         <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-          <a href="mailto:partners@anyfreebook.com" className="px-8 py-3.5 rounded-xl accent-gradient font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
+          <a href="mailto:partners@anyfreebook.com" className="px-8 py-3.5 rounded-full accent-gradient font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
             Partner With Us
           </a>
           <a href="/search" className="px-8 py-3.5 rounded-xl bg-[var(--surface)] text-[var(--text)] font-semibold border border-[var(--border)] hover:bg-[var(--surface-hover)] transition-all">

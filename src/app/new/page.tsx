@@ -20,15 +20,16 @@ export default function NewArrivalsPage() {
     <div className="content-wrapper py-5">
       <ExploreTabs current="new" />
       <div className="mb-5">
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-[var(--text)]">
+        <h1 className="text-2xl md:text-4xl font-display font-bold text-[var(--text)]">
           ✨ New Arrivals
         </h1>
-        <p className="mt-3 text-lg text-[var(--text-secondary)]">
+        <p className="mt-1 text-sm md:text-lg text-[var(--text-secondary)]">
           The latest free books just added to our library.
         </p>
       </div>
 
-      <BookGrid books={books} layout="grid" />
+      <div className="md:hidden"><BookGrid books={books} layout="list" /></div>
+      <div className="hidden md:block"><BookGrid books={books} layout="grid" /></div>
     </div>
   );
 }

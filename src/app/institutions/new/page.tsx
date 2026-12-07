@@ -30,7 +30,7 @@ export default function NewInstitutionPage() {
       <div className="content-wrapper py-10 text-center max-w-md mx-auto">
         <p className="text-5xl mb-4">🏛</p>
         <h1 className="text-xl font-bold text-[var(--text)] mb-2">Sign in to add your institution</h1>
-        <a href="/login?redirect=/institutions/new" className="inline-flex px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold">Sign In</a>
+        <a href="/login?redirect=/institutions/new" className="inline-flex px-6 py-2.5 rounded-full accent-gradient text-sm font-semibold">Sign In</a>
       </div>
     );
   }
@@ -55,7 +55,7 @@ export default function NewInstitutionPage() {
           value={name}
           onChange={e => setName(e.target.value)}
           placeholder="Institution name"
-          className="w-full px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] font-semibold outline-none focus:border-[var(--primary)]"
+          className="w-full px-4 py-3 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] font-semibold outline-none focus:border-[var(--primary)]"
         />
 
         <div>
@@ -65,7 +65,7 @@ export default function NewInstitutionPage() {
               <button
                 key={t.id}
                 onClick={() => setType(t.id)}
-                className={`py-2.5 rounded-xl text-xs font-semibold transition-colors ${type === t.id ? 'bg-[var(--primary)] text-white' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}
+                className={`py-2.5 rounded-xl text-xs font-semibold transition-colors ${type === t.id ? 'accent-gradient' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}
               >
                 {t.label}
               </button>
@@ -78,7 +78,7 @@ export default function NewInstitutionPage() {
           onChange={e => setDescription(e.target.value)}
           placeholder="What does your institution do? (optional)"
           rows={3}
-          className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)] resize-none"
+          className="w-full px-4 py-2.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)] resize-none"
         />
 
         <div className="grid sm:grid-cols-2 gap-3">
@@ -86,19 +86,19 @@ export default function NewInstitutionPage() {
             value={website}
             onChange={e => setWebsite(e.target.value)}
             placeholder="Website (optional)"
-            className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+            className="w-full px-4 py-2.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
           />
           <input
             value={country}
             onChange={e => setCountry(e.target.value)}
             placeholder="Country (optional)"
-            className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+            className="w-full px-4 py-2.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        {error && <p className="text-sm text-red-500 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{error}</p>}
+        {error && <p className="text-sm text-[var(--danger)] bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{error}</p>}
 
-        <button onClick={submit} disabled={saving} className="w-full py-3 rounded-xl accent-gradient font-semibold transition-all disabled:opacity-60">
+        <button onClick={submit} disabled={saving} className="w-full py-3 rounded-full accent-gradient font-semibold transition-all disabled:opacity-60">
           {saving ?'Creating…' : 'Create institution'}
         </button>
 

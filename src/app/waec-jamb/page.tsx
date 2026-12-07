@@ -60,12 +60,12 @@ export default function WaecJambPage() {
         <span className="text-[var(--text-secondary)]">WAEC & JAMB Resources</span>
       </nav>
 
-      <div className="rounded-2xl p-8 md:p-12 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border border-[var(--border-subtle)] mb-5">
+      <div className="rounded-2xl p-5 md:p-12 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border border-[var(--border-subtle)] mb-5">
         <span className="text-5xl mb-4 block">🎓</span>
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-[var(--text)]">
+        <h1 className="text-2xl md:text-4xl font-display font-bold text-[var(--text)]">
           Free WAEC & JAMB Past Questions
         </h1>
-        <p className="mt-3 text-lg text-[var(--text-secondary)] max-w-2xl">
+        <p className="mt-1 text-sm md:text-lg text-[var(--text-secondary)] max-w-2xl">
           Curated links to legitimate, trusted sources for WAEC, JAMB, and NECO past questions and study material.
         </p>
       </div>

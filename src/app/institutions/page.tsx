@@ -24,7 +24,7 @@ export default async function InstitutionsPage() {
           <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">🏛 Institutions</h1>
           <p className="text-[var(--text-muted)] mt-1">Schools, universities, libraries and NGOs building free reading and classes on ANYFREEBOOK.</p>
         </div>
-        <Link href="/institutions/new" className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold transition-all whitespace-nowrap">
+        <Link href="/institutions/new" className="px-5 py-2.5 rounded-full accent-gradient text-sm font-semibold transition-all whitespace-nowrap">
           + Add your institution
         </Link>
       </div>
@@ -41,7 +41,7 @@ export default async function InstitutionsPage() {
           {institutions.map(i => (
             <Link key={i.id} href={`/institutions/${i.slug}`} className={cardClass()}>
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl accent-gradient flex items-center justify-center text-xl flex-shrink-0 overflow-hidden">
+                <div className="w-12 h-12 rounded-full accent-gradient flex items-center justify-center text-xl flex-shrink-0 overflow-hidden">
                   {i.logo_url ? <img src={i.logo_url} alt="" className="w-full h-full object-cover" /> : TYPE_LABEL[i.type]?.slice(0, 2)}
                 </div>
                 <div className="min-w-0">

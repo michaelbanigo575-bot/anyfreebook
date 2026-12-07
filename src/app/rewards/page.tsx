@@ -31,7 +31,7 @@ export default function RewardsPage() {
         </div>
 
         {/* Leaderboard */}
-        <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6">
+        <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6">
           <h3 className="text-lg font-bold text-[var(--text)] mb-4">🏆 Top Sharers This Month</h3>
           <div className="space-y-3">
             {[
@@ -59,7 +59,7 @@ export default function RewardsPage() {
         </div>
 
         {/* How it works */}
-        <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6">
+        <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6">
           <h3 className="text-lg font-bold text-[var(--text)] mb-4">How It Works</h3>
           <div className="space-y-4">
             {[
@@ -69,7 +69,7 @@ export default function RewardsPage() {
               { step: '4', title: 'Level up', desc: 'Complete reading challenges and climb the referral tiers' },
             ].map(item => (
               <div key={item.step} className="flex gap-3">
-                <div className="w-7 h-7 rounded-full bg-[var(--primary)] text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                <div className="w-7 h-7 rounded-full accent-gradient flex items-center justify-center text-xs font-bold flex-shrink-0">
                   {item.step}
                 </div>
                 <div>

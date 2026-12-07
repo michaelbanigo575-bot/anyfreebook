@@ -59,7 +59,7 @@ function Block({ block }: { block: BlogBlock }) {
             </div>
             <Link
               href={`/search?q=${encodeURIComponent(block.title || '')}`}
-              className="flex-shrink-0 px-3 py-1.5 rounded-lg accent-gradient text-xs font-semibold transition-all whitespace-nowrap"
+              className="flex-shrink-0 px-3 py-1.5 rounded-full accent-gradient text-xs font-semibold transition-all whitespace-nowrap"
             >
               Find it free
             </Link>

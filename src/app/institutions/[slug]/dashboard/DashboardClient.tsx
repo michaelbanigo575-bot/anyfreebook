@@ -163,7 +163,7 @@ function MembersTab({ members, canManage, institutionId, onChangeRole, onKick }:
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">{m.role}</span>
             )}
             {canManage && m.role !== 'owner' && (
-              <button onClick={() => onKick(m.profile_id)} className="text-[11px] text-red-500 hover:underline flex-shrink-0">Remove</button>
+              <button onClick={() => onKick(m.profile_id)} className="text-[11px] text-[var(--danger)] hover:underline flex-shrink-0">Remove</button>
             )}
           </div>
         ))}
@@ -231,7 +231,7 @@ function CommunityTab({ comments, onDelete }: { comments: InstitutionComment[]; 
                 {c.commenter?.display_name || 'Reader'} · on <Link href={`/read/${c.publication?.slug}`} className="hover:underline">{c.publication?.title}</Link> · {new Date(c.created_at).toLocaleDateString()}
               </div>
             </div>
-            <button onClick={() => onDelete(c.id)} className="text-[11px] text-red-500 hover:underline flex-shrink-0">Delete</button>
+            <button onClick={() => onDelete(c.id)} className="text-[11px] text-[var(--danger)] hover:underline flex-shrink-0">Delete</button>
           </div>
         </div>
       ))}
@@ -281,7 +281,7 @@ function StudyPlansTab({ institutionId, templates, students, canManage }: {
             <input type="number" min={1} max={20} value={goal} onChange={e => setGoal(+e.target.value)} className="px-3 py-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border)] text-sm text-[var(--text)]" />
           </div>
           <input value={category} onChange={e => setCategory(e.target.value)} placeholder="Focus category (optional)" className="w-full px-3 py-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border)] text-sm text-[var(--text)] mb-2" />
-          <button onClick={createTemplate} disabled={saving} className="px-4 py-2 rounded-lg bg-[var(--primary)] text-white text-sm font-semibold disabled:opacity-60">
+          <button onClick={createTemplate} disabled={saving} className="px-4 py-2 rounded-full accent-gradient text-sm font-semibold disabled:opacity-60">
             {saving ? 'Creating…' : 'Create template'}
           </button>
         </div>
@@ -317,7 +317,7 @@ function StudyPlansTab({ institutionId, templates, students, canManage }: {
                         </label>
                       ))}
                     </div>
-                    <button onClick={() => doAssign(t.id)} className="px-4 py-2 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold">Assign to selected</button>
+                    <button onClick={() => doAssign(t.id)} className="px-4 py-2 rounded-full accent-gradient text-xs font-semibold">Assign to selected</button>
                   </>
                 )}
               </div>

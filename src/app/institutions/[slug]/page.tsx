@@ -60,7 +60,7 @@ export default async function InstitutionProfilePage(props: { params: Promise<{ 
           </div>
         </div>
         {myRole && (
-          <Link href={`/institutions/${institution.slug}/dashboard`} className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold transition-all whitespace-nowrap">
+          <Link href={`/institutions/${institution.slug}/dashboard`} className="px-5 py-2.5 rounded-full accent-gradient text-sm font-semibold transition-all whitespace-nowrap">
             Go to dashboard
           </Link>
         )}

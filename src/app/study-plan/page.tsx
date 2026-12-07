@@ -131,7 +131,7 @@ export default function StudyPlanPage() {
         </div>
       )}
 
-      <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6 space-y-6">
+      <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6 space-y-6">
         {/* Weekly goal */}
         <div>
           <label className="text-sm font-semibold text-[var(--text)] mb-2 block">
@@ -161,7 +161,7 @@ export default function StudyPlanPage() {
             type="time"
             value={plan.reminderTime}
             onChange={e => setPlan(p => ({ ...p, reminderTime: e.target.value }))}
-            className="px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+            className="px-4 py-2.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
           />
         </div>
 
@@ -177,7 +177,7 @@ export default function StudyPlanPage() {
                 onClick={() => toggleDay(d.id)}
                 className={`w-11 h-11 rounded-full text-xs font-semibold transition-colors ${
                   plan.reminderDays.includes(d.id)
-                    ? 'bg-[var(--primary)] text-white'
+                    ? 'accent-gradient'
                     : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
                 }`}
               >
@@ -195,7 +195,7 @@ export default function StudyPlanPage() {
           <select
             value={plan.focusCategory}
             onChange={e => setPlan(p => ({ ...p, focusCategory: e.target.value }))}
-            className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+            className="w-full px-4 py-2.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
           >
             <option value="">No specific focus</option>
             {CATEGORIES.map(c => (
@@ -208,7 +208,7 @@ export default function StudyPlanPage() {
         <div className="flex gap-3 pt-2">
           <button
             onClick={handleSave}
-            className="flex-1 py-3 rounded-xl accent-gradient text-sm font-semibold transition-all"
+            className="flex-1 py-3 rounded-full accent-gradient text-sm font-semibold transition-all"
           >
             {saved ?'✓ Saved!' : plan.enabled ? 'Update Study Plan' : 'Activate Study Plan'}
           </button>
@@ -224,7 +224,7 @@ export default function StudyPlanPage() {
       </div>
 
       {/* How it works */}
-      <div className="mt-8 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-6">
+      <div className="mt-8 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6">
         <h2 className="text-sm font-bold text-[var(--text)] mb-3">How reading reminders work</h2>
         <ul className="space-y-2 text-xs text-[var(--text-muted)]">
           <li>• Set your weekly book goal, preferred days, and a reminder time</li>

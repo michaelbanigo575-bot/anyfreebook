@@ -47,7 +47,7 @@ export default function GuidesIndexPage() {
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--primary)] mb-3">
             Free PDF guides
           </p>
-          <h1 className="text-3xl md:text-4xl font-display font-bold text-[var(--text)] mb-4">
+          <h1 className="text-2xl md:text-4xl font-display font-bold text-[var(--text)] mb-4">
             Going back to school? Start here.
           </h1>
           <p className="text-[var(--text-secondary)] leading-relaxed mb-4">

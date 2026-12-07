@@ -98,7 +98,7 @@ export function InstitutionJoin({
           <>
             <Link
               href={`/institutions/${slug}/dashboard`}
-              className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold transition-all"
+              className="px-5 py-2.5 rounded-full accent-gradient text-sm font-semibold transition-all"
             >
               Go to dashboard
             </Link>
@@ -116,7 +116,7 @@ export function InstitutionJoin({
             type="button"
             onClick={onJoin}
             disabled={busy}
-            className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold transition-all disabled:opacity-60"
+            className="px-5 py-2.5 rounded-full accent-gradient text-sm font-semibold transition-all disabled:opacity-60"
           >
             {busy ?'Joining…' : 'Join this institution'}
           </button>
@@ -132,7 +132,7 @@ export function InstitutionJoin({
       {message && (
         <p
           role="status"
-          className={`mt-3 text-sm ${message.error ? 'text-red-500' : 'text-[var(--text-secondary)]'}`}
+          className={`mt-3 text-sm ${message.error ? 'text-[var(--danger)]' : 'text-[var(--text-secondary)]'}`}
         >
           {message.text}
         </p>

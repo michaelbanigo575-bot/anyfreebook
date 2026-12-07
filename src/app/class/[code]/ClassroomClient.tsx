@@ -1,5 +1,6 @@
 'use client';
 
+import { ClassMaterials } from '@/components/class/ClassMaterials';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
@@ -270,6 +271,13 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
           )}
         </div>
       </div>
+
+      {/* Materials before and after class: the host prepares them, students revise from them */}
+      {room.status !== 'live' && (
+        <div className="mb-4 rounded-2xl bg-black pt-2 text-white">
+          <ClassMaterials classroomId={room.id} isHost={isHost} video={null} />
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-3 gap-4">
         {/* Main area: video / countdown / replay */}

@@ -7,6 +7,7 @@ import { CallEngine, type View } from '@/lib/rtc/engine';
 import { classAdapter } from '@/lib/rtc/classAdapter';
 import { ClassRecorder, MAX_RECORD_SECONDS, recorderMime } from '@/lib/rtc/recorder';
 import { Sound, Spotlight, Tile, canShareScreen } from '@/components/chat/CallScreen';
+import { ClassMaterials } from '@/components/class/ClassMaterials';
 
 type Hand = { user_id: string; name: string; waiting_since: string | null; invited: boolean };
 
@@ -134,12 +135,14 @@ export function ClassLive({ classroomId, isHost, signedIn }: { classroomId: stri
       {over ? (
         <p className="px-4 py-10 text-center text-sm">{v!.state === 'ended' ? 'The class has ended.' : MESSAGES[v!.error] || 'You cannot watch this class.'}</p>
       ) : (
-        v && <div className="p-2 pb-0"><Spotlight v={v} /></div>
-      )}
-      {!over && (
-        <div className="grid gap-2 p-2" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${people.length <= 1 ? 260 : 150}px, 1fr))` }}>
-          {people.map(p => <Tile key={p.id} p={p} v={v!} me={mine} menu={menu} setMenu={setMenu} act={(id, a) => void engine.current?.moderate(id, a)} live={v!.state === 'live'} />)}
-        </div>
+        <ClassMaterials classroomId={classroomId} isHost={isHost} video={
+          <>
+            {v && <div className="pb-2"><Spotlight v={v} /></div>}
+            <div className="grid gap-2 pb-2" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${people.length <= 1 ? 260 : 150}px, 1fr))` }}>
+              {people.map(p => <Tile key={p.id} p={p} v={v!} me={mine} menu={menu} setMenu={setMenu} act={(id, a) => void engine.current?.moderate(id, a)} live={v!.state === 'live'} />)}
+            </div>
+          </>
+        } />
       )}
       {sounds.map(([id, s]) => <Sound key={id} stream={s} />)}
 

@@ -78,6 +78,15 @@ export default function WaecJambPage() {
         </p>
       </div>
 
+      <h2 className="mb-2 text-sm font-bold uppercase tracking-widest text-[var(--text-muted)]">Study by subject</h2>
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {['Mathematics', 'English', 'Biology', 'Chemistry', 'Physics', 'Economics', 'Government', 'Literature'].map(sub => (
+          <Link key={sub} href={`/search?q=${encodeURIComponent(sub + ' WAEC JAMB')}`}
+            className="flex h-16 items-end rounded-2xl bg-[var(--bg-secondary)] p-3 text-sm font-semibold text-[var(--text)] ring-1 ring-[var(--border-subtle)]">{sub}</Link>
+        ))}
+      </div>
+
+      <h2 className="mb-2 text-sm font-bold uppercase tracking-widest text-[var(--text-muted)]">Past questions and official sites</h2>
       <div className="grid sm:grid-cols-2 gap-4">
         {RESOURCES.map(r => (
           <a

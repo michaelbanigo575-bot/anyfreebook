@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ContinueListening } from '@/components/ListenHere';
 import { BookGrid } from '@/components/BookGrid';
 import { getAudiobooks } from '@/lib/data';
 import { searchLibrivox } from '@/lib/api/librivox';
@@ -51,6 +52,7 @@ export default async function AudiobooksPage() {
         </div>
       </div>
 
+      <div className="-mx-4 md:mx-0"><ContinueListening /></div>
       <BookGrid books={audiobooks} layout="grid" />
 
       <SponsorStrip offset={2} />

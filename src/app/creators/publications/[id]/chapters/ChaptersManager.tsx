@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { listChapters, createChapter, updateChapter, deleteChapter, type Chapter } from '@/lib/creators/client';
 
@@ -12,6 +12,38 @@ export function ChaptersManager({ publicationId, slug }: { publicationId: string
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const before = useRef<Chapter[]>([]);
+
+  // Drag a row by its grip (finger or mouse). The list reorders as you move; positions are saved on release.
+  const dragStart = (e: React.PointerEvent, c: Chapter) => {
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    before.current = chapters;
+    setDragId(c.id);
+  };
+  const dragMove = (e: React.PointerEvent) => {
+    if (!dragId) return;
+    const row = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-chapter]');
+    const over = row?.dataset.chapter;
+    if (!over || over === dragId) return;
+    setChapters(list => {
+      const from = list.findIndex(x => x.id === dragId), to = list.findIndex(x => x.id === over);
+      if (from < 0 || to < 0) return list;
+      const next = [...list]; const [m] = next.splice(from, 1); next.splice(to, 0, m); return next;
+    });
+  };
+  const dragEnd = async () => {
+    if (!dragId) return;
+    setDragId(null);
+    const slots = before.current.map(c => c.position).sort((a, b) => a - b);
+    const changed = chapters.map((c, i) => ({ c, pos: slots[i] })).filter(x => x.c.position !== x.pos);
+    if (!changed.length) return;
+    setBusy('drag');
+    await Promise.all(changed.map(x => updateChapter(x.c.id, { position: x.pos })));
+    setBusy(null);
+    reload();
+  };
 
   const reload = useCallback(async () => {
     setChapters(await listChapters(publicationId));
@@ -70,12 +102,14 @@ export function ChaptersManager({ publicationId, slug }: { publicationId: string
       ) : (
         <div className="space-y-2">
           {chapters.map((c, i) => (
-            <div key={c.id} className="rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] p-3.5 flex items-center gap-3">
-              <span className="w-8 h-8 rounded-lg bg-[var(--bg-secondary)] flex items-center justify-center text-xs font-bold text-[var(--text-muted)] flex-shrink-0">{i + 1}</span>
+            <div key={c.id} data-chapter={c.id} className={`rounded-2xl bg-[var(--surface)] border p-3 flex items-center gap-2 ${dragId === c.id ? 'border-[var(--primary)] opacity-80' : 'border-[var(--border-subtle)]'}`}>
+              <button type="button" aria-label={`Drag to reorder ${c.title}`} disabled={busy !== null} onPointerDown={e => dragStart(e, c)} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}
+                className="touch-none cursor-grab px-1 text-lg leading-none text-[var(--text-muted)] disabled:opacity-30">⠿</button>
+              <span className="hidden sm:flex w-8 h-8 rounded-lg bg-[var(--bg-secondary)] items-center justify-center text-xs font-bold text-[var(--text-muted)] flex-shrink-0">{i + 1}</span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-[var(--text)] truncate">{c.title}</span>
-                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase ${c.status === 'published' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'}`}>{c.status}</span>
+                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase ${c.status === 'published' ? 'bg-[var(--bg-secondary)] text-[var(--success)]' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}>{c.status}</span>
                 </div>
                 <div className="text-[11px] text-[var(--text-muted)]">{(c.body || '').trim().split(/\s+/).length.toLocaleString()} words</div>
               </div>

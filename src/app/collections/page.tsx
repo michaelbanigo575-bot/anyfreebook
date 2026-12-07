@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { CollectionGrid } from '@/components/CollectionGrid';
 import { getCollections } from '@/lib/data';
@@ -26,7 +27,15 @@ export default function CollectionsPage() {
         </p>
       </div>
 
-      <CollectionGrid collections={collections} />
+      {collections[0] && (
+        <Link href={`/collection/${collections[0].slug}`} className="mb-5 block rounded-2xl accent-gradient p-5">
+          <span className="text-[11px] font-semibold uppercase tracking-widest opacity-90">Featured</span>
+          <span className="mt-1 block text-xl font-bold">{collections[0].title}</span>
+          <span className="mt-1 block text-sm opacity-90 line-clamp-2">{collections[0].description}</span>
+          <span className="mt-3 inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">{collections[0].bookCount} books →</span>
+        </Link>
+      )}
+      <CollectionGrid collections={collections.slice(1)} />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import {
   type StudyPlan,
 } from '@/components/ReadingReminderProvider';
 import { useAuth } from '@/components/AuthProvider';
+import { createClient } from '@/lib/supabase/client';
 
 const DAYS = [
   { id: 0, label: 'Sun' },
@@ -38,6 +39,13 @@ export default function StudyPlanPage() {
   const [plan, setPlan] = useState<StudyPlan>(DEFAULT_PLAN);
   const [permission, setPermission] = useState<NotificationPermission>('default');
   const [saved, setSaved] = useState(false);
+  const [weekDone, setWeekDone] = useState<number | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    const since = new Date(Date.now() - 7 * 864e5).toISOString();
+    createClient().from('book_interactions').select('book_id').eq('user_id', user.id).eq('action', 'read').gte('created_at', since)
+      .then(({ data }) => setWeekDone(new Set((data || []).map(r => r.book_id)).size));
+  }, [user]);
 
   useEffect(() => {
     getStudyPlan(user?.id).then(existing => { if (existing) setPlan(existing); });
@@ -95,16 +103,25 @@ export default function StudyPlanPage() {
         </p>
       </div>
 
+      {weekDone !== null && (
+        <div className="mb-5 rounded-2xl bg-[var(--bg-secondary)] p-4">
+          <p className="text-sm font-bold text-[var(--text)]">This week: {Math.min(weekDone, plan.goalBooksPerWeek)} of {plan.goalBooksPerWeek} books</p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--border-subtle)]">
+            <div className="h-full rounded-full accent-gradient" style={{ width: `${Math.min(100, (weekDone / Math.max(1, plan.goalBooksPerWeek)) * 100)}%` }} />
+          </div>
+        </div>
+      )}
+
       {/* Notification permission */}
       {permission !== 'granted' && (
-        <div className="mb-6 p-5 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+        <div className="mb-6 p-5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
           <div className="flex items-start gap-3">
             <span className="text-2xl">🔔</span>
             <div className="flex-1">
-              <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+              <p className="text-sm font-semibold text-[var(--text)]">
                 {permission === 'denied' ? 'Notifications are blocked' : 'Enable notifications to get reminders'}
               </p>
-              <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
+              <p className="text-xs text-[var(--text-muted)] mt-1">
                 {permission === 'denied'
                   ? 'Please enable notifications for this site in your browser settings.'
                   : 'Reminders only fire while ANYFREEBOOK is open in a browser tab, at your scheduled time.'}
@@ -112,7 +129,7 @@ export default function StudyPlanPage() {
               {permission !== 'denied' && (
                 <button
                   onClick={handleEnableNotifications}
-                  className="mt-3 px-4 py-2 rounded-lg bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 transition-colors"
+                  className="mt-3 px-4 py-2 rounded-full accent-gradient text-sm font-semibold"
                 >
                   Enable Notifications
                 </button>
@@ -123,9 +140,9 @@ export default function StudyPlanPage() {
       )}
 
       {permission === 'granted' && plan.enabled && (
-        <div className="mb-6 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2">
+        <div className="mb-6 p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] flex items-center gap-2">
           <span className="text-lg">✅</span>
-          <span className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+          <span className="text-sm font-medium text-[var(--success)]">
             Active — next reminder: {nextReminder()}
           </span>
         </div>

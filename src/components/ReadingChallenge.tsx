@@ -82,7 +82,12 @@ export function ReadingChallenge() {
 
   return (
     <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
-      <div className="px-6 py-5 border-b border-[var(--border-subtle)]">
+      <div className="px-4 md:px-6 py-5 border-b border-[var(--border-subtle)]">
+        <div className="mb-4 grid grid-cols-3 gap-2 rounded-2xl accent-gradient p-4 text-center">
+          <div><p className="text-2xl font-bold">{counts.read}</p><p className="text-[11px] opacity-90">Books read</p></div>
+          <div><p className="text-2xl font-bold">{completedCount}</p><p className="text-[11px] opacity-90">Challenges done</p></div>
+          <div><p className="text-2xl font-bold">{counts.favorited + counts.liked}</p><p className="text-[11px] opacity-90">Loved</p></div>
+        </div>
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-lg font-bold text-[var(--text)]">📚 Reading Challenges</h3>

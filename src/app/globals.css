@@ -9,22 +9,27 @@
 
 @layer base {
   :root {
-    --bg: #EDF3F9;
-    --bg-secondary: #E2ECF6;
+    /* Light theme: Facebook-like calm greys, one blue accent. */
+    --bg: #F0F2F5;
+    --bg-secondary: #E4E6EB;
     --surface: #FFFFFF;
-    --surface-hover: #EAF2FA;
-    --border: #C5D6E8;
-    --border-subtle: #D9E5F1;
-    --text: #050F26;
-    --text-secondary: #24395E;
-    --text-muted: #4A5B7C;
-    --primary: #00628C;
-    --primary-hover: #00486B;
-    --primary-light: #DEEFF9;
-    --accent: #0A1F4A;
-    --accent-light: #E1EAF8;
-    --gradient-start: #00628C;
-    --gradient-end: #0A1F4A;
+    --surface-hover: #F2F3F5;
+    --border: #CED0D4;
+    --border-subtle: #E4E6EB;
+    --text: #050505;
+    --text-secondary: #3A3B3C;
+    --text-muted: #65676B;
+    --primary: #1A6DF5;
+    --primary-hover: #1458E1;
+    --primary-light: #E7F0FE;
+    --on-primary: #FFFFFF;
+    --accent: #1A6DF5;
+    --accent-light: #E7F0FE;
+    --danger: #E5484D;
+    --success: #30A46C;
+    --gradient-start: #1A6DF5;
+    --gradient-mid: #7B5CFA;
+    --gradient-end: #14B8A6;
 
     /* Mobile chrome stacking. The bottom nav is 4rem tall; anything that
        floats above it uses --stack-1, and the next bar up uses --stack-2.
@@ -59,27 +64,30 @@
   }
 
   .dark {
-    --bg: #030A1C;
-    --bg-secondary: #071330;
-    --surface: #0C1D42;
-    --surface-hover: #132A59;
-    --border: #1F3A70;
-    --border-subtle: #172E5C;
-    --text: #F5F9FF;
-    --text-secondary: #CFDDF2;
-    --text-muted: #9FB4D6;
-    --primary: #6EC1EA;
-    --primary-hover: #8AD0F2;
-    --primary-light: rgba(110, 193, 234, 0.14);
-    --accent: #8AD0F2;
-    --accent-light: rgba(138, 208, 242, 0.12);
+    /* Dark theme: Snapchat-like black, yellow accent. */
+    --bg: #000000;
+    --bg-secondary: #0B0B0C;
+    --surface: #161618;
+    --surface-hover: #1F1F22;
+    --border: #2C2C2E;
+    --border-subtle: #1F1F22;
+    --text: #FFFFFF;
+    --text-secondary: #C7C7CC;
+    --text-muted: #8E8E93;
+    --primary: #FFE600;
+    --primary-hover: #FFF04D;
+    --primary-light: rgba(255, 230, 0, 0.12);
+    --on-primary: #000000;
+    --accent: #FFE600;
+    --accent-light: rgba(255, 230, 0, 0.12);
 
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
     --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
     --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
-    --gradient-start: #0079A8;
-    --gradient-end: #004A78;
+    --gradient-start: #FFE600;
+    --gradient-mid: #FF9F1C;
+    --gradient-end: #FF4D8D;
   }
 
   * {
@@ -666,3 +674,22 @@ main h1, main h2 { letter-spacing: -0.005em; }
 .ai-glow { background: linear-gradient(115deg, #22d3ee, #6366f1, #d946ef, #22d3ee); background-size: 300% 300%; animation: ai-flow 8s ease infinite; box-shadow: 0 0 24px -6px rgba(99, 102, 241, .65); }
 @keyframes ai-flow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @media (prefers-reduced-motion: reduce) { .ai-glow { animation: none; } }
+
+
+/* Mobile UI refresh: slowly drifting accent gradient (Follow, Read, active tab, avatar ring). */
+@keyframes accent-drift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.accent-gradient {
+  background-image: linear-gradient(90deg, var(--gradient-start), var(--gradient-mid), var(--gradient-end), var(--gradient-start));
+  background-size: 300% 100%;
+  animation: accent-drift 12s ease-in-out infinite;
+  color: var(--on-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .accent-gradient { animation: none; }
+}
+/* Dark accent is yellow: white text on it is unreadable, so primary buttons use black text. */
+.dark .bg-\[var\(--primary\)\].text-white,
+.dark .bg-\[var\(--primary\)\] .text-white { color: var(--on-primary); }

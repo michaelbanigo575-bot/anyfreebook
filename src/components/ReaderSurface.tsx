@@ -18,10 +18,10 @@ const KEY = 'afb_reader_prefs';
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 const THEMES: Record<ReaderPrefs['theme'], { bg: string; text: string; muted: string; label: string; swatch: string }> = {
-  default: { bg: 'transparent', text: '', muted: '', label: 'Site', swatch: 'linear-gradient(135deg,#6EC1EA,#0A1F4A)' },
-  light:   { bg: '#ffffff', text: '#1a1a1a', muted: '#555555', label: 'Light', swatch: '#ffffff' },
-  sepia:   { bg: '#f4ecd8', text: '#433422', muted: '#6b5d4b', label: 'Sepia', swatch: '#f4ecd8' },
-  dark:    { bg: '#121212', text: '#e6e6e6', muted: '#a3a3a3', label: 'Dark', swatch: '#121212' },
+  default: { bg: 'transparent', text: '', muted: '', label: 'Site', swatch: 'linear-gradient(135deg,var(--gradient-start,#1A6DF5),var(--gradient-end,#14B8A6))' },
+  light:   { bg: '#FFFFFF', text: '#1C1E21', muted: '#65676B', label: 'Light', swatch: '#ffffff' },
+  sepia:   { bg: '#F4ECD8', text: '#3B2F1E', muted: '#6b5d4b', label: 'Sepia', swatch: '#f4ecd8' },
+  dark:    { bg: '#000000', text: '#E5E5E5', muted: '#8E8E93', label: 'Dark', swatch: '#121212' },
 };
 
 const FONTS: Record<ReaderPrefs['font'], { css: string; label: string }> = {

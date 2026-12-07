@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
  */
 export interface FrameApi { immersive: boolean; chrome: boolean; toggleChrome: () => void }
 
-export const barBtn = 'inline-flex h-10 min-w-[40px] items-center justify-center rounded-lg px-2 text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] disabled:opacity-40';
+export const barBtn = 'inline-flex h-10 min-w-[40px] items-center justify-center rounded-full px-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface-hover)] disabled:opacity-40';
 
 export function ReaderFrame({ title, height, top, bottom, overlay, bg, children }: {
   title?: string;
@@ -62,20 +62,20 @@ export function ReaderFrame({ title, height, top, bottom, overlay, bg, children 
   return (
     <div
       ref={box}
-      className={immersive ? 'fixed inset-0 z-[80] flex flex-col bg-[var(--bg)]' : 'relative flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)]'}
+      className={immersive ? 'fixed inset-0 z-[80] flex flex-col bg-[var(--bg)]' : 'relative flex flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]'}
       style={immersive ? { height: '100dvh', margin: 0 } : undefined}
     >
-      <div className={`z-10 flex items-center justify-between gap-1 border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 transition-all duration-200 ${immersive && !showBars ? 'pointer-events-none absolute inset-x-0 top-0 -translate-y-full opacity-0' : immersive ? 'absolute inset-x-0 top-0 shadow-md' : ''}`}>
+      <div className={`z-10 flex items-center justify-between gap-1 border-b border-[var(--border-subtle)] bg-[var(--surface)] px-2 transition-all duration-200 ${immersive && !showBars ? 'pointer-events-none absolute inset-x-0 top-0 -translate-y-full opacity-0' : immersive ? 'absolute inset-x-0 top-0' : ''}`}>
         <div className="flex min-w-0 items-center gap-1.5">
           {immersive
             ? <button type="button" onClick={() => leave()} className={barBtn} aria-label="Leave full screen">←</button>
-            : <span aria-hidden className="pl-1 text-sm">📖</span>}
-          <span className="truncate text-xs font-bold text-[var(--text)]">{immersive && title ? title : 'ANYFREEBOOK Reader'}</span>
+            : null}
+          <span className="truncate pl-1 text-sm font-semibold text-[var(--text)]">{immersive && title ? title : 'Reader'}</span>
         </div>
         <div className="flex shrink-0 items-center">
           {top}
           <button type="button" onClick={() => (immersive ? leave() : enter())} className={`${barBtn} gap-1`} aria-label={immersive ? 'Leave full screen' : 'Full screen'} title={immersive ? 'Leave full screen' : 'Full screen'}>
-            {immersive ? '✕' : <><span aria-hidden>⛶</span><span className="text-xs">Full screen</span></>}
+            {immersive ? '✕' : <><span aria-hidden>⛶</span><span className="hidden text-xs sm:inline">Full screen</span></>}
           </button>
         </div>
       </div>
@@ -86,7 +86,7 @@ export function ReaderFrame({ title, height, top, bottom, overlay, bg, children 
       </div>
 
       {bottom && (
-        <div className={`z-10 border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)] transition-all duration-200 ${immersive ? `absolute inset-x-0 bottom-0 shadow-[0_-4px_12px_rgba(0,0,0,.2)] ${showBars ? '' : 'pointer-events-none translate-y-full opacity-0'}` : ''}`} style={immersive ? { paddingBottom: 'env(safe-area-inset-bottom, 0px)' } : undefined}>
+        <div className={`z-10 border-t border-[var(--border-subtle)] bg-[var(--surface)] transition-all duration-200 ${immersive ? `absolute inset-x-0 bottom-0 ${showBars ? '' : 'pointer-events-none translate-y-full opacity-0'}` : ''}`} style={immersive ? { paddingBottom: 'env(safe-area-inset-bottom, 0px)' } : undefined}>
           {bottom}
         </div>
       )}

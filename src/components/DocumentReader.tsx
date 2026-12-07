@@ -557,7 +557,10 @@ function PdfStage({ url, title, height, live, onFail }: { url: string; title?: s
       </>}
       bottom={!loading && (
         <div className="px-2 pb-1 pt-1.5">
-          <p className="mx-1 mb-1 text-[11px] tabular-nums text-[var(--text-muted)]" role="status">{status || `Page ${page} of ${numPages}`}</p>
+          <div className="mx-1 mb-1 flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--border)]"><div className="accent-gradient h-full rounded-full transition-[width] duration-300" style={{ width: `${numPages ? Math.round((page / numPages) * 100) : 0}%` }} /></div>
+            <span className="tabular-nums" role="status">{status || `Page ${page} of ${numPages}`}</span>
+          </div>
           <div className="flex gap-1">
             <button type="button" className={btn} onClick={() => setSheet('library')}>☰ {chapters.length ? 'Contents' : 'Notes'}</button>
             <button type="button" className={btn} onClick={addNote}>✎ Note</button>

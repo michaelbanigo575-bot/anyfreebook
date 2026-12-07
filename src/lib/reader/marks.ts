@@ -109,9 +109,9 @@ export function useComfort() {
 
 export const PAPER: Record<Comfort['theme'], { bg: string; text: string } | null> = {
   default: null,
-  light: { bg: '#ffffff', text: '#1a1a1a' },
-  sepia: { bg: '#f4ecd8', text: '#433422' },
-  dark: { bg: '#121212', text: '#e6e6e6' },
+  light: { bg: '#FFFFFF', text: '#1C1E21' },
+  sepia: { bg: '#F4ECD8', text: '#3B2F1E' },
+  dark: { bg: '#000000', text: '#E5E5E5' },
 };
 
 /* ---------- text helpers ---------- */

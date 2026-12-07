@@ -288,7 +288,7 @@ export function TextBook({ text, url, title, height, liveClass }: { text: string
       bottom={
         <div className="px-2 pb-1 pt-1.5">
           <div className="mx-1 mb-1 flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
-            <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--border)]"><div className="h-full rounded-full bg-[var(--primary)]" style={{ width: `${doc}%` }} /></div>
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--border)]"><div className="accent-gradient h-full rounded-full transition-[width] duration-300" style={{ width: `${doc}%` }} /></div>
             <span className="tabular-nums">{doc}% · page {Math.min(page + 1, pages)} of {pages}{blocks.length > 1 ? ` (part ${block + 1}/${blocks.length})` : ''}</span>
           </div>
           <div className="flex gap-1">
@@ -324,7 +324,7 @@ export function TextBook({ text, url, title, height, liveClass }: { text: string
                 <button type="button" className="min-h-[48px] rounded-xl border border-[var(--border)] text-base font-semibold text-[var(--text)]" onClick={() => setComfort({ size: Math.min(26, comfort.size + 1) })} aria-label="Larger text">A+</button>
               </div>
               <div className="mb-3 grid grid-cols-3 gap-2" role="group" aria-label="Font">
-                {(['serif', 'sans', 'mono'] as const).map(f => <button key={f} type="button" aria-pressed={comfort.font === f} onClick={() => setComfort({ font: f })} className={`min-h-[44px] rounded-xl border text-sm font-semibold capitalize ${comfort.font === f ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : 'border-[var(--border)] text-[var(--text)]'}`}>{f}</button>)}
+                {(['serif', 'sans', 'mono'] as const).map(f => <button key={f} type="button" aria-pressed={comfort.font === f} onClick={() => setComfort({ font: f })} className={`min-h-[44px] rounded-xl border text-sm font-semibold capitalize ${comfort.font === f ? 'border-transparent accent-gradient' : 'border-[var(--border)] text-[var(--text)]'}`}>{f}</button>)}
               </div>
               <div className="mb-3 grid grid-cols-4 gap-2" role="group" aria-label="Page colour">
                 {(['default', 'light', 'sepia', 'dark'] as const).map(t => <button key={t} type="button" aria-pressed={comfort.theme === t} onClick={() => setComfort({ theme: t })} className={`min-h-[44px] rounded-xl border-2 text-xs font-semibold ${comfort.theme === t ? 'border-[var(--primary)]' : 'border-[var(--border)]'}`} style={{ background: PAPER[t]?.bg, color: PAPER[t]?.text ?? 'var(--text)' }}>{t === 'default' ? 'Site' : t[0].toUpperCase() + t.slice(1)}</button>)}

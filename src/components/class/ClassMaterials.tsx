@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Icon, type IconName } from '@/components/icons';
 import { DocumentReader } from '@/components/DocumentReader';
 import { fileSize } from '@/lib/chat/files';
+import { BOARD_URL, Whiteboard } from './Whiteboard';
 import {
   GROUP_LABEL, addBook, addFile, addLink, groupOf, listMaterials, materialError, removeMaterial,
   type Material, type MaterialGroup,
@@ -55,7 +56,7 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
   const following = live && (isHost || follow);
   const current = following ? shared : own;
 
-  const pick = async (m: Material | null) => {
+  const pick = async (m: Pick<Material, 'url' | 'title'> | null) => {
     setError('');
     const item = m ? { url: m.url, title: m.title } : null;
     if (live && isHost) {
@@ -77,6 +78,7 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
   const list = useMemo(() => items.filter(m => filter === 'all' || groupOf(m) === filter), [items, filter]);
   const groups = useMemo(() => Array.from(new Set(items.map(groupOf))), [items]);
   const stage = current && layout !== 'video';
+  const isBoard = current?.url === BOARD_URL;
   const currentGroup = current ? groupOf({ kind: items.find(m => m.url === current.url)?.kind ?? 'file', url: current.url }) : null;
 
   return (
@@ -85,7 +87,7 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
       <div className="flex items-center gap-1.5 overflow-x-auto px-2 pb-2">
         {current ? (
           <span className={`${chip} flex max-w-[45%] items-center gap-1.5 bg-[#161618]`}>
-            <Icon name={ICON[currentGroup!]} size={14} /><span className="truncate">{current.title || 'Class material'}</span>
+            <Icon name={isBoard ? 'layout' : ICON[currentGroup!]} size={14} /><span className="truncate">{current.title || 'Class material'}</span>
           </span>
         ) : <span className="px-1 text-xs text-white/60">{items.length ? (live ? 'Nothing shared yet' : `${items.length} class material${items.length === 1 ? '' : 's'}`) : isHost ? 'Add materials for your class' : 'No materials yet'}</span>}
         <span className="flex-1" />
@@ -114,8 +116,10 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
       <div className={stage && video && layout === 'split' ? 'grid gap-2 px-2 landscape:grid-cols-2 md:grid-cols-2' : 'px-2'}>
         {stage && (
           <div className="relative overflow-hidden rounded-xl bg-white text-black">
-            <DocumentReader key={current!.url} url={current!.url} title={current!.title || 'Class material'}
-              height={layout === 'split' ? '46vh' : '62vh'} live={following ? { classroomId, isHost } : undefined} />
+            {isBoard
+              ? <Whiteboard classroomId={classroomId} isHost={isHost} height={layout === 'split' ? '46vh' : '62vh'} />
+              : <DocumentReader key={current!.url} url={current!.url} title={current!.title || 'Class material'}
+                  height={layout === 'split' ? '46vh' : '62vh'} live={following ? { classroomId, isHost } : undefined} />}
             {video && layout === 'material' && (
               <div className="absolute right-2 top-2 z-10 w-28 overflow-hidden rounded-xl bg-black ring-2 ring-[var(--primary)] sm:w-40 [&_*]:!min-w-0">{video}</div>
             )}
@@ -146,6 +150,16 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
               </div>
             )}
 
+            {live && isHost && (
+              <button type="button" onClick={() => void pick({ url: BOARD_URL, title: 'Whiteboard' })}
+                className="mb-2 flex w-full items-center gap-3 rounded-xl bg-white/5 px-2 py-2.5 text-left hover:bg-white/10">
+                <span className="accent-gradient flex h-10 w-8 flex-shrink-0 items-center justify-center rounded-md"><Icon name="layout" size={16} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">Whiteboard</span>
+                  <span className="block text-xs text-white/55">{shared?.url === BOARD_URL ? 'Sharing now' : 'Draw live for the class · tap to show'}</span>
+                </span>
+              </button>
+            )}
             <ul className="space-y-1">
               {list.map(m => {
                 const g = groupOf(m); const showing = live && shared?.url === m.url;

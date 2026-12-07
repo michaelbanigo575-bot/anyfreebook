@@ -1,6 +1,7 @@
 import { SearchBar } from '@/components/SearchBar';
 import { HomeFestive } from '@/components/festive/FestiveTouches';
 import { BookGrid } from '@/components/BookGrid';
+import { DiscoverGrid } from '@/components/DiscoverGrid';
 import { HomeCategoryFinder } from '@/components/HomeCategoryFinder';
 import { CollectionGrid } from '@/components/CollectionGrid';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -138,10 +139,7 @@ export default async function HomePage() {
       <ContinueListening />
 
       {/* Popular picks come early on phones: books before features */}
-      <section className="content-wrapper pt-2 pb-4 md:hidden">
-        <SectionHeader title="Popular picks" icon="📚" action={{ label: 'See all', href: '/trending' }} />
-        <BookGrid books={trending} layout="carousel" />
-      </section>
+      <DiscoverGrid books={allTrending} />
 
       {/* NEW ON ANYFREEBOOK — feature showcase */}
       <section className="content-wrapper py-5">

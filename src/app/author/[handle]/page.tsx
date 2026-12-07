@@ -49,17 +49,19 @@ export default async function AuthorPage({ params, searchParams }: { params: { h
   return (
     <div className="content-wrapper pt-3 pb-8 max-w-4xl mx-auto">
       {/* Banner and identity */}
-      <header className="premium-card rounded-2xl overflow-hidden bg-[var(--surface)] border border-[var(--border-subtle)]">
-        <div aria-hidden className="relative aspect-[3/1] accent-gradient">
+      <header className="-mx-4 sm:mx-0 sm:rounded-2xl overflow-hidden bg-[var(--surface)] sm:border sm:border-[var(--border-subtle)]">
+        <div aria-hidden className="relative aspect-[5/2] sm:aspect-[3/1] accent-gradient">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {banner && <img src={banner} alt="" className="absolute inset-0 w-full h-full object-cover" />}
         </div>
         <div className="px-4 sm:px-6 pb-5">
-          <div className="-mt-10 w-20 h-20 sm:w-24 sm:h-24 sm:-mt-12 rounded-full overflow-hidden ring-4 ring-[var(--surface)] border-2 border-[var(--primary)] bg-[var(--surface)] flex items-center justify-center text-white text-3xl font-serif-title font-bold relative">
+          <div className="-mt-12 sm:-mt-14 w-[104px] h-[104px] sm:w-28 sm:h-28 rounded-full p-[3px] accent-gradient ring-4 ring-[var(--surface)] relative">
+          <div className="w-full h-full rounded-full overflow-hidden bg-[var(--surface)] flex items-center justify-center text-[var(--text)] text-4xl font-serif-title font-bold">
             {author.avatar_url
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={author.avatar_url} alt="" className="w-full h-full object-cover" />
               : name.slice(0, 1).toUpperCase()}
+          </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 mt-3">
             <h1 className="text-2xl font-display font-bold text-[var(--text)] break-all">{name}</h1>
@@ -68,22 +70,22 @@ export default async function AuthorPage({ params, searchParams }: { params: { h
           <p className="text-sm text-[var(--text-muted)]">@{author.creator_handle}</p>
           {author.creator_bio && <p className="text-sm text-[var(--text-secondary)] mt-2 max-w-lg">{author.creator_bio}</p>}
           {liveClass && (
-            <Link href={`/class/${liveClass.room_code}`} className="inline-flex items-center gap-1.5 mt-3 px-3 min-h-[36px] rounded-full bg-red-600 text-white text-xs font-bold">
+            <Link href={`/class/${liveClass.room_code}`} className="inline-flex items-center gap-1.5 mt-3 px-3 min-h-[36px] rounded-full bg-[var(--danger)] text-white text-xs font-bold">
               <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> Live now: {liveClass.title.slice(0, 32)}{liveClass.title.length > 32 ? '…' : ''}
             </Link>
           )}
-          <dl className="grid grid-cols-4 gap-2 mt-4">
+          <dl className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
             {stats.map(([value, label]) => (
-              <div key={label} className="flex flex-col-reverse rounded-xl bg-[var(--bg-secondary)] py-2 text-center">
-                <dt className="text-[11px] leading-tight text-[var(--text-muted)]">{label}</dt>
-                <dd className="text-lg font-bold text-[var(--text)]">{value}</dd>
+              <div key={label} className="flex items-baseline gap-1">
+                <dd className="text-[15px] font-bold text-[var(--text)]">{value}</dd>
+                <dt className="text-[13px] text-[var(--text-muted)]">{label}</dt>
               </div>
             ))}
           </dl>
           <div className="flex flex-wrap items-center gap-2 mt-4">
             <FollowButton authorId={author.id} initialFollowers={author.follower_count || 0} />
             <MessageButton authorId={author.id} />
-            <ShareButton path={`/author/${author.creator_handle}`} title={`${name} on ANYFREEBOOK`} className="inline-flex items-center gap-2 min-h-[40px] px-5 rounded-full border border-[var(--primary)] text-[var(--primary)] text-sm font-semibold">
+            <ShareButton path={`/author/${author.creator_handle}`} title={`${name} on ANYFREEBOOK`} className="inline-flex items-center gap-2 min-h-[40px] px-5 rounded-full bg-[var(--bg-secondary)] text-[var(--text)] text-sm font-semibold">
               <Icon name="share" size={17} />Share
             </ShareButton>
           </div>
@@ -93,8 +95,9 @@ export default async function AuthorPage({ params, searchParams }: { params: { h
       <nav aria-label="Profile sections" className="grid grid-cols-3 mt-4 mb-4 border-b border-[var(--border-subtle)]">
         {(['works', 'posts', 'about'] as const).map(id => (
           <Link key={id} href={id === 'works' ? `/author/${params.handle}` : `/author/${params.handle}?tab=${id}`} replace scroll={false} aria-current={tab === id ? 'page' : undefined}
-            className={`flex items-center justify-center min-h-[46px] text-sm font-semibold capitalize border-b-[3px] ${tab === id ? 'border-[var(--primary)] text-[var(--text)]' : 'border-transparent text-[var(--text-muted)]'}`}>
+            className={`relative flex items-center justify-center min-h-[46px] text-sm font-semibold capitalize ${tab === id ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>
             {id}
+            {tab === id && <span aria-hidden className="absolute inset-x-6 bottom-0 h-[3px] rounded-full accent-gradient" />}
           </Link>
         ))}
       </nav>

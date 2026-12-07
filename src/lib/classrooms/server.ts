@@ -68,6 +68,26 @@ export async function getUpcomingClassrooms(limit = 20): Promise<ClassroomWithHo
 }
 
 /** The author's currently-live PUBLIC class, if any — for LIVE badges on their pages. */
+/** The author's next public class that has not started yet, for the "Remind me" banner. */
+export async function getNextClassForAuthor(authorId: string): Promise<{ room_code: string; title: string; scheduled_at: string; duration_min: number | null } | null> {
+  try {
+    const sb = await createClient();
+    const { data } = await sb
+      .from('classrooms')
+      .select('room_code, title, scheduled_at, duration_min')
+      .eq('host_id', authorId)
+      .eq('visibility', 'public')
+      .eq('status', 'scheduled')
+      .gt('scheduled_at', new Date().toISOString())
+      .order('scheduled_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    return data ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getLiveClassForAuthor(authorId: string): Promise<{ room_code: string; title: string } | null> {
   try {
     const sb = await createClient();

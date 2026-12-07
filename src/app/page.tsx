@@ -113,7 +113,7 @@ export default async function HomePage() {
             </span>
           </div>
 
-          <h1 className="text-[28px] sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold text-[var(--text)] leading-[1.1] max-w-3xl mx-auto text-balance animate-slide-up">
+          <h1 className="hidden md:block text-[28px] sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold text-[var(--text)] leading-[1.1] max-w-3xl mx-auto text-balance animate-slide-up">
             Every profession.{' '}
             <span className="gradient-text">Every free book.</span>
             {' '}One place.
@@ -125,7 +125,7 @@ export default async function HomePage() {
           </p>
 
           {/* Main search + Category dropdown side by side */}
-          <div className="mt-4 md:mt-5 max-w-2xl mx-auto flex items-stretch gap-2 animate-slide-up" style={{ animationDelay: '0.2s' }}>
+          <div className="mt-0 md:mt-5 max-w-2xl mx-auto flex items-stretch gap-2 animate-slide-up" style={{ animationDelay: '0.2s' }}>
             <div className="flex-1 min-w-0">
               <SearchBar />
             </div>

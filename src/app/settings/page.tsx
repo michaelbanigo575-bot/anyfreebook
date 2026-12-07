@@ -97,6 +97,7 @@ export default function SettingsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   // phones: the list of groups first, then one section at a time
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
 
   useEffect(() => { setSettings(loadSettings()); }, []);
   useEffect(() => {
@@ -175,6 +176,20 @@ export default function SettingsPage() {
     { title: 'Account', ids: ['account', 'notifications', 'downloads', 'content'] },
     { title: 'Help', ids: ['links', 'about'] },
   ];
+  // words people might search for, per section
+  const KEYWORDS: Record<string, string> = {
+    appearance: 'theme dark light colours colors books per screen feed layout font motion',
+    reader: 'font size text line spacing page turn paper sepia reading',
+    audio: 'listen read aloud voice speed tts',
+    account: 'sign out delete data export email password',
+    notifications: 'alerts push email reminders',
+    downloads: 'offline save storage',
+    content: 'language types books audiobooks comics research',
+    links: 'help support contact faq',
+    about: 'version privacy terms',
+  };
+  const q = query.trim().toLowerCase();
+  const matches = q ? sections.filter(x => `${x.label} ${KEYWORDS[x.id] || ''}`.toLowerCase().includes(q)) : [];
   const choose = (id: string) => { setActiveSection(id); setOpen(true); window.scrollTo({ top: 0 }); };
 
   const CONTENT_TYPES = [
@@ -191,7 +206,20 @@ export default function SettingsPage() {
       {/* Phones: grouped rows, each opens its own page */}
       {!open && (
         <div className="md:hidden space-y-5">
-          {GROUPS.map(g => (
+          <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search settings"
+            aria-label="Search settings" className="w-full min-h-[44px] rounded-full bg-[var(--bg-secondary)] px-4 text-[16px] text-[var(--text)] outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          {q && (
+            <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] overflow-hidden">
+              {matches.length ? matches.map(x => (
+                <button key={x.id} type="button" onClick={() => choose(x.id)} className="flex w-full items-center gap-3 px-4 min-h-[52px] text-left">
+                  <span aria-hidden className="w-8 h-8 rounded-lg bg-[var(--bg-secondary)] flex items-center justify-center">{x.icon}</span>
+                  <span className="flex-1 text-[15px] font-medium text-[var(--text)]">{x.label}</span>
+                  <span aria-hidden className="text-[var(--text-muted)]">›</span>
+                </button>
+              )) : <p className="px-4 py-3 text-sm text-[var(--text-muted)]">No settings match “{query}”.</p>}
+            </div>
+          )}
+          {!q && GROUPS.map(g => (
             <div key={g.title}>
               <p className="px-1 mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">{g.title}</p>
               <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] overflow-hidden">

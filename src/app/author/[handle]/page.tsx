@@ -6,7 +6,8 @@ import { getAuthorByHandle, getAuthorPosts, getBanner } from '@/lib/creators/ser
 import { ShareButton } from '@/components/ShareSheet';
 import { Icon } from '@/components/icons';
 import { placeholderGradient } from '@/lib/covers';
-import { getLiveClassForAuthor } from '@/lib/classrooms/server';
+import { getLiveClassForAuthor, getNextClassForAuthor } from '@/lib/classrooms/server';
+import { RemindMe } from '@/components/RemindMe';
 import { tierForReads } from '@/lib/creators/types';
 import { FollowButton } from '@/components/FollowButton';
 import { MessageButton } from '@/components/chat/MessageButton';
@@ -35,8 +36,9 @@ export default async function AuthorPage(
   if (!data) notFound();
   const { author, pubs, totalReads } = data;
   const tier = tierForReads(totalReads);
-  const [liveClass, posts, banner] = await Promise.all([
+  const [liveClass, nextClass, posts, banner] = await Promise.all([
     getLiveClassForAuthor(author.id),
+    getNextClassForAuthor(author.id),
     tab === 'posts' ? getAuthorPosts(author.id) : Promise.resolve([]),
     getBanner('profiles', author.id),
   ]);
@@ -74,6 +76,16 @@ export default async function AuthorPage(
           </div>
           <p className="text-sm text-[var(--text-muted)]">@{author.creator_handle}</p>
           {author.creator_bio && <p className="text-sm text-[var(--text-secondary)] mt-2 max-w-lg">{author.creator_bio}</p>}
+          {!liveClass && nextClass && (
+            <div className="mt-3 flex items-center gap-3 rounded-2xl bg-[var(--bg-secondary)] p-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Next live class</p>
+                <Link href={`/class/${nextClass.room_code}`} className="block truncate text-sm font-bold text-[var(--text)]">{nextClass.title}</Link>
+                <p className="text-xs text-[var(--text-muted)]">{new Date(nextClass.scheduled_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' })} (WAT)</p>
+              </div>
+              <RemindMe title={nextClass.title} start={nextClass.scheduled_at} minutes={nextClass.duration_min || 60} url={`https://anyfreebook.com/class/${nextClass.room_code}`} />
+            </div>
+          )}
           {liveClass && (
             <Link href={`/class/${liveClass.room_code}`} className="inline-flex items-center gap-1.5 mt-3 px-3 min-h-[36px] rounded-full bg-[var(--danger)] text-white text-xs font-bold">
               <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> Live now: {liveClass.title.slice(0, 32)}{liveClass.title.length > 32 ? '…' : ''}

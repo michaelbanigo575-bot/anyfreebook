@@ -6,6 +6,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { createClient } from '@/lib/supabase/client';
 import { MyProfileImages } from '@/components/profile/MyProfileImages';
 import { ActivityTimeline } from '@/components/ActivityTimeline';
+import { placeholderGradient } from '@/lib/covers';
 import { listMyInstitutions, type Institution, type InstitutionMember } from '@/lib/institutions/client';
 
 type Tab = 'activity' | 'wishlist' | 'favorites' | 'history' | 'stats';
@@ -46,6 +47,9 @@ export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState<Tab>('activity');
   const [interactions, setInteractions] = useState<StoredInteraction[]>([]);
   const [copied, setCopied] = useState(false);
+  const [goal, setGoal] = useState(3);
+  useEffect(() => { const g = Number(localStorage.getItem('afb_week_goal')); if (g >= 1 && g <= 20) setGoal(g); }, []);
+  const changeGoal = () => { const next = goal >= 10 ? 1 : goal + 1; setGoal(next); try { localStorage.setItem('afb_week_goal', String(next)); } catch { /* ignore */ } };
   const [institutions, setInstitutions] = useState<(InstitutionMember & { institution: Institution })[]>([]);
 
   useEffect(() => {
@@ -97,6 +101,9 @@ export default function ProfilePage() {
   const wishlisted = interactions.filter(i => i.action === 'wishlisted');
   const favorited = interactions.filter(i => i.action === 'favorited');
   const liked = interactions.filter(i => i.action === 'liked');
+  // weekly goal: books liked, saved or favourited in the last 7 days, against a goal the reader picks
+  const weekAgo = Date.now() - 7 * 864e5;
+  const thisWeek = new Set(interactions.filter(i => new Date(i.created_at).getTime() > weekAgo).map(i => i.book_id)).size;
 
   const tabs: { id: Tab; label: string; icon: string; count: number }[] = [
     { id: 'activity', label: 'Activity', icon: '🕓', count: 0 },
@@ -152,6 +159,18 @@ export default function ProfilePage() {
           {profile?.creator_handle && <a href={`/author/${profile.creator_handle}`} className="min-h-[40px] px-5 inline-flex items-center whitespace-nowrap rounded-full bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text)]">Public page</a>}
           <button onClick={() => signOut()} className="min-h-[40px] px-4 whitespace-nowrap rounded-full bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text-secondary)]">Sign out</button>
         </div>
+      </div>
+
+      {/* weekly goal */}
+      <div className="mb-4 p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)]">
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-sm font-bold text-[var(--text)]">This week: {Math.min(thisWeek, goal)} of {goal} books</p>
+          <button type="button" onClick={changeGoal} className="text-xs font-semibold text-[var(--primary)]" aria-label={`Weekly goal is ${goal} books. Tap to change`}>Goal: {goal} ✎</button>
+        </div>
+        <div className="h-2.5 rounded-full bg-[var(--bg-secondary)] overflow-hidden">
+          <div className="h-full rounded-full accent-gradient transition-[width] duration-500" style={{ width: `${Math.min(100, (thisWeek / goal) * 100)}%` }} />
+        </div>
+        <p className="mt-1.5 text-xs text-[var(--text-muted)]">{thisWeek >= goal ? 'Goal reached — well done! 🎉' : 'Like, save or favourite books you read to count them.'}</p>
       </div>
 
       {/* Publish & Earn — the creator entry point lives here once signed in */}
@@ -255,16 +274,13 @@ export default function ProfilePage() {
           ))}
         </div>
       ) : currentBooks.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
           {currentBooks.map(item => (
-            <a
-              key={item.book_id}
-              href={item.book_slug ? `/book/${item.book_slug}` : '#'}
-              className="p-4 rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--primary)] transition-colors"
-            >
-              <p className="text-sm font-semibold text-[var(--text)] line-clamp-2">{item.book_title || 'Untitled'}</p>
-              <p className="text-xs text-[var(--text-muted)] mt-1 line-clamp-1">{item.book_author}</p>
-              <p className="text-[11px] text-[var(--text-muted)] mt-1">{formatDate(item.created_at)}</p>
+            <a key={item.book_id} href={item.book_slug ? `/book/${item.book_slug}` : '#'} className="group block">
+              <span className={`relative block aspect-[2/3] overflow-hidden rounded-r-lg rounded-l-sm border-l-[3px] border-[var(--primary)] bg-gradient-to-br ${placeholderGradient(item.book_title || 'Untitled')} shadow-book group-hover:-translate-y-1 transition-transform`}>
+                <span className="absolute inset-0 flex items-end p-2 font-serif-title text-xs font-bold text-white line-clamp-5">{item.book_title || 'Untitled'}</span>
+              </span>
+              <span className="block mt-1.5 text-[11px] text-[var(--text-muted)] line-clamp-1">{item.book_author}</span>
             </a>
           ))}
         </div>

@@ -602,9 +602,9 @@ main h1, main h2 { letter-spacing: -0.005em; }
 
 .dark .gradient-text {
 
-  color: #8AD0F2;
+  color: var(--gradient-start);
 
-  background: linear-gradient(135deg, #BDE5F8, #4FB3E3);
+  background: linear-gradient(135deg, var(--gradient-start), var(--gradient-mid), var(--gradient-end));
 
   -webkit-background-clip: text;
 

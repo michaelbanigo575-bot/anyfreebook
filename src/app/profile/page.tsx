@@ -128,40 +128,46 @@ export default function ProfilePage() {
       </div>
 
       {/* Profile header */}
-      <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl accent-gradient flex items-center justify-center text-2xl font-bold shadow-lg">
-            {displayName[0].toUpperCase()}
-          </div>
-          <div>
-            <h1 className="text-xl font-display font-bold text-[var(--text)]">{displayName}</h1>
-            <p className="text-sm text-[var(--text-muted)]">
-              {liked.length} liked &middot; {wishlisted.length} wishlisted &middot; {favorited.length} favorites
-            </p>
+      <div className="flex flex-col items-center text-center mb-6">
+        <div className="w-24 h-24 rounded-full p-[3px] accent-gradient">
+          <div className="w-full h-full rounded-full overflow-hidden bg-[var(--surface)] flex items-center justify-center text-4xl font-serif-title font-bold text-[var(--text)]">
+            {profile?.avatar_url
+              // eslint-disable-next-line @next/next/no-img-element
+              ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
+              : displayName[0].toUpperCase()}
           </div>
         </div>
-        <button
-          onClick={() => signOut()}
-          className="px-4 py-2 rounded-lg border border-[var(--border)] text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] transition-colors"
-        >
-          Sign out
-        </button>
+        <h1 className="mt-3 text-xl font-display font-bold text-[var(--text)]">{displayName}</h1>
+        {profile?.creator_handle && <p className="text-sm text-[var(--text-muted)]">@{profile.creator_handle}</p>}
+        <dl className="mt-3 flex gap-6">
+          {[[liked.length, 'liked'], [wishlisted.length, 'saved'], [favorited.length, 'favourites']].map(([v, l]) => (
+            <div key={l as string} className="flex flex-col-reverse items-center">
+              <dt className="text-xs text-[var(--text-muted)]">{l}</dt>
+              <dd className="text-lg font-bold text-[var(--text)]">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-4 flex gap-2">
+          <a href="/settings" className="min-h-[40px] px-5 inline-flex items-center rounded-full accent-gradient text-sm font-semibold">Settings</a>
+          {profile?.creator_handle && <a href={`/author/${profile.creator_handle}`} className="min-h-[40px] px-5 inline-flex items-center rounded-full bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text)]">Public page</a>}
+          <button onClick={() => signOut()} className="min-h-[40px] px-5 rounded-full bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text-secondary)]">Sign out</button>
+        </div>
       </div>
 
       {/* Publish & Earn — the creator entry point lives here once signed in */}
       <a
         href={profile?.is_creator ? '/creators/dashboard' : '/creators'}
-        className="block mb-4 p-4 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 flex items-center justify-between gap-4 flex-wrap hover:-translate-y-0.5 transition-all"
+        className="block mb-4 p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-4 flex-wrap"
       >
         <div>
-          <p className="text-sm font-bold">{profile?.is_creator ? '✍️ Your Creator Studio' : '💸 Publish & Earn'}</p>
-          <p className="text-xs text-white/80 mt-0.5">
+          <p className="text-sm font-bold text-[var(--text)]">{profile?.is_creator ? '✍️ Your Creator Studio' : '💸 Publish & Earn'}</p>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
             {profile?.is_creator
               ? 'Manage your works, host classes, track reads and earnings'
               : 'Publish your books and notes free — earn from every verified read'}
           </p>
         </div>
-        <span className="px-4 py-2 rounded-lg bg-white/20 text-sm font-semibold flex-shrink-0">
+        <span className="px-4 py-2 rounded-full accent-gradient text-sm font-semibold flex-shrink-0">
           {profile?.is_creator ? 'Open studio →' : 'Get started →'}
         </span>
       </a>
@@ -217,14 +223,12 @@ export default function ProfilePage() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 sm:px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === tab.id
-                ? 'border-[var(--primary)] text-[var(--primary)]'
-                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]'
+            className={`relative flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 sm:px-4 min-h-[44px] text-sm font-semibold transition-colors ${
+              activeTab === tab.id ? 'text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
             }`}
           >
-            <span>{tab.icon}</span>
             {tab.label}
+            {activeTab === tab.id && <span aria-hidden className="absolute inset-x-2 bottom-0 h-[3px] rounded-full accent-gradient" />}
             {tab.count > 0 && (
               <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--bg-secondary)]">{tab.count}</span>
             )}

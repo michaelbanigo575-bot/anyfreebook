@@ -95,10 +95,12 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [activeSection, setActiveSection] = useState('appearance');
   const [notice, setNotice] = useState<string | null>(null);
+  // phones: the list of groups first, then one section at a time
+  const [open, setOpen] = useState(false);
 
   useEffect(() => { setSettings(loadSettings()); }, []);
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('tab') === 'links') setActiveSection('links');
+    if (new URLSearchParams(window.location.search).get('tab') === 'links') { setActiveSection('links'); setOpen(true); }
   }, []);
 
   // Appearance preferences are applied to the page as soon as they change.
@@ -163,11 +165,17 @@ export default function SettingsPage() {
     { id: 'reader', label: 'Reader', icon: '📖' },
     { id: 'audio', label: 'Audio & TTS', icon: '🎧' },
     { id: 'downloads', label: 'Downloads', icon: '📥' },
-    { id: 'notifications', label: 'Notifications', icon: '🔔' },
     { id: 'content', label: 'Content', icon: '📚' },
     { id: 'account', label: 'Account', icon: '👤' },
     { id: 'about', label: 'About', icon: 'ℹ️' },
   ];
+
+  const GROUPS = [
+    { title: 'Look and reading', ids: ['appearance', 'reader', 'audio'] },
+    { title: 'Account', ids: ['account', 'notifications', 'downloads', 'content'] },
+    { title: 'Help', ids: ['links', 'about'] },
+  ];
+  const choose = (id: string) => { setActiveSection(id); setOpen(true); window.scrollTo({ top: 0 }); };
 
   const CONTENT_TYPES = [
     { id: 'BOOK', label: 'Books' }, { id: 'AUDIOBOOK', label: 'Audiobooks' },
@@ -178,11 +186,32 @@ export default function SettingsPage() {
 
   return (
     <div className="content-wrapper py-5">
-      <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)] mb-8">Settings</h1>
+      <h1 className={`text-2xl md:text-3xl font-display font-bold text-[var(--text)] mb-5 md:mb-8 ${open ? 'hidden md:block' : ''}`}>Settings</h1>
 
-      <div className="flex flex-col md:flex-row gap-8">
+      {/* Phones: grouped rows, each opens its own page */}
+      {!open && (
+        <div className="md:hidden space-y-5">
+          {GROUPS.map(g => (
+            <div key={g.title}>
+              <p className="px-1 mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">{g.title}</p>
+              <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] overflow-hidden">
+                {g.ids.map(id => sections.find(x => x.id === id)!).map(x => (
+                  <button key={x.id} type="button" onClick={() => choose(x.id)} className="flex w-full items-center gap-3 px-4 min-h-[52px] text-left active:bg-[var(--surface-hover)]">
+                    <span aria-hidden className="w-8 h-8 rounded-lg bg-[var(--bg-secondary)] flex items-center justify-center">{x.icon}</span>
+                    <span className="flex-1 text-[15px] font-medium text-[var(--text)]">{x.label}</span>
+                    <span aria-hidden className="text-[var(--text-muted)]">›</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className={`flex-col md:flex-row gap-8 ${open ? 'flex' : 'hidden md:flex'}`}>
+        <button type="button" onClick={() => setOpen(false)} className="md:hidden -mb-4 self-start min-h-[40px] text-sm font-semibold text-[var(--primary)]">‹ Settings</button>
         {/* Sidebar */}
-        <nav className="md:w-48 flex-shrink-0">
+        <nav className="hidden md:block md:w-48 flex-shrink-0">
           <div className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible scrollbar-none">
             {sections.map(s => (
               <button
@@ -370,8 +399,8 @@ export default function SettingsPage() {
 function SettingsSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h2 className="text-lg font-display font-bold text-[var(--text)] mb-4">{title}</h2>
-      <div className="space-y-4">{children}</div>
+      <h2 className="text-lg font-display font-bold text-[var(--text)] mb-3">{title}</h2>
+      <div className="space-y-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4">{children}</div>
     </div>
   );
 }
@@ -400,7 +429,7 @@ function ToggleSetting({ label, value, onChange, disabled }: {
         onClick={() => onChange(!value)}
         disabled={disabled}
         aria-disabled={disabled}
-        className={`w-11 h-6 rounded-full transition-colors relative ${value ? 'bg-[var(--primary)]' : 'bg-[var(--border)]'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+        className={`w-11 h-6 rounded-full transition-colors relative ${value ? 'accent-gradient' : 'bg-[var(--border)]'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
       >
         <div className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${value ? 'translate-x-[22px]' : 'translate-x-0.5'}`} />
       </button>

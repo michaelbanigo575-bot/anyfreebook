@@ -248,10 +248,10 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
           const showName = log[i - 1]?.senderId !== m.senderId;
           const tone = m.mine ? 'var(--primary)' : memberColour(m.senderId);
           return (
-            <div key={m.id} className={showName ? 'pt-2' : ''}>
+            <div key={m.id} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${showName ? 'pt-2' : ''}`}>
               {showName && <span className="block text-[11px] font-bold uppercase tracking-wide mb-0.5" style={{ color: tone }}>{m.mine ? 'Me' : m.sender}</span>}
-              <div className="flex items-start gap-1">
-                <div className="flex-1 min-w-0 pl-2.5 py-0.5 border-l-2 text-[var(--text)]" style={{ borderColor: tone }}>
+              <div className={`flex items-start gap-1 max-w-[85%] ${m.mine ? 'flex-row-reverse' : ''}`}>
+                <div className={`min-w-0 py-0.5 text-[var(--text)] ${m.mine ? 'pr-2.5 border-r-2' : 'pl-2.5 border-l-2'}`} style={{ borderColor: tone }}>
                   <span className="sr-only">{m.mine ? 'You said: ' : `${m.sender} said: `}</span>
                   {m.replyTo !== null && (
                     <p className={"mb-1 rounded-lg bg-[var(--bg-secondary)] px-2 py-1 text-xs line-clamp-2 break-words text-[var(--text-muted)]"}>

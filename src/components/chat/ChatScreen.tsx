@@ -242,9 +242,9 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
           const first = i === 0 || log[i - 1].mine !== m.mine;
           const tone = m.mine ? 'var(--primary)' : 'var(--danger)';
           return (
-            <div key={m.id} className={first ? 'pt-2' : ''}>
+            <div key={m.id} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${first ? 'pt-2' : ''}`}>
               {first && <p className="text-[11px] font-bold uppercase tracking-wide mb-0.5" style={{ color: tone }}>{m.mine ? 'Me' : thread.name}</p>}
-              <div className="pl-2.5 py-0.5 border-l-2 text-[var(--text)]" style={{ borderColor: tone }}>
+              <div className={`max-w-[80%] py-0.5 text-[var(--text)] ${m.mine ? 'pr-2.5 border-r-2' : 'pl-2.5 border-l-2'}`} style={{ borderColor: tone }}>
                 <span className="sr-only">{m.mine ? 'You said: ' : `${thread.name} said: `}</span>
                 {/* plain text only: links are never turned into something you can tap by accident */}
                 {m.mediaId ? <div className="max-w-[82%] py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}

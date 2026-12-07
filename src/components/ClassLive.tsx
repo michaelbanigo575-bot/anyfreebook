@@ -124,10 +124,10 @@ export function ClassLive({ classroomId, isHost, signedIn }: { classroomId: stri
   );
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-[#0b0f16] text-white" aria-label="Live class">
+    <div className="overflow-hidden rounded-2xl bg-black text-white" aria-label="Live class">
       <div className="flex items-center gap-2 px-3 py-2 text-xs text-white/70" role="status">
         <span className="flex-1">{!v || v.state === 'connecting' ? 'Connecting…' : v.state === 'reconnecting' ? 'Reconnecting…' : over ? '' : people.length ? `${people.length} on stage` : 'Waiting for the host to start…'}</span>
-        {(v?.recording || recSecs !== null) && <span className="flex items-center gap-1 rounded-full bg-red-600/30 px-2 py-0.5 text-red-200"><span className="h-2 w-2 rounded-full bg-red-500" />Recording{recSecs !== null ? ` ${Math.floor(recSecs / 60)}:${String(recSecs % 60).padStart(2, '0')}` : ''}</span>}
+        {(v?.recording || recSecs !== null) && <span className="flex items-center gap-1 rounded-md bg-[#E5484D] px-2 py-0.5 font-bold text-white"><span className="h-2 w-2 rounded-full bg-white animate-pulse" />Recording{recSecs !== null ? ` ${Math.floor(recSecs / 60)}:${String(recSecs % 60).padStart(2, '0')}` : ''}</span>}
         {v?.dataSaver && <span className="flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-300"><Icon name="leaf" size={12} />{v.autoSaver ? 'Weak signal: sound only' : 'Data saver'}</span>}
       </div>
 
@@ -146,7 +146,7 @@ export function ClassLive({ classroomId, isHost, signedIn }: { classroomId: stri
       {!over && v && v.state !== 'connecting' && (
         <div className="space-y-2 px-3 pb-3">
           {v.invited && !v.onStage && !isHost && (
-            <div className="flex items-center gap-2 rounded-xl bg-amber-400/20 px-3 py-2 text-sm">
+            <div className="flex items-center gap-2 rounded-xl bg-[#FFE600]/15 px-3 py-2 text-sm">
               <span className="flex-1">The host invited you to speak.</span>
               <button type="button" onClick={async () => { setNote(''); const ok = await engine.current?.speak(false); if (!ok) setNote('The stage is full or the invitation ended.'); setHand(false); }} className="min-h-[44px] rounded-lg bg-white px-4 font-semibold text-black">Join stage</button>
             </div>
@@ -167,11 +167,11 @@ export function ClassLive({ classroomId, isHost, signedIn }: { classroomId: stri
           </div>
           {!signedIn && <p className="text-center text-xs text-white/60">You are watching as a guest. Sign in to raise your hand.</p>}
           {isHost && hands.length > 0 && (
-            <div className="rounded-xl bg-white/5 p-2" aria-label="Raised hands">
+            <div className="rounded-xl bg-[#161618] p-2" aria-label="Raised hands">
               <p className="px-1 pb-1 text-xs font-semibold text-white/70">Raised hands</p>
               <ul className="space-y-1">
                 {hands.map(h => (
-                  <li key={h.user_id} className="flex items-center gap-2 rounded-lg bg-white/5 px-2 py-1.5 text-sm">
+                  <li key={h.user_id} className="flex items-center gap-2 rounded-lg bg-[#2C2C2E] px-2 py-1.5 text-sm">
                     <Icon name="hand" size={14} />
                     <span className="min-w-0 flex-1 truncate">{h.name}{h.invited ? ' · invited' : ''}</span>
                     {!h.invited && <button type="button" onClick={() => void act(h.user_id, 'invite')} className="min-h-[40px] rounded-lg bg-emerald-600 px-3 font-semibold">Invite</button>}

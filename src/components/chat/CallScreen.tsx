@@ -38,7 +38,7 @@ export function Tile({ p, v, me, menu, setMenu, act, live }: {
   return (
     <div className={`relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-[#1d2430] ${speaking ? 'ring-2 ring-emerald-400' : ''}`}>
       {video ? <Video stream={video} mirror={p.isMe} className="absolute inset-0 h-full w-full object-cover" /> : (
-        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-2xl font-bold text-white">
+        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-[#2C2C2E] text-2xl font-bold text-white">
           {p.avatar ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={p.avatar} alt="" className="h-full w-full object-cover" /> : (p.name.trim()[0] || '?').toUpperCase()}
         </div>
       )}
@@ -52,7 +52,7 @@ export function Tile({ p, v, me, menu, setMenu, act, live }: {
           <button type="button" onClick={() => setMenu(menu === p.id ? null : p.id)} aria-label={`Options for ${p.name}`} aria-expanded={menu === p.id}
             className="absolute right-1 top-1 h-11 w-11 rounded-xl text-xl text-white hover:bg-white/10">⋯</button>
           {menu === p.id && (
-            <div className="absolute right-1 top-12 z-10 w-44 rounded-xl border border-white/10 bg-[#11161e] p-1 text-sm text-white shadow-2xl">
+            <div className="absolute right-1 top-12 z-10 w-44 rounded-xl border border-white/10 bg-[#161618] p-1 text-sm text-white shadow-2xl">
               <button type="button" className="min-h-[44px] w-full rounded-lg px-3 text-left hover:bg-white/10" onClick={() => { act(p.id, p.hostMuted ? 'unmute' : 'mute'); setMenu(null); }}>{p.hostMuted ? 'Let them speak' : 'Mute'}</button>
               {p.hand && <button type="button" className="min-h-[44px] w-full rounded-lg px-3 text-left hover:bg-white/10" onClick={() => { act(p.id, 'lower_hand'); setMenu(null); }}>Lower hand</button>}
               <button type="button" className="min-h-[44px] w-full rounded-lg px-3 text-left text-red-400 hover:bg-white/10" onClick={() => { act(p.id, 'remove'); setMenu(null); }}>Remove from call</button>
@@ -73,7 +73,7 @@ export function Spotlight({ v }: { v: View }) {
   if (!id || !stream) return null;
   const who = v.people.find(p => p.id === id);
   return (
-    <div className="mb-2 overflow-hidden rounded-2xl bg-black" aria-label="Shared screen">
+    <div className="mb-2 overflow-hidden rounded-xl bg-[#161618]" aria-label="Shared screen">
       <Video stream={stream} className="max-h-[62vh] w-full object-contain" />
       <p className="bg-black/70 px-3 py-1.5 text-xs font-semibold text-white">{who?.isMe ? 'You are sharing your screen' : `${who?.name ?? 'Someone'} is sharing`}</p>
     </div>
@@ -103,13 +103,13 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
   const sounds = useMemo(() => Object.entries(v?.audio ?? {}), [v?.audio]);
 
   const over = v && ['ended', 'removed', 'error'].includes(v.state);
-  const btn = 'flex h-14 w-14 items-center justify-center rounded-full text-white transition-colors';
+  const btn = 'flex h-12 w-12 items-center justify-center rounded-full text-white transition-colors';
   const ctl = (name: IconName, label: string, on: boolean, onClick: () => void, extra = '') => (
-    <button type="button" onClick={onClick} aria-label={label} aria-pressed={on} className={`${btn} ${on ? 'bg-white/20 hover:bg-white/30' : 'bg-white/10 hover:bg-white/20'} ${extra}`}><Icon name={name} size={24} /></button>
+    <button type="button" onClick={onClick} aria-label={label} aria-pressed={on} className={`${btn} ${on ? 'bg-white text-black hover:bg-white/90' : 'bg-[#2C2C2E] hover:bg-[#3A3A3C]'} ${extra}`}><Icon name={name} size={24} /></button>
   );
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Call with ${title}`} className="fixed inset-0 z-[95] flex flex-col bg-[#0b0f16] text-white" style={{ height: '100dvh' }}>
+    <div role="dialog" aria-modal="true" aria-label={`Call with ${title}`} className="fixed inset-0 z-[95] flex flex-col bg-black text-white" style={{ height: '100dvh' }}>
       <header className="flex items-center gap-2 px-4 pb-2 pt-3">
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-bold">{title}</h2>
@@ -139,11 +139,11 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
       {sounds.map(([id, s]) => <Sound key={id} stream={s} />)}
 
       {!over && v && (
-        <footer className="flex flex-wrap items-center justify-center gap-3 px-4 pb-5 pt-3" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
+        <footer className="mx-auto mb-3 flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap items-center justify-center gap-2 rounded-[32px] bg-[#161618] px-3 py-2" style={{ marginBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
           {ctl(v.mic ? 'mic' : 'micOff', v.hostMutedMe ? 'A host muted you' : v.mic ? 'Mute microphone' : 'Unmute microphone', !v.mic, () => engine.current?.setMic(!v.mic), v.hostMutedMe ? 'opacity-40' : '')}
           {ctl(v.cam ? 'video' : 'videoOff', v.cam ? 'Turn camera off' : 'Turn camera on', v.cam, () => void engine.current?.setCamera(!v.cam), v.dataSaver ? 'opacity-40' : '')}
           {canShareScreen() && ctl('monitor', v.sharing ? 'Stop sharing your screen' : 'Share your screen', v.sharing, () => void engine.current?.setScreen(!v.sharing))}
-          {ctl('hand', v.hand ? 'Lower hand' : 'Raise hand', v.hand, () => engine.current?.setHand(!v.hand), v.hand ? '!bg-amber-400 !text-black' : '')}
+          {ctl('hand', v.hand ? 'Lower hand' : 'Raise hand', v.hand, () => engine.current?.setHand(!v.hand), v.hand ? '!bg-[#FFE600] !text-black' : '')}
           {ctl('leaf', v.dataSaver ? 'Turn data saver off' : 'Turn data saver on', v.dataSaver, () => engine.current?.setDataSaver(!v.dataSaver))}
           <button type="button" onClick={() => (v.host && v.group ? setEndAsk(true) : (void engine.current?.leave().then(onClose)))} aria-label="Leave call" className={`${btn} bg-red-600 hover:bg-red-500`}><Icon name="phone" size={24} className="rotate-[135deg]" /></button>
         </footer>
@@ -151,7 +151,7 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
 
       {endAsk && (
         <div role="alertdialog" aria-label="Leave or end the call" className="absolute inset-0 z-20 flex items-end justify-center bg-black/60 p-4 sm:items-center">
-          <div className="w-full max-w-sm space-y-2 rounded-2xl bg-[#161c27] p-4">
+          <div className="w-full max-w-sm space-y-2 rounded-2xl bg-[#161618] p-4">
             <p className="text-sm text-white/80">You are a host of this call.</p>
             <button type="button" className="min-h-[48px] w-full rounded-xl bg-white/10 font-semibold hover:bg-white/20" onClick={() => void engine.current?.leave().then(onClose)}>Leave, call continues</button>
             <button type="button" className="min-h-[48px] w-full rounded-xl bg-red-600 font-semibold hover:bg-red-500" onClick={() => void engine.current?.end().then(onClose)}>End for everyone</button>

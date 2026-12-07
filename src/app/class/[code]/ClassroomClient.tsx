@@ -11,10 +11,8 @@ import {
   getGuestId,
   type ClassroomMessage,
 } from '@/lib/classrooms/client';
-import { uploadPublicationFile } from '@/lib/creators/client';
 import { createClient } from '@/lib/supabase/client';
 import { ClassLive } from '@/components/ClassLive';
-import { DocumentReader } from '@/components/DocumentReader';
 import { ClassroomHistory } from './ClassroomHistory';
 import type { ClassroomWithHost } from '@/lib/classrooms/server';
 import { getSessionKey } from '@/lib/creators/client';
@@ -34,8 +32,6 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
   const [recordingDraft, setRecordingDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [joined, setJoined] = useState(false);   // user explicitly entered the video room
-  const [materialDraft, setMaterialDraft] = useState('');
-  const [materialBusy, setMaterialBusy] = useState(false);
   const [myPubs, setMyPubs] = useState<{ id: string; title: string; slug: string; external_url: string | null }[]>([]);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -174,43 +170,16 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
     setBusy(false);
   };
 
-  const shareMaterialFile = async (f: File | null) => {
-    if (!f) return;
-    setMaterialBusy(true);
-    const { error, url } = await uploadPublicationFile(f);
-    if (error || !url) { setMaterialBusy(false); alert(error || 'Upload failed — try again.'); return; }
-    const { error: setErr } = await setClassroomMaterial(room.id, url, f.name);
-    setMaterialBusy(false);
-    if (setErr) { alert(setErr); return; }
-    setRoom(r => ({ ...r, material_url: url, material_title: f.name }));
+  // what the host shows to everyone; the reader keeps students on the host's page
+  const shareMaterial = async (item: { url: string; title: string | null } | null) => {
+    const { error } = await setClassroomMaterial(room.id, item?.url ?? null, item?.title ?? null);
+    if (error) throw new Error(error);
+    setRoom(r => ({ ...r, material_url: item?.url ?? null, material_title: item?.title ?? null }));
   };
-
-  const shareMaterialLink = async () => {
-    const url = materialDraft.trim();
-    if (!url) return;
-    setMaterialBusy(true);
-    const { error } = await setClassroomMaterial(room.id, url, null);
-    setMaterialBusy(false);
-    if (error) { alert(error); return; }
-    setRoom(r => ({ ...r, material_url: url, material_title: null }));
-    setMaterialDraft('');
-  };
-
-  const showPublication = async (pub: { title: string; slug: string; external_url: string | null }) => {
-    // Prefer the uploaded PDF; fall back to embedding our own reader page
-    const url = pub.external_url || `/read/${pub.slug}`;
-    setMaterialBusy(true);
-    const { error } = await setClassroomMaterial(room.id, url, pub.title);
-    setMaterialBusy(false);
-    if (error) { alert(error); return; }
-    setRoom(r => ({ ...r, material_url: url, material_title: pub.title }));
-  };
-
-  const clearMaterial = async () => {
-    setMaterialBusy(true);
-    await setClassroomMaterial(room.id, null, null);
-    setMaterialBusy(false);
-    setRoom(r => ({ ...r, material_url: null, material_title: null }));
+  const shelf = {
+    shared: room.material_url ? { url: room.material_url, title: room.material_title } : null,
+    onShare: shareMaterial,
+    books: myPubs.map(p => ({ id: p.id, title: p.title })),
   };
 
   const shareLink = typeof window !== 'undefined'
@@ -273,9 +242,9 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
       </div>
 
       {/* Materials before and after class: the host prepares them, students revise from them */}
-      {room.status !== 'live' && (
-        <div className="mb-4 rounded-2xl bg-black pt-2 text-white">
-          <ClassMaterials classroomId={room.id} isHost={isHost} video={null} />
+      {!(room.status === 'live' && joined) && (
+        <div className="mb-4 rounded-2xl bg-black pt-2 pb-1 text-white">
+          <ClassMaterials classroomId={room.id} isHost={isHost} shared={shelf.shared} onShare={shelf.onShare} books={shelf.books} video={null} live={false} />
         </div>
       )}
 
@@ -285,7 +254,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
           {room.status === 'live' && (
             joined ? (
               <div>
-                <ClassLive classroomId={room.id} isHost={isHost} signedIn={!!user} />
+                <ClassLive classroomId={room.id} isHost={isHost} signedIn={!!user} materials={shelf} />
                 <p className="text-[10px] text-[var(--text-muted)] text-right mt-1">
                   Video trouble?{' '}
                   <a
@@ -370,64 +339,6 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
                   <button onClick={attachRecording} disabled={busy} className="px-4 py-2 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold disabled:opacity-60">
                     Attach
                   </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Shared class material — synced live to everyone via the classroom subscription */}
-          {room.status !== 'ended' && (room.material_url || isHost) && (
-            <div className="mt-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden">
-              <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border-subtle)]">
-                <p className="text-xs font-bold text-[var(--text)] truncate">
-                  📄 {room.material_url ? (room.material_title || 'Class material') : 'Show a document to the class'}
-                </p>
-                {isHost && room.material_url && (
-                  <button onClick={clearMaterial} disabled={materialBusy} className="text-[11px] font-semibold text-red-500 hover:underline flex-shrink-0 disabled:opacity-60">
-                    Stop showing
-                  </button>
-                )}
-              </div>
-
-              {room.material_url ? (
-                <div className="p-2">
-                  <DocumentReader url={room.material_url} title={room.material_title || 'Class material'} height="60vh" live={{ classroomId: room.id, isHost }} />
-                </div>
-              ) : isHost && (
-                <div className="p-4 space-y-2">
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    Upload a PDF, image or slides — it appears instantly on every student&apos;s screen (works great on phones, no screen share needed).
-                  </p>
-                  {myPubs.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-semibold text-[var(--text-secondary)]">📚 Teach from your published work:</span>
-                      {myPubs.map(pub => (
-                        <button
-                          key={pub.id}
-                          onClick={() => showPublication(pub)}
-                          disabled={materialBusy}
-                          className="px-2.5 py-1 rounded-full border border-[var(--primary)]/40 text-[var(--primary)] text-[11px] font-semibold hover:bg-[var(--primary-light)] transition-colors disabled:opacity-60 max-w-[220px] truncate"
-                        >
-                          {pub.title}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    <label className={`px-4 py-2 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold cursor-pointer ${materialBusy ? 'opacity-60 pointer-events-none' : 'hover:shadow-md'}`}>
-                      {materialBusy ? 'Uploading…' : '⬆ Upload document'}
-                      <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.doc,.docx,.ppt,.pptx" className="hidden" onChange={e => shareMaterialFile(e.target.files?.[0] || null)} />
-                    </label>
-                    <input
-                      value={materialDraft}
-                      onChange={e => setMaterialDraft(e.target.value)}
-                      placeholder="…or paste a link (PDF, Google Slides, Drive)"
-                      className="flex-1 min-w-[180px] px-3 py-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border)] text-xs text-[var(--text)] outline-none focus:border-[var(--primary)]"
-                    />
-                    <button onClick={shareMaterialLink} disabled={materialBusy || !materialDraft.trim()} className="px-4 py-2 rounded-lg border-2 border-[var(--primary)] text-[var(--primary)] text-xs font-semibold disabled:opacity-50">
-                      Show it
-                    </button>
-                  </div>
                 </div>
               )}
             </div>

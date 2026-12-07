@@ -7,7 +7,7 @@ import { CallEngine, type View } from '@/lib/rtc/engine';
 import { classAdapter } from '@/lib/rtc/classAdapter';
 import { ClassRecorder, MAX_RECORD_SECONDS, recorderMime } from '@/lib/rtc/recorder';
 import { Sound, Spotlight, Tile, canShareScreen } from '@/components/chat/CallScreen';
-import { ClassMaterials } from '@/components/class/ClassMaterials';
+import { ClassMaterials, type HostBook, type Shared } from '@/components/class/ClassMaterials';
 
 type Hand = { user_id: string; name: string; waiting_since: string | null; invited: boolean };
 
@@ -22,7 +22,11 @@ const MESSAGES: Record<string, string> = {
 };
 
 /** The live class: a stage (host and invited speakers) that everyone else watches. Replaces the old one-way broadcast. */
-export function ClassLive({ classroomId, isHost, signedIn }: { classroomId: string; isHost: boolean; signedIn: boolean }) {
+export function ClassLive({ classroomId, isHost, signedIn, materials }: {
+  classroomId: string; isHost: boolean; signedIn: boolean;
+  /** The class's shelf, and what is shown to everyone (classrooms.material_url). */
+  materials: { shared: Shared | null; onShare: (item: Shared | null) => Promise<void>; books: HostBook[] };
+}) {
   const [v, setV] = useState<View | null>(null);
   const engine = useRef<CallEngine | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
@@ -135,7 +139,7 @@ export function ClassLive({ classroomId, isHost, signedIn }: { classroomId: stri
       {over ? (
         <p className="px-4 py-10 text-center text-sm">{v!.state === 'ended' ? 'The class has ended.' : MESSAGES[v!.error] || 'You cannot watch this class.'}</p>
       ) : (
-        <ClassMaterials classroomId={classroomId} isHost={isHost} video={
+        <ClassMaterials classroomId={classroomId} isHost={isHost} shared={materials.shared} onShare={materials.onShare} books={materials.books} video={
           <>
             {v && <div className="pb-2"><Spotlight v={v} /></div>}
             <div className="grid gap-2 pb-2" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${people.length <= 1 ? 260 : 150}px, 1fr))` }}>

@@ -151,7 +151,7 @@ const TabIcon = ({ d }: { d: string }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
 );
 
-/** Phone bottom bar. Discover: Home, Explore, Search, Library. Community: Feed, Classes, Create, Library. Then Me. */
+/** Phone bottom bar: Home (feed), Discover, Library, Chat, then Me. Quiet, flat, one accent colour. */
 export function MobileBottomNav({ section }: { section: Section }) {
   const chat = useChatUnread();
   const pathname = usePathname();
@@ -160,51 +160,43 @@ export function MobileBottomNav({ section }: { section: Section }) {
   const close = () => setMeOpen(false);
   const name = profile?.display_name || user?.email || 'Account';
 
-  const library = { label: 'Library', href: '/library', d: 'M4 4v16M9 4v16M14 5l5 15' };
-  const tabs: { label: string; href: string; d: string; center?: boolean }[] = section === 'community'
-    ? [
-      { label: 'Feed', href: '/feed', d: 'M4 5h16v6H4zM4 15h16M4 19h10' },
-      { label: 'Classes', href: '/classrooms', d: 'M23 7l-7 5 7 5V7zM1 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H1a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z' },
-      { label: 'Create', href: '/feed/new', d: 'M12 5v14M5 12h14', center: true },
-      library,
-    ]
-    : [
-      { label: 'Home', href: '/', d: 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' },
-      { label: 'Explore', href: '/explore', d: 'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20' },
-      { label: 'Search', href: '/search', d: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35', center: true },
-      library,
-    ];
+  // Same four tabs everywhere: Home is the social feed, Discover is the book catalogue.
+  const tabs: { label: string; href: string; d: string; also?: string[] }[] = [
+    { label: 'Home', href: '/feed', d: 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' },
+    { label: 'Discover', href: '/', d: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35', also: ['/explore', '/search', '/category'] },
+    { label: 'Library', href: '/library', d: 'M4 4v16M9 4v16M14 5l5 15' },
+    CHAT_ENABLED
+      ? { label: 'Chat', href: '/messages', d: 'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z' }
+      : { label: 'Classes', href: '/classrooms', d: 'M23 7l-7 5 7 5V7zM1 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H1a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z' },
+  ];
+  void section;
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
     if (href === '/feed' && pathname === '/feed/new') return false;
     return pathname === href || !!pathname?.startsWith(href + '/');
   };
   const tabClass = (active: boolean) =>
-    `relative flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-[11px] font-semibold transition-colors ${active ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'}`;
+    `relative flex flex-col items-center justify-center gap-1 flex-1 h-full text-[11px] font-medium transition-colors ${active ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'}`;
 
   if (pathname?.startsWith('/admin')) return null;
 
   return (
     <>
-      <nav aria-label="Main" className="md:hidden fixed bottom-0 left-0 right-0 z-50 glass border-t border-[var(--border-subtle)] safe-area-bottom">
+      <nav aria-label="Main" className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[var(--surface)] border-t border-[var(--border-subtle)] safe-area-bottom">
         <div className="flex items-stretch h-16">
           {tabs.map(t => {
             const active = isActive(t.href);
             return (
               <Link key={t.href} href={t.href} aria-current={active ? 'page' : undefined} className={tabClass(active)}>
-                {active && <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-[var(--primary)]" />}
-                {t.center ? (
-                  <span className="flex items-center justify-center w-11 h-11 -mt-4 rounded-full bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white shadow-lg">
-                    <TabIcon d={t.d} />
-                  </span>
-                ) : <TabIcon d={t.d} />}
+                <TabIcon d={t.d} />
+                {t.href === '/messages' && <Badge count={totalUnread(chat)} className="absolute top-1.5 left-1/2 ml-1" />}
                 <span>{t.label}</span>
               </Link>
             );
           })}
           {user ? (
             <button onClick={() => setMeOpen(true)} aria-haspopup="dialog" className={tabClass(meOpen)}>
-              <span className="relative w-6 h-6 rounded-full bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white text-xs font-bold flex items-center justify-center">
+              <span className="relative w-6 h-6 rounded-full accent-gradient text-xs font-bold flex items-center justify-center">
                 {name[0].toUpperCase()}
                 {CHAT_ENABLED && <Badge count={totalUnread(chat)} className="absolute -top-2 left-3.5" />}
               </span>

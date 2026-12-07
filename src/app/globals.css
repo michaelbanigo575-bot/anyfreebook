@@ -546,20 +546,10 @@ a[class*=" bg-[var(--primary)] "] {
 /* The header stays navy in both modes. It re-points the theme variables for
    everything inside it, so its links and menus stay readable. */
 .ocean-header {
-  --text: #FFFFFF;
-  --text-secondary: #D5E6F7;
-  --text-muted: #A9C3E3;
-  --primary: #8AD0F2;
-  --primary-light: rgba(138, 208, 242, 0.16);
-  --surface: #0A1F4A;
-  --surface-hover: #14306B;
-  --bg: #07142F;
-  --bg-secondary: #0C2250;
-  --border: #284985;
-  --border-subtle: #1D3A70;
+  /* Quiet top bar: same surface as the page cards, hairline underneath (mobile UI refresh). */
   color: var(--text);
-  background: linear-gradient(135deg, #050F26 0%, #0A1F4A 62%, #00486B 100%) !important;
-  border-bottom: 2px solid #6EC1EA !important;
+  background: var(--surface) !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
 }
 
 /* Headings read like a library: a classic serif */
@@ -599,11 +589,13 @@ main [class*="rounded-2xl"] { border-radius: 16px; }
 main h1, main h2 { letter-spacing: -0.005em; }
 
 /* The logo's gradient word needs the light blues on the navy header */
-.ocean-header .gradient-text {
-  color: #8AD0F2;
-  background: linear-gradient(135deg, #BDE5F8, #6EC1EA);
-  -webkit-background-clip: text;
-  background-clip: text;
+.ocean-header .gradient-text,
+.dark .ocean-header .gradient-text {
+  color: var(--primary);
+  -webkit-text-fill-color: var(--primary);
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
 }
 
 /* Dark mode: gradient headings use the light blues so they stay readable on navy */

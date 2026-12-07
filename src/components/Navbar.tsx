@@ -21,7 +21,7 @@ import { HeaderMessages } from '@/components/chat/HeaderMessages';
 
 export function Navbar() {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const section = useSection();
   const notices = useNotifications();
   // one red count on Menu for everything still unread
@@ -152,6 +152,13 @@ export function Navbar() {
               <Link href="/search" aria-label="Search" className="flex h-11 w-10 items-center justify-center rounded-xl text-[var(--text)] hover:bg-[var(--surface-hover)]">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               </Link>
+              {user && (
+                <Link href="/profile" aria-label="Your profile" className="accent-gradient rounded-full p-[2px] mr-0.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface)] text-sm font-bold text-[var(--text)]">
+                    {(profile?.display_name || user.email || '?')[0].toUpperCase()}
+                  </span>
+                </Link>
+              )}
               <Link href="/ai" aria-label="ANYFREEBOOK AI" className="ai-glow rounded-xl p-[2px]">
                 <span className="flex h-[38px] items-center gap-1 rounded-[10px] bg-[var(--surface)] px-2 sm:px-3 text-sm font-bold text-[var(--text)]"><span aria-hidden>✦</span>AI</span>
               </Link>

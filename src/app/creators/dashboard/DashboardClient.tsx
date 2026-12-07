@@ -76,12 +76,12 @@ export function DashboardClient({ handle, displayName, pubs, stats, earnings, ti
             )}
           </div>
           <div className="flex items-center gap-3">
-            <span className={`px-3 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r ${tier.color} shadow-lg shadow-black/40`}>
+            <span className={`px-3 py-1.5 rounded-full text-xs font-bold text-white whitespace-nowrap bg-gradient-to-r ${tier.color}`}>
               {tier.label} Author
             </span>
             <Link
               href="/classrooms/new"
-              className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] text-white text-sm font-bold hover:bg-[var(--surface-hover)] transition-all"
+              className="px-4 py-2.5 rounded-xl border border-[var(--border)] text-[var(--text)] text-sm font-bold hover:bg-[var(--surface-hover)] transition-all"
             >
               🎓 Host a class
             </Link>

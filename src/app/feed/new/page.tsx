@@ -28,7 +28,7 @@ export default function NewFeedPostPage() {
       <div className="content-wrapper py-10 text-center max-w-md mx-auto">
         <p className="text-5xl mb-4">✍️</p>
         <h1 className="text-xl font-bold text-[var(--text)] mb-2">Sign in to post to the feed</h1>
-        <a href="/login?redirect=/feed/new" className="inline-flex px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold">Sign In</a>
+        <a href="/login?redirect=/feed/new" className="inline-flex px-6 py-2.5 rounded-full accent-gradient text-sm font-semibold">Sign In</a>
       </div>
     );
   }
@@ -39,7 +39,7 @@ export default function NewFeedPostPage() {
         <p className="text-5xl mb-4">🚀</p>
         <h1 className="text-xl font-bold text-[var(--text)] mb-2">Become an author to post</h1>
         <p className="text-sm text-[var(--text-muted)] mb-6">The feed is for ANYFREEBOOK authors to share updates with their readers.</p>
-        <a href="/creators/dashboard" className="inline-flex px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold">Get started</a>
+        <a href="/creators/dashboard" className="inline-flex px-6 py-2.5 rounded-full accent-gradient text-sm font-semibold">Get started</a>
       </div>
     );
   }
@@ -79,7 +79,7 @@ export default function NewFeedPostPage() {
           <button
             key={t}
             onClick={() => setPostType(t)}
-            className={`flex-1 py-2.5 rounded-xl text-sm font-semibold capitalize transition-colors ${postType === t ? 'bg-[var(--primary)] text-white' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}
+            className={`flex-1 py-2.5 rounded-full text-sm font-semibold capitalize transition-colors ${postType === t ? 'accent-gradient' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}
           >
             {t === 'article' ? '📝 Article' : t === 'video' ? '🎬 Video' : '📎 File'}
           </button>
@@ -91,10 +91,10 @@ export default function NewFeedPostPage() {
           value={title}
           onChange={e => setTitle(e.target.value)}
           placeholder="Title"
-          className="w-full px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] font-bold outline-none focus:border-[var(--primary)]"
+          className="w-full px-4 py-3 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] font-bold outline-none focus:border-[var(--primary)]"
         />
 
-        <select value={category} onChange={e => setCategory(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]">
+        <select value={category} onChange={e => setCategory(e.target.value)} className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]">
           {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
 
@@ -104,7 +104,7 @@ export default function NewFeedPostPage() {
             onChange={e => setBody(e.target.value)}
             placeholder="What's happening?"
             rows={8}
-            className="w-full px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+            className="w-full px-4 py-3 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
           />
         )}
 
@@ -113,7 +113,7 @@ export default function NewFeedPostPage() {
             value={videoUrl}
             onChange={e => setVideoUrl(e.target.value)}
             placeholder="YouTube or video link"
-            className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+            className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
           />
         )}
 
@@ -126,7 +126,7 @@ export default function NewFeedPostPage() {
               className="hidden"
               onChange={e => handleFile(e.target.files?.[0] ?? null)}
             />
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="px-4 py-2 rounded-xl bg-[var(--primary)] text-white text-sm font-semibold disabled:opacity-60">
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="px-4 py-2 rounded-full accent-gradient text-sm font-semibold disabled:opacity-60">
               {uploading ? 'Uploading…' : fileUrl ? '✓ Uploaded — replace' : '📎 Upload PDF / Word doc'}
             </button>
             <input
@@ -142,15 +142,15 @@ export default function NewFeedPostPage() {
           value={coverUrl}
           onChange={e => setCoverUrl(e.target.value)}
           placeholder="Cover image URL (optional)"
-          className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-xs outline-none focus:border-[var(--primary)]"
+          className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-xs outline-none focus:border-[var(--primary)]"
         />
 
-        {error && <p className="text-sm text-red-500 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{error}</p>}
+        {error && <p className="text-sm text-[var(--danger)] bg-[var(--bg-secondary)] px-3 py-2 rounded-lg">{error}</p>}
 
         <button
           onClick={submit}
           disabled={saving}
-          className="w-full py-3 rounded-xl accent-gradient font-semibold transition-all disabled:opacity-60"
+          className="w-full py-3 rounded-full accent-gradient font-semibold transition-all disabled:opacity-60"
         >
           {saving ?'Posting…' : 'Post to feed'}
         </button>

@@ -125,7 +125,7 @@ function SearchResults() {
   return (
     <div className="content-wrapper py-5">
       <div className="mb-8 max-w-2xl">
-        <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)] mb-6">
+        <h1 className="hidden md:block text-2xl md:text-3xl font-display font-bold text-[var(--text)] mb-6">
           Search 7 million+ free books and papers
         </h1>
         <form onSubmit={handleSubmit} className="relative">
@@ -137,18 +137,26 @@ function SearchResults() {
             value={searchInput}
             onChange={e => setSearchInput(e.target.value)}
             placeholder="Search by title, author, subject, ISBN..."
-            className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-[var(--surface)] border-2 border-[var(--border)] text-[var(--text)] outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+            className="w-full pl-12 pr-4 py-3 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
           />
         </form>
+        {!query && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {['Medicine', 'Law', 'WAEC', 'JAMB', 'Novels', 'Engineering', 'Business'].map(c => (
+              <button key={c} type="button" onClick={() => router.push(`/search?q=${encodeURIComponent(c)}`)}
+                className="rounded-full bg-[var(--bg-secondary)] px-3.5 py-1.5 text-sm font-medium text-[var(--text)]">{c}</button>
+            ))}
+          </div>
+        )}
       </div>
 
       {query && (
         <>
           {/* Source tabs */}
-          <div className="flex flex-wrap items-center gap-2 mb-6">
+          <div className="flex md:flex-wrap items-center gap-2 mb-6 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0" style={{ scrollbarWidth: 'none' }}>
             <button
               onClick={() => setActiveSource('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${activeSource === 'all' ? 'bg-[var(--primary)] text-white' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'}`}
+              className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${activeSource === 'all' ? 'accent-gradient' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'}`}
             >
               All Sources
             </button>
@@ -169,7 +177,7 @@ function SearchResults() {
               <button
                 key={s.id}
                 onClick={() => setActiveSource(s.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${activeSource === s.id ? 'bg-[var(--primary)] text-white' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'}`}
+                className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${activeSource === s.id ? 'accent-gradient' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'}`}
               >
                 {s.label} {s.count !== undefined && <span className="ml-1 opacity-70">({s.count?.toLocaleString()})</span>}
               </button>

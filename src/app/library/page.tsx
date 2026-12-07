@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import { readingHistory, type ReadingItem } from '@/lib/continueReading';
 import { placeholderGradient } from '@/lib/covers';
 
-interface Shelf { href: string; title: string; note: string }
+interface Shelf { href: string; title: string; note: string; percent?: number }
 type Tab = 'reading' | 'saved';
 
 function Grid({ items }: { items: Shelf[] }) {
@@ -19,7 +19,8 @@ function Grid({ items }: { items: Shelf[] }) {
             <span className={`flex items-end aspect-[2/3] p-2 rounded-r-lg rounded-l-sm border-l-[3px] border-[var(--primary)] bg-gradient-to-br ${placeholderGradient(i.title)} shadow-book`}>
               <span className="font-serif-title text-white text-xs font-bold leading-snug line-clamp-4">{i.title}</span>
             </span>
-            <span className="block mt-1.5 text-[11px] text-[var(--text-muted)] line-clamp-1">{i.note}</span>
+            {i.percent !== undefined && <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-[var(--border)]"><span className="block h-full accent-gradient" style={{ width: `${i.percent}%` }} /></span>}
+            <span className="block mt-1 text-[11px] text-[var(--text-muted)] line-clamp-1">{i.note}</span>
           </Link>
         </li>
       ))}
@@ -61,36 +62,47 @@ export default function LibraryPage() {
   const empty = (text: string) => (
     <div className="text-center py-8">
       <p className="text-[var(--text-secondary)]">{text}</p>
-      <Link href="/explore" className="inline-flex items-center min-h-[44px] mt-4 px-6 rounded-xl accent-gradient text-sm font-semibold">Find a book</Link>
+      <Link href="/explore" className="inline-flex items-center min-h-[44px] mt-4 px-6 rounded-full accent-gradient text-sm font-semibold">Find a book</Link>
     </div>
   );
 
   return (
     <div className="content-wrapper py-6 max-w-5xl mx-auto">
-      <h1 className="text-3xl font-display font-bold text-[var(--text)] mb-4">My library</h1>
-      <div role="tablist" className="flex gap-6 border-b border-[var(--border-subtle)] mb-5">
-        {([['reading', 'Recently read'], ['saved', 'Saved']] as [Tab, string][]).map(([id, label]) => (
+      <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)] mb-3">Your library</h1>
+      <div role="tablist" className="flex gap-2 mb-4">
+        {([['reading', 'Reading'], ['saved', 'Saved']] as [Tab, string][]).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={`min-h-[44px] text-sm font-semibold border-b-[3px] ${tab === id ? 'border-[var(--primary)] text-[var(--text)]' : 'border-transparent text-[var(--text-muted)]'}`}>
+            className={`min-h-[36px] px-4 rounded-full text-sm font-semibold ${tab === id ? 'accent-gradient' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
             {label}
           </button>
         ))}
       </div>
 
+      {tab === 'reading' && history[0] && (
+        <Link href={history[0].href} className="mb-4 flex items-center gap-3 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-3">
+          <span className={`h-16 w-11 flex-shrink-0 rounded-r-md rounded-l-sm bg-gradient-to-br ${placeholderGradient(history[0].title)}`} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Continue reading</span>
+            <span className="block truncate font-bold text-[var(--text)]">{history[0].title}</span>
+            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--border)]"><span className="block h-full accent-gradient" style={{ width: `${history[0].percent}%` }} /></span>
+          </span>
+          <span className="rounded-full accent-gradient px-4 py-2 text-sm font-semibold">Read</span>
+        </Link>
+      )}
       {tab === 'reading' && (history.length
-        ? <Grid items={history.map(h => ({ href: h.href, title: h.title, note: `${h.percent}% of the page` }))} />
+        ? <Grid items={history.map(h => ({ href: h.href, title: h.title, note: `${h.percent}% read`, percent: h.percent }))} />
         : empty('What you read on this device shows up here.'))}
 
       {tab === 'saved' && !loading && !user && (
         <div className="text-center py-8">
           <p className="text-[var(--text-secondary)]">Sign in to see the books you saved.</p>
-          <Link href="/login?redirect=/library" className="inline-flex items-center min-h-[44px] mt-4 px-6 rounded-xl accent-gradient text-sm font-semibold">Sign in</Link>
+          <Link href="/login?redirect=/library" className="inline-flex items-center min-h-[44px] mt-4 px-6 rounded-full accent-gradient text-sm font-semibold">Sign in</Link>
         </div>
       )}
       {tab ==='saved' && user && saved === null && <p className="py-8 text-center text-[var(--text-muted)]">Loading your shelf…</p>}
       {tab === 'saved' && user && saved !== null && (
         <>
-          {failed && <p role="alert" className="mb-3 text-sm text-red-600">Some saved items couldn&apos;t load. Refresh to try again.</p>}
+          {failed && <p role="alert" className="mb-3 text-sm text-[var(--danger)]">Some saved items couldn&apos;t load. Refresh to try again.</p>}
           {saved.length ? <Grid items={saved} /> : empty('Nothing saved yet.')}
         </>
       )}

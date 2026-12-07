@@ -161,7 +161,7 @@ export function PublishForm({ existing }: { existing?: Publication }) {
             <button
               type="button"
               onClick={() => setStep(s.id)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${step === s.id ? 'bg-[var(--primary)] text-white' : step > s.id ? 'bg-[var(--primary-light)] text-[var(--primary)]' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${step === s.id ? 'accent-gradient' : step > s.id ? 'bg-[var(--primary-light)] text-[var(--primary)]' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}
             >
               <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${step === s.id ? 'bg-white/20' : ''}`}>{step > s.id ? '✓' : s.id}</span>
               {s.label}
@@ -179,7 +179,7 @@ export function PublishForm({ existing }: { existing?: Publication }) {
               <select
                 value={institutionId}
                 onChange={e => setInstitutionId(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+                className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
               >
                 <option value="">Myself</option>
                 {postAsInstitutions.map(m => <option key={m.institution.id} value={m.institution.id}>{m.institution.name}</option>)}
@@ -190,13 +190,13 @@ export function PublishForm({ existing }: { existing?: Publication }) {
             value={title}
             onChange={e => setTitle(e.target.value)}
             placeholder="Title"
-            className="w-full px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-xl font-bold outline-none focus:border-[var(--primary)]"
+            className="w-full px-4 py-3 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-xl font-bold outline-none focus:border-[var(--primary)]"
           />
           <input
             value={subtitle}
             onChange={e => setSubtitle(e.target.value)}
             placeholder="Subtitle (optional)"
-            className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+            className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
           />
 
           <div>
@@ -204,7 +204,7 @@ export function PublishForm({ existing }: { existing?: Publication }) {
             <select
               value={publicationType}
               onChange={e => { setPublicationType(e.target.value as PublicationType); setConfirmLicensed(false); }}
-              className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
             >
               {PUBLICATION_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
@@ -212,16 +212,16 @@ export function PublishForm({ existing }: { existing?: Publication }) {
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3">
-            <select value={contentType} onChange={e => setContentType(e.target.value as Publication['content_type'])} className="px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]">
+            <select value={contentType} onChange={e => setContentType(e.target.value as Publication['content_type'])} className="px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]">
               {TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
-            <select value={category} onChange={e => setCategory(e.target.value)} className="px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]">
+            <select value={category} onChange={e => setCategory(e.target.value)} className="px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]">
               {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3">
-            <label className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus-within:border-[var(--primary)] cursor-pointer flex items-center justify-center">
+            <label className="flex-1 px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus-within:border-[var(--primary)] cursor-pointer flex items-center justify-center">
               {uploadingCover ? 'Uploading cover…' : coverUrl ? '📷 Replace cover image' : '📷 Upload a cover image'}
               <input
                 type="file"
@@ -234,7 +234,7 @@ export function PublishForm({ existing }: { existing?: Publication }) {
               value={coverUrl}
               onChange={e => setCoverUrl(e.target.value)}
               placeholder="…or paste a cover image URL"
-              className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+              className="flex-1 px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
             />
           </div>
           {coverUrl && (
@@ -252,7 +252,7 @@ export function PublishForm({ existing }: { existing?: Publication }) {
             onChange={e => setDescription(e.target.value)}
             placeholder="Short description shown in listings (optional)"
             rows={2}
-            className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)] resize-none"
+            className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)] resize-none"
           />
         </div>
       )}
@@ -269,7 +269,7 @@ export function PublishForm({ existing }: { existing?: Publication }) {
               onChange={e => setBody(e.target.value)}
               placeholder="Write your work here. Use # for headings, ** for bold, - for lists. For a full book you can paste chapter by chapter, or link an external file below."
               rows={16}
-              className="w-full px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)] font-mono leading-relaxed"
+              className="w-full px-4 py-3 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)] font-mono leading-relaxed"
             />
           </div>
 
@@ -287,7 +287,7 @@ export function PublishForm({ existing }: { existing?: Publication }) {
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading}
-                className="px-4 py-2 rounded-xl bg-[var(--primary)] text-white text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-60"
+                className="px-4 py-2 rounded-full accent-gradient text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-60"
               >
                 {uploading ? 'Uploading…' : '📎 Upload PDF / EPUB / Word / audio'}
               </button>
@@ -391,7 +391,7 @@ export function PublishForm({ existing }: { existing?: Publication }) {
         </div>
       )}
 
-      {error && <p className="text-sm text-red-500 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{error}</p>}
+      {error && <p className="text-sm text-[var(--danger)] bg-[var(--bg-secondary)] px-3 py-2 rounded-lg">{error}</p>}
 
       {/* Step navigation */}
       {step < 3 && (

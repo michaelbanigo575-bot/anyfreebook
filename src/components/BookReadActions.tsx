@@ -17,7 +17,7 @@ export function BookReadActions({ book, formats }: BookReadActionsProps) {
   const primaryLink = book.downloadLinks?.[0];
   const audio = isAudioBook(book.id);
   const links = readable || audio ? book.downloadLinks || [] : book.downloadLinks?.slice(1) || [];
-  const main = 'flex flex-1 items-center justify-center gap-2 min-h-[48px] px-6 rounded-xl accent-gradient text-sm font-semibold';
+  const main = 'flex flex-1 items-center justify-center gap-2 min-h-[48px] px-6 rounded-full accent-gradient text-[15px] font-semibold';
 
   return (
     <div className="mt-4">
@@ -37,7 +37,7 @@ export function BookReadActions({ book, formats }: BookReadActionsProps) {
         <div className="flex flex-wrap gap-2 mt-3">
           {links.map(link => (
             <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center min-h-[40px] px-4 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">
+              className="inline-flex items-center min-h-[40px] px-4 rounded-full bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface-hover)]">
               {link.label}
             </a>
           ))}

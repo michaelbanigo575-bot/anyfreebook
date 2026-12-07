@@ -20,12 +20,12 @@ export default async function ClassroomsPage() {
 
   return (
     <div className="content-wrapper py-5 max-w-4xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div className="flex items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">🎓 Live Classrooms</h1>
-          <p className="text-[var(--text-muted)] mt-1">Free live classes from authors and lecturers — video, screen share, and chat.</p>
+          <p className="hidden sm:block text-[var(--text-muted)] mt-1">Free live classes from authors and lecturers — video, screen share, and chat.</p>
         </div>
-        <Link href="/classrooms/new" className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold transition-all">
+        <Link href="/classrooms/new" className="shrink-0 whitespace-nowrap px-4 py-2 rounded-full accent-gradient text-sm font-semibold">
           + Host a class
         </Link>
       </div>
@@ -35,7 +35,7 @@ export default async function ClassroomsPage() {
           <h2 className="text-sm font-bold uppercase tracking-widest text-red-500 mb-3">● Live now</h2>
           <div className="space-y-3">
             {live.map(c => (
-              <Link key={c.id} href={`/class/${c.room_code}`} className="block rounded-2xl border-2 border-red-500/40 bg-[var(--surface)] p-5 transition-all">
+              <Link key={c.id} href={`/class/${c.room_code}`} className="block rounded-2xl ring-2 ring-red-500/50 bg-[var(--surface)] p-5 transition-all">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="font-bold text-[var(--text)] truncate">{c.title}</h3>
@@ -43,7 +43,7 @@ export default async function ClassroomsPage() {
                       {c.host?.display_name ||'Author'} · started {fmtWhen(c.started_at || c.scheduled_at)} · 👥 {c.peak_attendance}
                     </p>
                   </div>
-                  <span className="flex-shrink-0 px-4 py-2 rounded-xl bg-red-500 text-white text-xs font-bold">Join now →</span>
+                  <span className="flex-shrink-0 px-4 py-2 rounded-full bg-red-500 text-white text-xs font-bold">Join now →</span>
                 </div>
               </Link>
             ))}

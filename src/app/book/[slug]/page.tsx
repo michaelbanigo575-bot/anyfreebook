@@ -110,7 +110,19 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
         {/* Book detail */}
         <div className="flex flex-col md:flex-row gap-4 md:gap-12">
           {/* Cover: a stage on phones with the book at a size that leaves room for the title */}
-          <div className="md:flex-shrink-0 md:self-start md:w-[340px]">
+          {/* phones: small cover beside the title, like a store page */}
+          <div className="md:hidden flex gap-4 items-start">
+            <BookCover title={book.title} author={book.author} coverUrl={book.coverUrl} size="md" flat />
+            <div className="min-w-0 flex-1 pt-1">
+              <h1 className="text-xl font-display font-bold text-[var(--text)] leading-tight">{book.title}</h1>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">{book.author}</p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">{[book.contentType === 'AUDIOBOOK' ? 'Audiobook' : book.contentType === 'COMIC' ? 'Comic' : 'Book', book.pageCount ? `${book.pageCount} pages` : null, book.publishYear].filter(Boolean).join(' · ')}</p>
+              {(book.rating > 0 || book.viewCount > 0) && (
+                <p className="mt-1.5 text-xs font-semibold text-[var(--primary)]">{book.rating > 0 ? `★ ${book.rating.toFixed(1)}` : ''}{book.rating > 0 && book.viewCount > 0 ? ' · ' : ''}{book.viewCount > 0 ? `${formatCount(book.viewCount)} readers` : ''}</p>
+              )}
+            </div>
+          </div>
+          <div className="hidden md:block md:flex-shrink-0 md:self-start md:w-[340px]">
             <BookStage prev={neighbour(-1)} next={neighbour(1)}>
               <span className="md:hidden"><BookCover title={book.title} author={book.author} coverUrl={book.coverUrl} size="lg" /></span>
               <span className="hidden md:block"><BookCover title={book.title} author={book.author} coverUrl={book.coverUrl} size="xl" /></span>
@@ -120,6 +132,7 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
           {/* Info */}
           <div className="flex-1 min-w-0">
             {/* Type badge */}
+            <div className="hidden md:block">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[var(--primary-light)] text-[var(--primary)] mb-3">
               {book.contentType === 'AUDIOBOOK' ? '🎧 Audiobook' : book.contentType === 'COMIC' ? '🦸 Comic' : '📚 Book'}
             </span>
@@ -151,8 +164,9 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
               </div>
             )}
 
+            </div>
             {/* Stats bar */}
-            <div className="flex flex-wrap items-center gap-4 mt-4 text-sm text-[var(--text-muted)]">
+            <div className="hidden md:flex flex-wrap items-center gap-4 mt-4 text-sm text-[var(--text-muted)]">
               {book.viewCount > 0 && <span>{formatCount(book.viewCount)} reads</span>}
               {book.likeCount > 0 && <span>{formatCount(book.likeCount)} likes</span>}
               {book.pageCount && <span>{book.pageCount} pages</span>}
@@ -172,15 +186,20 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
                 bookAuthor={book.author}
                 bookSlug={book.slug}
               />
-              <ShareButton path={`/book/${book.slug}`} title={book.title} className="inline-flex items-center gap-2 min-h-[40px] px-3 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--text-muted)]">
+              <ShareButton path={`/book/${book.slug}`} title={book.title} className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text)]">
                 <Icon name="share" size={18} />Share
               </ShareButton>
             </div>
 
             {/* Description */}
-            <div className="premium-card mt-6 p-4 bg-[var(--surface)] rounded-2xl border border-[var(--border-subtle)]">
+            <details className="group mt-5 p-4 bg-[var(--surface)] rounded-2xl border border-[var(--border-subtle)]">
+              <summary className="list-none cursor-pointer">
+                <span className="block text-sm font-bold text-[var(--text)] mb-1">About</span>
+                <span className="block text-[var(--text-secondary)] leading-relaxed line-clamp-3 group-open:hidden">{book.description}</span>
+                <span className="text-sm font-semibold text-[var(--primary)] group-open:hidden">More</span>
+              </summary>
               <p className="text-[var(--text-secondary)] leading-relaxed">{book.description}</p>
-            </div>
+            </details>
 
             <div className="mt-6 flex justify-center">
               <AdUnit size="inline" slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_BOOK} />
@@ -189,21 +208,21 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
             {/* Price tag + share + savings */}
             <BookDetailClient bookTitle={book.title} bookAuthor={book.author} />
             {tier === 'download' && (
-              <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800">
-                <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">FREE</span>
-                <span className="text-sm text-emerald-700 dark:text-emerald-300">100% legal, open-access</span>
+              <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--bg-secondary)]">
+                <span className="text-xl font-bold text-[var(--success)]">FREE</span>
+                <span className="text-sm text-[var(--text-secondary)]">100% legal, open-access</span>
               </div>
             )}
             {tier === 'borrow' && (
-              <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800">
-                <span className="text-sm font-bold text-sky-700 dark:text-sky-300">📚 Available to borrow</span>
-                <span className="text-sm text-sky-700 dark:text-sky-300">free at Internet Archive&apos;s lending library</span>
+              <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--bg-secondary)]">
+                <span className="text-sm font-bold text-[var(--text-secondary)]">📚 Available to borrow</span>
+                <span className="text-sm text-[var(--text-secondary)]">free at Internet Archive&apos;s lending library</span>
               </div>
             )}
             {tier === 'unverified' && (
-              <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800">
-                <span className="text-sm font-bold text-amber-700 dark:text-amber-300">🔍 No verified free copy found</span>
-                <span className="text-sm text-amber-700 dark:text-amber-300">search the links below on legitimate catalogs</span>
+              <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--bg-secondary)]">
+                <span className="text-sm font-bold text-[var(--text-secondary)]">🔍 No verified free copy found</span>
+                <span className="text-sm text-[var(--text-secondary)]">search the links below on legitimate catalogs</span>
               </div>
             )}
 

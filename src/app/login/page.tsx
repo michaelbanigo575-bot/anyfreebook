@@ -124,23 +124,23 @@ function LoginForm() {
             {mode === 'signup' ? 'Sync your library across every device' : 'Sign in to sync your library across devices'}
           </p>
           {referralCode && mode === 'signup' && (
-            <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2 font-medium">
+            <p className="text-xs text-[var(--success)] mt-2 font-medium">
               🎁 You were referred by a friend — you&apos;ll both get bonus points!
             </p>
           )}
         </div>
 
         {/* Mode toggle */}
-        <div className="flex rounded-xl bg-[var(--bg-secondary)] p-1 mb-6">
+        <div className="flex rounded-full bg-[var(--bg-secondary)] p-1 mb-6">
           <button
             onClick={() => { setMode('signin'); setError(null); }}
-            className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-colors ${mode === 'signin' ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm' : 'text-[var(--text-muted)]'}`}
+            className={`flex-1 py-2 rounded-full text-sm font-semibold transition-colors ${mode === 'signin' ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm' : 'text-[var(--text-muted)]'}`}
           >
             Sign In
           </button>
           <button
             onClick={() => { setMode('signup'); setError(null); }}
-            className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-colors ${mode === 'signup' ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm' : 'text-[var(--text-muted)]'}`}
+            className={`flex-1 py-2 rounded-full text-sm font-semibold transition-colors ${mode === 'signup' ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm' : 'text-[var(--text-muted)]'}`}
           >
             Sign Up
           </button>
@@ -151,7 +151,7 @@ function LoginForm() {
           type="button"
           onClick={handleGoogle}
           disabled={googleLoading}
-          className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] text-[var(--text)] font-medium hover:bg-[var(--surface-hover)] hover:border-[var(--primary)] transition-all disabled:opacity-60"
+          className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] font-medium hover:bg-[var(--surface-hover)] hover:border-[var(--primary)] transition-all disabled:opacity-60"
         >
           {googleLoading ? (
             <span className="text-sm">Redirecting to Google…</span>
@@ -183,7 +183,7 @@ function LoginForm() {
             value={email}
             onChange={e => setEmail(e.target.value)}
             placeholder="Email address"
-            className="w-full px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent transition-all placeholder:text-[var(--text-muted)]"
+            className="w-full px-4 py-3 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent transition-all placeholder:text-[var(--text-muted)]"
           />
           <input
             type="password"
@@ -192,11 +192,11 @@ function LoginForm() {
             value={password}
             onChange={e => setPassword(e.target.value)}
             placeholder="Password (min. 6 characters)"
-            className="w-full px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent transition-all placeholder:text-[var(--text-muted)]"
+            className="w-full px-4 py-3 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent transition-all placeholder:text-[var(--text-muted)]"
           />
 
           {error && (
-            <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">
+            <p className="text-xs text-[var(--danger)] bg-[var(--bg-secondary)] px-3 py-2 rounded-xl">
               {error}
             </p>
           )}
@@ -204,7 +204,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl accent-gradient font-semibold shadow-md hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:hover:translate-y-0"
+            className="w-full py-3 rounded-full accent-gradient font-semibold shadow-md hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:hover:translate-y-0"
           >
             {loading ?'Please wait...' : mode === 'signup' ? 'Create Account' : 'Sign In'}
           </button>

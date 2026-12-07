@@ -29,7 +29,7 @@ export function AiClient() {
       <div className="max-w-md mx-auto text-center py-8 space-y-3">
         <h1 className="text-2xl font-display font-bold text-[var(--text)]">✨ ANYFREEBOOK AI</h1>
         <p className="text-[var(--text-secondary)]">Summaries, quizzes, flashcards and writing help from your own notes.</p>
-        <Link href="/login?redirect=/ai" className="inline-flex items-center min-h-[48px] px-6 rounded-xl bg-[var(--primary)] text-white text-sm font-bold">Sign in to use it</Link>
+        <Link href="/login?redirect=/ai" className="inline-flex items-center min-h-[48px] px-6 rounded-full accent-gradient text-sm font-bold">Sign in to use it</Link>
       </div>
     );
   }

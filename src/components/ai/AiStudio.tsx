@@ -13,9 +13,9 @@ export type Send = (ask: Ask) => Promise<{ reply: Reply; left: number }>;
 const EMPTY: Ask = { request: '', material: '', answers: [], decide: false, plan: null, draft: '', change: '' };
 const CHANGES = ['Shorter', 'Simpler', 'More detail', 'Add examples'];
 const card = 'rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4';
-const primary = 'min-h-[48px] px-5 rounded-xl bg-[var(--primary)] text-white text-sm font-bold disabled:opacity-50';
+const primary = 'min-h-[48px] px-5 rounded-full accent-gradient text-sm font-bold disabled:opacity-50';
 const outline = 'min-h-[44px] px-4 rounded-xl border border-[var(--border)] text-sm font-semibold text-[var(--text)] disabled:opacity-50';
-const field = 'w-full rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] p-3 text-base text-[var(--text)]';
+const field = 'w-full rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] p-3 text-base text-[var(--text)]';
 
 interface Saved { id: number; result: Result }
 
@@ -138,7 +138,7 @@ export function AiStudio({ send, sendDoc, storageKey }: { send: Send; sendDoc: D
             <fieldset key={i}>
               <legend className="text-[15px] font-bold text-[var(--text)] mb-2">{q.question}</legend>
               <div className="flex flex-wrap gap-2">
-                {q.options.map(o => <button key={o} type="button" aria-pressed={picks[i] === o} onClick={() => setPicks(p => { const n = [...p]; n[i] = o; return n; })} className={`min-h-[44px] px-3 rounded-xl border text-sm ${picks[i] === o ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : 'border-[var(--border)] text-[var(--text)]'}`}>{o}</button>)}
+                {q.options.map(o => <button key={o} type="button" aria-pressed={picks[i] === o} onClick={() => setPicks(p => { const n = [...p]; n[i] = o; return n; })} className={`min-h-[44px] px-3 rounded-xl border text-sm ${picks[i] === o ? 'border-[var(--primary)] accent-gradient' : 'border-[var(--border)] text-[var(--text)]'}`}>{o}</button>)}
               </div>
               <input aria-label={`Your own answer: ${q.question}`} maxLength={300} placeholder="Or type your own answer" value={picks[i] && !q.options.includes(picks[i]) ? picks[i] : ''} onChange={e => setPicks(p => { const n = [...p]; n[i] = e.target.value; return n; })} className={`${field} mt-2 !text-sm`} />
             </fieldset>

@@ -29,7 +29,7 @@ export function Avatar({ name, src, size = 'w-11 h-11' }: { name: string; src?: 
   const [broken, setBroken] = useState<string | null>(null);
   const photo = src && src.startsWith('https://') && broken !== src ? src : null;
   return (
-    <span aria-hidden className={`${size} flex-shrink-0 overflow-hidden rounded-full bg-[#050F26] ring-2 ring-[#6EC1EA] text-white font-serif-title font-bold flex items-center justify-center`}>
+    <span aria-hidden className={`${size} flex-shrink-0 overflow-hidden rounded-full bg-[var(--bg-secondary)] text-[var(--text)] font-bold flex items-center justify-center`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {photo ? <img src={photo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(photo)} className="w-full h-full object-cover" /> : initial(name)}
     </span>
@@ -65,7 +65,7 @@ export function Composer({ limit, label, placeholder, onSend, media }: { limit: 
     setBusy(false);
   };
   return (
-    <form onSubmit={e => { e.preventDefault(); submit(); }} className="p-3 border-t border-[var(--border-subtle)] bg-[var(--surface)]" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
+    <form onSubmit={e => { e.preventDefault(); submit(); }} className="px-3 pt-2 bg-[var(--bg)]" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
       {tools.panel}
       <div className="flex items-end gap-2">
         {tools.buttons}
@@ -73,7 +73,7 @@ export function Composer({ limit, label, placeholder, onSend, media }: { limit: 
           value={text} onChange={e => setText(e.target.value)} rows={1} maxLength={limit} aria-label={label} placeholder={placeholder}
           // Enter sends with a physical keyboard; on phones Enter makes a new line
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); } }}
-          className="flex-1 min-h-[46px] max-h-32 resize-y rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] px-4 py-3 text-[16px] text-[var(--text)]"
+          className="flex-1 min-h-[44px] max-h-32 resize-none rounded-[22px] border-0 bg-[var(--bg-secondary)] px-4 py-2.5 text-[16px] text-[var(--text)] placeholder:text-[var(--text-muted)]"
         />
         <button type="submit" disabled={busy || !text.trim()} className={primary}>{busy ? 'Sending…' : 'Send'}</button>
       </div>
@@ -229,34 +229,41 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
       {calls.banner}
       {calls.screen}
 
-      <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-2" aria-live="polite"
+      <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-1" aria-live="polite"
         onScroll={e => {
           const box = e.currentTarget;
           atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
           if (atBottom.current) setNewBelow(false);
         }}>
         {log === null && <p className="text-center text-sm text-[var(--text-muted)] py-8">Loading messages…</p>}
-        {log?.map(m => (
-          <div key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[82%] rounded-2xl px-4 py-2.5 ${m.mine ? 'rounded-br-md bg-gradient-to-br from-[var(--gradient-start)] to-[var(--gradient-end)] text-white' : 'rounded-bl-md bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text)]'}`}>
-              <span className="sr-only">{m.mine ? 'You said: ' : `${thread.name} said: `}</span>
-              {/* plain text only: links are never turned into something you can tap by accident */}
-              {m.mediaId ? <MediaBubble id={m.mediaId} fallback={m.body} /> : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}
-              <p className={`mt-0.5 text-[10px] text-right ${m.mine ? 'text-white/75' : 'text-[var(--text-muted)]'}`}>{when(m.at)}</p>
+        {log?.map((m, i) => {
+          // Snapchat-style: no bubbles. A coloured name starts each run of messages from one person,
+          // and a thin line in the same colour runs beside them.
+          const first = i === 0 || log[i - 1].mine !== m.mine;
+          const tone = m.mine ? 'var(--primary)' : 'var(--danger)';
+          return (
+            <div key={m.id} className={first ? 'pt-2' : ''}>
+              {first && <p className="text-[11px] font-bold uppercase tracking-wide mb-0.5" style={{ color: tone }}>{m.mine ? 'Me' : thread.name}</p>}
+              <div className="pl-2.5 border-l-2 text-[var(--text)]" style={{ borderColor: tone }}>
+                <span className="sr-only">{m.mine ? 'You said: ' : `${thread.name} said: `}</span>
+                {/* plain text only: links are never turned into something you can tap by accident */}
+                {m.mediaId ? <div className="max-w-[82%] py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}
+                <p className="text-[10px] text-[var(--text-muted)]">{when(m.at)}</p>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
       {newBelow && (
         <div className="relative h-0">
-          <button type="button" onClick={toBottom} className="absolute left-1/2 -translate-x-1/2 -top-12 min-h-[40px] px-4 rounded-full bg-[#050F26] text-white text-xs font-semibold shadow-2xl whitespace-nowrap">New messages ↓</button>
+          <button type="button" onClick={toBottom} className="absolute left-1/2 -translate-x-1/2 -top-12 min-h-[40px] px-4 rounded-full bg-[var(--text)] text-[var(--bg)] text-xs font-semibold shadow-2xl whitespace-nowrap">New messages ↓</button>
         </div>
       )}
 
       {error && <p role="alert" className="px-4 py-2 text-sm text-red-600">{error}</p>}
 
       {thread.isRequest ? (
-        <div className="p-3 border-t border-[var(--border-subtle)] bg-[var(--surface)]" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
+        <div className="px-3 pt-2 bg-[var(--bg)]" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
           <p className="text-sm text-[var(--text-secondary)] mb-2">{thread.name} wants to message you. They can send more only if you accept, and aren’t told if you delete it.</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" disabled={suspended} onClick={() => act(() => api.respond(thread.id, true))} className={primary}>Accept</button>
@@ -487,11 +494,11 @@ export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView
               </button>
             ))}
           </div>
-          <ul className="space-y-2 md:overflow-y-auto md:min-h-0 md:pr-1">
+          <ul className="space-y-0.5 md:overflow-y-auto md:min-h-0 md:pr-1">
             {shown.map(t => (
               <li key={t.id}>
                 <button type="button" onClick={() => onView({ kind: 'thread', id: t.id })} aria-current={current?.id === t.id || undefined}
-                  className={`${card} w-full flex items-center gap-3 p-3 text-left ${current?.id === t.id ? '!border-[var(--primary)]' : ''}`}>
+                  className={`w-full flex items-center gap-3 px-1 py-2.5 rounded-xl text-left hover:bg-[var(--surface-hover)] ${current?.id === t.id ? 'bg-[var(--surface-hover)]' : ''}`}>
                   <Avatar name={t.name} src={t.avatar} />
                   <span className="flex-1 min-w-0">
                     <span className="flex items-baseline justify-between gap-2">
@@ -499,8 +506,11 @@ export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView
                       <span className="flex-shrink-0 text-[11px] text-[var(--text-muted)]">{when(t.lastAt)}</span>
                     </span>
                     <span className="flex items-center gap-2">
-                      <span className={`flex-1 truncate text-sm ${t.unread ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>{t.lastMine ? 'You: ' : ''}{t.lastBody}</span>
-                      {t.unread > 0 && <span aria-label={`${t.unread} unread`} className="flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-[var(--primary)] text-[var(--bg)] text-xs font-bold flex items-center justify-center">{t.unread > 99 ? '99+' : t.unread}</span>}
+                      <span className={`flex-1 min-w-0 text-[13px] flex items-center gap-1.5 ${t.unread ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>
+                        <span aria-hidden className={`inline-block w-2.5 h-2.5 flex-shrink-0 rounded-[3px] ${t.unread ? 'bg-[var(--primary)]' : 'border-[1.5px] border-[var(--text-muted)]'}`} />
+                        <span className="truncate">{t.unread ? (t.unread > 1 ? `${t.unread} new chats` : 'New chat') : `${t.lastMine ? 'You: ' : ''}${t.lastBody}`}</span>
+                      </span>
+                      {t.unread > 0 && <span className="sr-only">{t.unread} unread</span>}
                     </span>
                   </span>
                 </button>

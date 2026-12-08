@@ -47,7 +47,7 @@ export function ReactionPills({ reactions, mine, onToggle }: { reactions?: React
       {reactions.map(r => (
         <button key={r.emoji} type="button" onClick={() => onToggle(r)} aria-pressed={r.mine}
           aria-label={`${r.emoji} ${r.total}${r.mine ? ', yours. Remove' : ''}`}
-          className={`react-pill min-h-[26px] rounded-full border px-2 text-[13px] ${r.mine ? 'border-[var(--primary)] bg-[var(--primary-light)]' : 'border-[var(--border-subtle)] bg-[var(--surface)]'} text-[var(--text)]`}>
+          className={`react-pill min-h-[32px] min-w-[36px] rounded-full border px-2 text-[14px] ${r.mine ? 'border-[var(--primary)] bg-[var(--primary-light)]' : 'border-[var(--border-subtle)] bg-[var(--surface)]'} text-[var(--text)]`}>
           {r.emoji}{r.total > 1 ? ` ${r.total}` : ''}
         </button>
       ))}

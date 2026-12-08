@@ -15,6 +15,7 @@ import type { MediaTarget } from '@/lib/chat/media';
 import { notifyMessage } from '@/lib/push/client';
 import { useCalls } from './CallParts';
 import { PushSettings } from '@/components/PushSettings';
+import { Icon } from '@/components/icons';
 import { MessageSheet, ReactionPills, useBubbleGestures } from './MessageActions';
 
 /** How chats look on this device: text size, wallpaper and bubble colour. Kept in this browser only. */
@@ -113,29 +114,90 @@ export function Back({ onClick }: { onClick: () => void }) {
   );
 }
 
-export function Composer({ limit, label, placeholder, onSend, media }: { limit: number; label: string; placeholder: string; onSend: (body: string) => Promise<boolean>; /** Where files and voice notes go. Left out where the chat cannot carry them (a request). */ media?: { target: MediaTarget; onSent: () => void } }) {
+export function Composer({ limit, label, placeholder, onSend, media, draftKey }: { limit: number; label: string; placeholder: string; onSend: (body: string) => Promise<boolean>; /** Where files and voice notes go. Left out where the chat cannot carry them (a request). */ media?: { target: MediaTarget; onSent: () => void }; /** Keeps unsent words for this chat on this device. */ draftKey?: string }) {
   const tools = useMediaTools(media?.target, media?.onSent ?? (() => {}));
+  const key = draftKey ? `afb_draft_${draftKey}` : '';
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  // messages written while offline wait here and go out by themselves when the connection is back
+  const [waiting, setWaiting] = useState<string[]>([]);
+  const [failed, setFailed] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const waitingNow = useRef<string[]>([]);
+  useEffect(() => { waitingNow.current = waiting; }, [waiting]);
+
+  useEffect(() => {
+    if (!key) return;
+    try {
+      setText(localStorage.getItem(key) || '');
+      setWaiting(JSON.parse(localStorage.getItem(`${key}_out`) || '[]'));
+    } catch { /* nothing saved */ }
+  }, [key]);
+  useEffect(() => {
+    if (!key) return;
+    try { if (text) localStorage.setItem(key, text); else localStorage.removeItem(key); } catch { /* private mode */ }
+  }, [key, text]);
+  useEffect(() => {
+    if (!key) return;
+    try { if (waiting.length) localStorage.setItem(`${key}_out`, JSON.stringify(waiting)); else localStorage.removeItem(`${key}_out`); } catch { /* private mode */ }
+  }, [key, waiting]);
+  // the box grows with the text, up to a few lines
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  }, [text]);
+
+  const flush = useCallback(async () => {
+    if (!navigator.onLine) return;
+    for (const body of [...waitingNow.current]) {
+      if (!(await onSend(body))) { setFailed(true); return; }
+      setWaiting(w => w.slice(1));
+    }
+    setFailed(false);
+  }, [onSend]);
+  useEffect(() => {
+    const on = () => { void flush(); };
+    window.addEventListener('online', on);
+    return () => window.removeEventListener('online', on);
+  }, [flush]);
+
   const submit = async () => {
-    if (busy || !text.trim()) return;
-    setBusy(true);
+    const body = text;
+    if (busy || !body.trim()) return;
+    if (!navigator.onLine) { setWaiting(w => [...w, body]); setText(''); return; }
+    setBusy(true); setFailed(false);
     // the words stay in the box if sending fails
-    if (await onSend(text)) setText('');
+    if (await onSend(body)) { setText(''); navigator.vibrate?.(8); } else setFailed(true);
     setBusy(false);
+    box.current?.focus();
   };
   return (
     <form onSubmit={e => { e.preventDefault(); submit(); }} className="px-3 pt-2 bg-[var(--bg)]" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
+      {waiting.length > 0 && (
+        <div className="mb-2 flex flex-col items-end gap-1" role="status">
+          {waiting.map((w, i) => <p key={i} className="bub bub-out max-w-[80%] px-3 py-1.5 text-left opacity-60" style={{ fontSize: 'var(--chat-text, 15px)' }}>{w}</p>)}
+          <p className="text-[12px] text-[var(--text-muted)]">🕓 You’re offline. {waiting.length === 1 ? 'This sends' : 'These send'} when you’re back.</p>
+        </div>
+      )}
+      {failed && (
+        <p role="alert" className="mb-2 flex items-center justify-end gap-2 text-[13px] text-red-600">
+          Didn’t send.
+          <button type="button" onClick={() => (waiting.length ? void flush() : void submit())} className="min-h-[36px] rounded-full border border-red-600/40 px-3 font-semibold">Retry</button>
+        </p>
+      )}
       {tools.panel}
       <div className="flex items-end gap-2">
         {tools.buttons}
-        <textarea
+        <textarea ref={box}
           value={text} onChange={e => setText(e.target.value)} rows={1} maxLength={limit} aria-label={label} placeholder={placeholder}
-          // Enter sends with a physical keyboard; on phones Enter makes a new line
+          // Enter sends with a physical keyboard; Shift+Enter, and Enter on phones, make a new line
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); } }}
           className="flex-1 min-h-[44px] max-h-32 resize-none rounded-[22px] border-0 bg-[var(--bg-secondary)] px-4 py-2.5 text-[16px] text-[var(--text)] placeholder:text-[var(--text-muted)]"
         />
-        <button type="submit" disabled={busy || !text.trim()} className={primary}>{busy ? 'Sending…' : 'Send'}</button>
+        <button type="submit" disabled={busy || !text.trim()} aria-label={busy ? 'Sending' : 'Send'}
+          className="send-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-white disabled:opacity-40">
+          {busy ? <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Icon name="send" size={18} />}
+        </button>
       </div>
       {limit === REQUEST_LIMIT && <p className="mt-1 text-right text-[11px] text-[var(--text-muted)]">{text.length}/{limit}</p>}
     </form>
@@ -210,14 +272,28 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
   const [editText, setEditText] = useState('');
   const [burst, setBurst] = useState<number | null>(null);
   const [shelf, setShelf] = useState(false);
+  // screen readers hear each new message from the other person, once
+  const [heard, setHeard] = useState('');
+  useEffect(() => {
+    const n = log?.[log.length - 1];
+    if (n && !n.mine && lastSeen.current !== 0 && n.id > shownAtOpen.current) setHeard(`${thread.name}: ${n.deleted ? 'deleted a message' : n.mediaId ? 'sent a file or voice note' : n.body}`);
+  }, [log, thread.name]);
   const [look] = useChatLook();
   const [ask, setAsk] = useState<'mute' | 'clear' | null>(null);
+  // Esc leaves the chat when nothing is open on top of it
+  const calm = !picked && !editing && !ask && !dialog && !shelf && !menu;
+  useEffect(() => {
+    if (!calm) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[aria-modal="true"], [role="dialog"]')) onBack(); };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [calm, onBack]);
   const setPrefs = (p: Parameters<NonNullable<ChatApi['setPrefs']>>[1], done: string) =>
     api.setPrefs ? act(() => api.setPrefs!(thread.id, p), done) : Promise.resolve(false);
   const jump = (id: number) => {
     const el = document.getElementById(`msg-${id}`);
     if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
     el.classList.remove('msg-flash'); void el.offsetWidth; el.classList.add('msg-flash');
   };
   const react = (m: Message, emoji: string | null) => {
@@ -341,7 +417,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
       {calls.banner}
       {calls.screen}
 
-      <div ref={scroller} className={`chat-wall-${look.wall} flex-1 min-h-0 overflow-y-auto px-4 py-3`} aria-live="polite"
+      <div ref={scroller} className={`chat-wall-${look.wall} flex-1 min-h-0 overflow-y-auto px-4 py-3`} role="log" aria-label={`Messages with ${thread.name}`}
         onScroll={e => {
           const box = e.currentTarget;
           atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
@@ -369,6 +445,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
         })}
         {log && callLines.filter(c => !log.length || Date.parse(c.started_at) > Date.parse(log[log.length - 1].at)).map(callLine)}
       </div>
+      <p className="sr-only" aria-live="polite">{heard}</p>
       {newBelow && (
         <div className="relative h-0">
           <button type="button" onClick={toBottom} className="absolute left-1/2 -translate-x-1/2 -top-12 min-h-[40px] px-4 rounded-full bg-[var(--text)] text-[var(--bg)] text-xs font-semibold shadow-2xl whitespace-nowrap">New messages ↓</button>
@@ -398,7 +475,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
             <button type="button" onClick={() => setReplying(null)} aria-label="Cancel reply" className="h-10 w-10 rounded-full text-lg text-[var(--text-muted)] hover:bg-[var(--surface-hover)]">✕</button>
           </div>
         )}
-        <Composer limit={MESSAGE_LIMIT} label={`Message ${thread.name}`} placeholder="Write a message"
+        <Composer draftKey={thread.id} limit={MESSAGE_LIMIT} label={`Message ${thread.name}`} placeholder="Write a message"
           media={thread.status === 'active' ? { target: { conversation: thread.id }, onSent: () => { void load(); notifyMessage('message', thread.id); } } : undefined}
           onSend={async body => { const sent = await act(() => api.send(thread.id, body, replying?.id ?? null)); if (sent) { setReplying(null); await load(); notifyMessage('message', thread.id); } return sent; }} />
         </>
@@ -708,15 +785,23 @@ export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView
           {suspended && <p role="status" className="mb-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-[var(--text)]">Your chat is suspended. You can read, block and report, but not send. <Link href="/contact" className="font-semibold text-[var(--primary)]">Contact us</Link></p>}
           <div role="tablist" className="flex gap-2 mb-2">
             {(['chats', 'requests', ...(archived.length ? ['archived' as const] : [])] as const).map(id => (
-              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-[32px] px-3 rounded-full text-xs font-semibold capitalize ${tab === id ? 'bg-[var(--primary-light)] text-[var(--primary)]' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}>
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-[40px] px-4 rounded-full text-sm font-semibold capitalize ${tab === id ? 'bg-[var(--primary-light)] text-[var(--primary)]' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}>
                 {id}{id === 'requests' && requests.length > 0 && <span className="ml-1.5 inline-block min-w-[20px] px-1.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)] text-xs">{requests.length}</span>}
               </button>
             ))}
           </div>
-          <ul className="md:overflow-y-auto md:min-h-0 md:pr-1">
+          <ul className="md:overflow-y-auto md:min-h-0 md:pr-1" aria-label={tab === 'requests' ? 'Message requests' : tab === 'archived' ? 'Archived chats' : 'Chats'}
+            onKeyDown={e => {
+              if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+              const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > li > button'));
+              const i = items.indexOf(document.activeElement as HTMLButtonElement);
+              const next = items[Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+              if (next) { e.preventDefault(); next.focus(); }
+            }}>
             {shown.map(t => (
               <li key={t.id}>
                 <button type="button" onClick={() => onView({ kind: 'thread', id: t.id })} aria-current={current?.id === t.id || undefined}
+                  aria-label={`${t.name}${t.pinned ? ', pinned' : ''}${isMuted(t) ? ', muted' : ''}${t.unread ? `, ${t.unread} unread` : ''}. ${t.lastMine ? 'You: ' : ''}${t.lastBody}. ${when(t.lastAt)}`}
                   className={`w-full flex items-center gap-3 px-1 py-3 text-left hover:bg-[var(--surface-hover)] ${current?.id === t.id ? 'bg-[var(--surface-hover)]' : ''}`}>
                   <Avatar name={t.name} src={t.avatar} />
                   <span className="flex-1 min-w-0 self-stretch flex flex-col justify-center border-b border-[var(--border-subtle)] pb-3 -mb-3">

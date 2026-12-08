@@ -760,3 +760,16 @@ main h1, main h2 { letter-spacing: -0.005em; }
 .chat-wall-dots { background: var(--bg) radial-gradient(color-mix(in srgb, var(--primary) 14%, transparent) 1.2px, transparent 1.3px) 0 0 / 18px 18px; }
 .chat-wall-sky { background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 16%, var(--bg)), var(--bg) 70%); }
 .chat-wall-warm { background: linear-gradient(160deg, color-mix(in srgb, #F59E0B 16%, var(--bg)), color-mix(in srgb, #EC4899 10%, var(--bg))); }
+/* chat: clear focus rings, stronger edges for people who ask for more contrast */
+.bub:focus-visible, .react-pill:focus-visible, .react-pick:focus-visible, .voice-bar:focus-visible, .media-tile:focus-visible, .send-btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.bub-out:focus-visible { outline-color: var(--text); }
+.send-btn { transition: transform .15s cubic-bezier(.3,1.6,.5,1); }
+.send-btn:active:not(:disabled) { transform: scale(.88); }
+@media (prefers-contrast: more) {
+  .bub-in { border-color: var(--text-secondary); }
+  .bub-out .bub-meta { color: #fff; }
+  .bub-in .bub-meta { color: var(--text-secondary); }
+  .react-pill { border-color: var(--text-secondary); }
+}
+@media (forced-colors: active) { .bub { border: 1px solid CanvasText; } }
+@media (prefers-reduced-motion: reduce) { .send-btn:active { transform: none; } }

@@ -301,7 +301,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
               <button type="button" onClick={() => setReplying(null)} aria-label="Cancel reply" className="w-9 h-9 text-lg text-[var(--text-muted)]">✕</button>
             </div>
           )}
-          <Composer limit={MESSAGE_LIMIT} label={`Message ${group.name}`} placeholder="Write to the group"
+          <Composer draftKey={`g_${group.id}`} limit={MESSAGE_LIMIT} label={`Message ${group.name}`} placeholder="Write to the group"
             media={{ target: { group: group.id }, onSent: () => { void load(); notifyMessage('group', group.id); } }}
             onSend={async body => { const sent = await act(() => api.send(group.id, body, replying?.id ?? null)); if (sent) { setReplying(null); notifyMessage('group', group.id); } return sent; }} />
         </>

@@ -54,15 +54,18 @@ export default function FAQPage() {
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       ))}
       <div className="content-wrapper py-5 max-w-3xl mx-auto">
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-[var(--text)] mb-8">
+        <h1 className="text-2xl md:text-4xl font-display font-bold text-[var(--text)] mb-5">
           Frequently asked questions
         </h1>
-        <div className="space-y-6">
-          {QA.map(({ q, a }) => (
-            <div key={q} className="p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)]">
-              <h2 className="text-lg font-display font-bold text-[var(--text)] mb-2">{q}</h2>
-              <p className="text-[var(--text-secondary)] leading-relaxed">{a}</p>
-            </div>
+        <div className="divide-y divide-[var(--border-subtle)] rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] px-4">
+          {QA.map(({ q, a }, i) => (
+            <details key={q} open={i === 0} className="group py-1">
+              <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3">
+                <h2 className="text-[15px] md:text-lg font-semibold text-[var(--text)]">{q}</h2>
+                <span aria-hidden className="text-[var(--text-muted)] transition-transform group-open:rotate-180">⌄</span>
+              </summary>
+              <p className="pb-4 text-sm md:text-base text-[var(--text-secondary)] leading-relaxed">{a}</p>
+            </details>
           ))}
         </div>
       </div>

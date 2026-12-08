@@ -39,7 +39,7 @@ export default function ChangelogPage() {
       />
 
       <div className="content-wrapper py-5 max-w-3xl mx-auto">
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-[var(--text)] mb-4">
+        <h1 className="text-2xl md:text-4xl font-display font-bold text-[var(--text)] mb-3">
           What&rsquo;s new
         </h1>
         <p className="text-[var(--text-secondary)] leading-relaxed mb-5">
@@ -55,7 +55,7 @@ export default function ChangelogPage() {
           .
         </p>
 
-        <div className="space-y-8">
+        <div className="space-y-4 md:space-y-8">
           {grouped.map(entry => (
             <article key={`${entry.date}-${entry.title}`} className={cardClass({ hover: false })}>
               <div className="flex flex-wrap items-center gap-3 mb-3">
@@ -72,7 +72,7 @@ export default function ChangelogPage() {
                 )}
               </div>
 
-              <h2 className="text-xl font-display font-bold text-[var(--text)] mb-3">
+              <h2 className="text-lg md:text-xl font-display font-bold text-[var(--text)] mb-2">
                 {entry.title}
               </h2>
 

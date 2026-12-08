@@ -11,17 +11,17 @@ export default function AboutPage() {
   return (
     <div className="content-wrapper py-5">
       <div className="max-w-3xl mx-auto">
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-[var(--text)] text-center">
+        <h1 className="text-2xl md:text-4xl font-display font-bold text-[var(--text)] text-center">
           Making knowledge free for{' '}
           <span className="gradient-text">everyone</span>
         </h1>
 
-        <p className="mt-6 text-lg text-[var(--text-secondary)] text-center leading-relaxed">
+        <p className="mt-3 md:mt-6 text-base md:text-lg text-[var(--text-secondary)] text-center leading-relaxed">
           ANYFREEBOOK aggregates free, legal books from {CATALOGUE.sources} open-access sources
           worldwide — {CATALOGUE.liveBooks} books and papers across {CATALOGUE.fields} fields and
           professions. Our mission is simple: no one should be priced out of knowledge.        </p>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center my-16 py-7 bg-[var(--bg-secondary)] rounded-2xl border border-[var(--border-subtle)]">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8 text-center my-6 md:my-16 py-5 md:py-7 accent-gradient rounded-2xl [&_*]:!text-inherit">
           <StatBlock number={CATALOGUE.liveBooksShort} label="Free Books & Papers" />
           <StatBlock number={CATALOGUE.gutenbergTitles} label="Gutenberg Titles" />
           <StatBlock number={CATALOGUE.categories} label="Categories" />

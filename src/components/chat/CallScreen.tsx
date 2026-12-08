@@ -103,6 +103,17 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
   const sounds = useMemo(() => Object.entries(v?.audio ?? {}), [v?.audio]);
 
   const over = v && ['ended', 'removed', 'error'].includes(v.state);
+  // One-to-one: a phone-call layout (big face or full-screen video, your camera in a corner, a running timer)
+  const duo = !!v && !v.group && !over;
+  const other = people.find(p => !p.isMe);
+  const otherVideo = other ? v?.video[other.id] : undefined;
+  const [since, setSince] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
+  const isLive = v?.state === 'live' && !!other;
+  useEffect(() => { if (isLive) setSince(t => t ?? Date.now()); }, [isLive]);
+  useEffect(() => { if (!since) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [since]);
+  const secs = since && now ? Math.max(0, Math.floor((now - since) / 1000)) : 0;
+  const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
   const btn = 'flex h-12 w-12 items-center justify-center rounded-full text-white transition-colors';
   const ctl = (name: IconName, label: string, on: boolean, onClick: () => void, extra = '') => (
     <button type="button" onClick={onClick} aria-label={label} aria-pressed={on} className={`${btn} ${on ? 'bg-white text-black hover:bg-white/90' : 'bg-[#2C2C2E] hover:bg-[#3A3A3C]'} ${extra}`}><Icon name={name} size={24} /></button>
@@ -110,7 +121,7 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
 
   return (
     <div role="dialog" aria-modal="true" aria-label={`Call with ${title}`} className="fixed inset-0 z-[95] flex flex-col bg-black text-white" style={{ height: '100dvh' }}>
-      <header className="flex items-center gap-2 px-4 pb-2 pt-3">
+      <header className={`flex items-center gap-2 px-4 pb-2 pt-3 ${duo ? '[&_h2]:hidden [&_p]:hidden' : ''}`}>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-bold">{title}</h2>
           <p className="text-xs text-white/60" role="status">
@@ -127,6 +138,22 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
           <p className="text-lg font-semibold">{v!.state === 'ended' ? 'The call has ended.' : MESSAGES[v!.state === 'removed' ? 'call-removed' : v!.error] || 'This call is not available.'}</p>
           <button type="button" onClick={onClose} className="min-h-[44px] rounded-xl bg-white px-6 font-semibold text-black">Back to chat</button>
         </div>
+      ) : duo ? (
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          {otherVideo ? <Video stream={otherVideo} className="absolute inset-0 h-full w-full object-cover" /> : (
+            <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
+              <div className={`flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-[#2C2C2E] text-5xl font-bold ${v!.speaking === other?.id ? 'ring-4 ring-white/40' : ''}`}>
+                {other?.avatar ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={other.avatar} alt="" className="h-full w-full object-cover" /> : (title.trim()[0] || '?').toUpperCase()}
+              </div>
+              <div>
+                <p className="text-2xl font-semibold">{title}</p>
+                <p className="mt-1 text-sm text-white/70" role="status">{v!.state === 'connecting' ? 'Calling…' : v!.state === 'reconnecting' ? 'Reconnecting…' : !other ? 'Ringing…' : clock}</p>
+              </div>
+            </div>
+          )}
+          {otherVideo && <p className="absolute left-0 right-0 top-3 text-center text-sm font-semibold drop-shadow">{title} · {clock}</p>}
+          {mine && <Video stream={mine} mirror className="absolute bottom-3 right-3 h-40 w-28 rounded-2xl object-cover ring-1 ring-white/20" />}
+        </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
           {v && <Spotlight v={v} />}
@@ -139,11 +166,11 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
       {sounds.map(([id, s]) => <Sound key={id} stream={s} />)}
 
       {!over && v && (
-        <footer className="mx-auto mb-3 flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap items-center justify-center gap-2 rounded-[32px] bg-[#161618] px-3 py-2" style={{ marginBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+        <footer className={`mx-auto mb-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center rounded-[32px] bg-[#161618] px-3 ${duo ? 'w-full max-w-sm justify-around gap-3 py-3' : 'w-fit justify-center gap-2 py-2'}`} style={{ marginBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
           {ctl(v.mic ? 'mic' : 'micOff', v.hostMutedMe ? 'A host muted you' : v.mic ? 'Mute microphone' : 'Unmute microphone', !v.mic, () => engine.current?.setMic(!v.mic), v.hostMutedMe ? 'opacity-40' : '')}
           {ctl(v.cam ? 'video' : 'videoOff', v.cam ? 'Turn camera off' : 'Turn camera on', v.cam, () => void engine.current?.setCamera(!v.cam), v.dataSaver ? 'opacity-40' : '')}
           {canShareScreen() && ctl('monitor', v.sharing ? 'Stop sharing your screen' : 'Share your screen', v.sharing, () => void engine.current?.setScreen(!v.sharing))}
-          {ctl('hand', v.hand ? 'Lower hand' : 'Raise hand', v.hand, () => engine.current?.setHand(!v.hand), v.hand ? '!bg-[#FFE600] !text-black' : '')}
+          {!duo && ctl('hand', v.hand ? 'Lower hand' : 'Raise hand', v.hand, () => engine.current?.setHand(!v.hand), v.hand ? '!bg-[#FFE600] !text-black' : '')}
           {ctl('leaf', v.dataSaver ? 'Turn data saver off' : 'Turn data saver on', v.dataSaver, () => engine.current?.setDataSaver(!v.dataSaver))}
           <button type="button" onClick={() => (v.host && v.group ? setEndAsk(true) : (void engine.current?.leave().then(onClose)))} aria-label="Leave call" className={`${btn} bg-red-600 hover:bg-red-500`}><Icon name="phone" size={24} className="rotate-[135deg]" /></button>
         </footer>

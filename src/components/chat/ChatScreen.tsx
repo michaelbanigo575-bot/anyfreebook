@@ -97,10 +97,10 @@ export function MessagesSwitch({ active }: { active: 'chats' | 'groups' }) {
   const counts = useChatUnread();
   const waiting = { chats: counts.messages + counts.requests, groups: groupsUnread(counts) };
   return (
-    <nav aria-label="Message type" className="grid grid-cols-2 gap-1 mb-3 p-1 rounded-2xl bg-[var(--bg-secondary)]">
+    <nav aria-label="Message type" className="flex gap-2 mb-3">
       {([['chats', 'Direct', base], ['groups', 'Groups', `${base}/groups`]] as const).map(([id, label, href]) => (
         <Link key={id} href={href} aria-current={active === id ? 'page' : undefined}
-          className={`min-h-[40px] flex items-center justify-center rounded-xl text-sm font-bold ${active === id ? 'bg-[var(--surface)] text-[var(--text)] shadow' : 'text-[var(--text-muted)]'}`}>{label}<Badge count={waiting[id]} className="ml-1.5" /></Link>
+          className={`min-h-[36px] px-4 flex items-center justify-center rounded-full text-sm font-semibold ${active === id ? 'accent-gradient' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>{label}<Badge count={waiting[id]} className="ml-1.5" /></Link>
       ))}
     </nav>
   );
@@ -240,15 +240,13 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
           // Snapchat-style: no bubbles. A coloured name starts each run of messages from one person,
           // and a thin line in the same colour runs beside them.
           const first = i === 0 || log[i - 1].mine !== m.mine;
-          const tone = m.mine ? 'var(--primary)' : 'var(--danger)';
           return (
             <div key={m.id} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${first ? 'pt-2' : ''}`}>
-              {first && <p className="text-[11px] font-bold uppercase tracking-wide mb-0.5" style={{ color: tone }}>{m.mine ? 'Me' : thread.name}</p>}
-              <div className={`max-w-[80%] py-0.5 text-[var(--text)] ${m.mine ? 'pr-2.5 border-r-2' : 'pl-2.5 border-l-2'}`} style={{ borderColor: tone }}>
+              <div className={`max-w-[80%] px-3 py-1.5 mt-0.5 text-left shadow-sm ${m.mine ? 'rounded-2xl rounded-br-md bg-[var(--primary-light)] text-[var(--text)]' : 'rounded-2xl rounded-bl-md bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text)]'}`}>
                 <span className="sr-only">{m.mine ? 'You said: ' : `${thread.name} said: `}</span>
                 {/* plain text only: links are never turned into something you can tap by accident */}
                 {m.mediaId ? <div className="max-w-[82%] py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}
-                <p className="text-[10px] text-[var(--text-muted)]">{when(m.at)}</p>
+                <p className="text-right text-[10px] text-[var(--text-muted)]">{when(m.at)}{m.mine ? ' ✓' : ''}</p>
               </div>
             </div>
           );
@@ -406,6 +404,7 @@ export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView
   const [state, setState] = useState<'loading' | 'ready' | 'needs-setup' | 'unavailable' | 'error'>('loading');
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [tab, setTab] = useState<'chats' | 'requests'>('chats');
+  const [find, setFind] = useState('');
   const [note, setNote] = useState('');
   const [suspended, setSuspended] = useState(false);
 
@@ -472,7 +471,8 @@ export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView
 
   const chats = (threads || []).filter(t => !t.isRequest);
   const requests = (threads || []).filter(t => t.isRequest);
-  const shown = tab === 'chats' ? chats : requests;
+  const q = find.trim().toLowerCase();
+  const shown = (tab === 'chats' ? chats : requests).filter(t => !q || t.name.toLowerCase().includes(q) || (t.lastBody || '').toLowerCase().includes(q));
   const current = view.kind === 'thread' ? (threads || []).find(t => t.id === view.id) : undefined;
   const back = () => onView({ kind: 'inbox' });
 
@@ -481,36 +481,37 @@ export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView
       <div className="md:grid md:grid-cols-[320px_minmax(0,1fr)] md:gap-4 md:h-[calc(100vh-215px)] md:min-h-[460px]">
         {/* Inbox */}
         <section aria-label="Inbox" className="flex flex-col min-h-0">
-          <MessagesSwitch active="chats" />
           <div className="flex items-center justify-between mb-2">
-            <h1 className="text-2xl font-display font-bold text-[var(--text)]">Messages</h1>
-            <button type="button" onClick={() => onView({ kind: 'settings' })} className="min-h-[44px] px-3 text-sm font-semibold text-[var(--primary)]">Settings</button>
+            <h1 className="text-2xl font-display font-bold text-[var(--text)]">Chats</h1>
+            <button type="button" onClick={() => onView({ kind: 'settings' })} aria-label="Chat settings" className="min-h-[44px] px-3 text-xl text-[var(--text-secondary)]">⋮</button>
           </div>
+          <input type="search" value={find} onChange={e => setFind(e.target.value)} placeholder="Search chats" aria-label="Search chats"
+            className="mb-3 w-full rounded-full bg-[var(--bg-secondary)] px-4 py-2.5 text-sm text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]" />
+          <MessagesSwitch active="chats" />
           {suspended && <p role="status" className="mb-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-[var(--text)]">Your chat is suspended. You can read, block and report, but not send. <Link href="/contact" className="font-semibold text-[var(--primary)]">Contact us</Link></p>}
-          <div role="tablist" className="grid grid-cols-2 mb-3 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
+          <div role="tablist" className="flex gap-2 mb-2">
             {(['chats', 'requests'] as const).map(id => (
-              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-[44px] text-sm font-semibold border-b-[3px] capitalize ${tab === id ? 'border-[var(--primary)] text-[var(--text)]' : 'border-transparent text-[var(--text-muted)]'}`}>
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-[32px] px-3 rounded-full text-xs font-semibold capitalize ${tab === id ? 'bg-[var(--primary-light)] text-[var(--primary)]' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}>
                 {id}{id === 'requests' && requests.length > 0 && <span className="ml-1.5 inline-block min-w-[20px] px-1.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)] text-xs">{requests.length}</span>}
               </button>
             ))}
           </div>
-          <ul className="space-y-0.5 md:overflow-y-auto md:min-h-0 md:pr-1">
+          <ul className="md:overflow-y-auto md:min-h-0 md:pr-1">
             {shown.map(t => (
               <li key={t.id}>
                 <button type="button" onClick={() => onView({ kind: 'thread', id: t.id })} aria-current={current?.id === t.id || undefined}
-                  className={`w-full flex items-center gap-3 px-1 py-2.5 rounded-xl text-left hover:bg-[var(--surface-hover)] ${current?.id === t.id ? 'bg-[var(--surface-hover)]' : ''}`}>
+                  className={`w-full flex items-center gap-3 px-1 py-3 text-left hover:bg-[var(--surface-hover)] ${current?.id === t.id ? 'bg-[var(--surface-hover)]' : ''}`}>
                   <Avatar name={t.name} src={t.avatar} />
-                  <span className="flex-1 min-w-0">
+                  <span className="flex-1 min-w-0 self-stretch flex flex-col justify-center border-b border-[var(--border-subtle)] pb-3 -mb-3">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="truncate font-semibold text-[var(--text)]">{t.name}</span>
-                      <span className="flex-shrink-0 text-[11px] text-[var(--text-muted)]">{when(t.lastAt)}</span>
+                      <span className={`flex-shrink-0 text-[11px] ${t.unread ? 'font-semibold text-[var(--primary)]' : 'text-[var(--text-muted)]'}`}>{when(t.lastAt)}</span>
                     </span>
                     <span className="flex items-center gap-2">
                       <span className={`flex-1 min-w-0 text-[13px] flex items-center gap-1.5 ${t.unread ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>
-                        <span aria-hidden className={`inline-block w-2.5 h-2.5 flex-shrink-0 rounded-[3px] ${t.unread ? 'bg-[var(--primary)]' : 'border-[1.5px] border-[var(--text-muted)]'}`} />
-                        <span className="truncate">{t.unread ? (t.unread > 1 ? `${t.unread} new chats` : 'New chat') : `${t.lastMine ? 'You: ' : ''}${t.lastBody}`}</span>
+                        <span className="truncate">{t.lastMine ? '✓ ' : ''}{t.lastBody}</span>
                       </span>
-                      {t.unread > 0 && <span className="sr-only">{t.unread} unread</span>}
+                      {t.unread > 0 && <span className="flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full accent-gradient text-[11px] font-bold flex items-center justify-center" aria-label={`${t.unread} unread`}>{t.unread}</span>}
                     </span>
                   </span>
                 </button>

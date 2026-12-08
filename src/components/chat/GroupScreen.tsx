@@ -249,9 +249,10 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
           const tone = m.mine ? 'var(--primary)' : memberColour(m.senderId);
           return (
             <div key={m.id} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${showName ? 'pt-2' : ''}`}>
-              {showName && <span className="block text-[11px] font-bold uppercase tracking-wide mb-0.5" style={{ color: tone }}>{m.mine ? 'Me' : m.sender}</span>}
+
               <div className={`flex items-start gap-1 max-w-[85%] ${m.mine ? 'flex-row-reverse' : ''}`}>
-                <div className={`min-w-0 py-0.5 text-[var(--text)] ${m.mine ? 'pr-2.5 border-r-2' : 'pl-2.5 border-l-2'}`} style={{ borderColor: tone }}>
+                <div className={`min-w-0 px-3 py-1.5 mt-0.5 text-left shadow-sm text-[var(--text)] ${m.mine ? 'rounded-2xl rounded-br-md bg-[var(--primary-light)]' : 'rounded-2xl rounded-bl-md bg-[var(--surface)] border border-[var(--border-subtle)]'}`}>
+                  {showName && !m.mine && <span className="block text-[12px] font-bold" style={{ color: tone }}>{m.sender}</span>}
                   <span className="sr-only">{m.mine ? 'You said: ' : `${m.sender} said: `}</span>
                   {m.replyTo !== null && (
                     <p className={"mb-1 rounded-lg bg-[var(--bg-secondary)] px-2 py-1 text-xs line-clamp-2 break-words text-[var(--text-muted)]"}>
@@ -736,20 +737,20 @@ export function GroupScreen({ api, view, onView }: { api: GroupApi; view: GroupV
     <div className="content-wrapper py-3 max-w-5xl mx-auto">
       <div className="md:grid md:grid-cols-[320px_minmax(0,1fr)] md:gap-4 md:h-[calc(100vh-215px)] md:min-h-[460px]">
         <section aria-label="Group list" className="flex flex-col min-h-0">
-          <MessagesSwitch active="groups" />
           <div className="flex items-center justify-between mb-2">
-            <h1 className="text-2xl font-display font-bold text-[var(--text)]">Groups</h1>
-            <button type="button" onClick={() => onView({ kind: 'create' })} className={`${small} text-[var(--primary)]`}>+ New group</button>
+            <h1 className="text-2xl font-display font-bold text-[var(--text)]">Chats</h1>
+            <button type="button" onClick={() => onView({ kind: 'create' })} className="min-h-[36px] px-4 rounded-full accent-gradient text-sm font-semibold">+ New group</button>
           </div>
+          <MessagesSwitch active="groups" />
           {suspended && <p role="status" className="mb-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-[var(--text)]">Your chat is suspended. You can read, report and leave, but not send or join.</p>}
-          <div role="tablist" className="grid grid-cols-2 mb-3 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
+          <div role="tablist" className="flex gap-2 mb-2">
             {([['mine', 'My groups'], ['discover', 'Discover']] as const).map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} onClick={() => onView({ kind: id === 'mine' ? 'list' : 'discover' })} className={`min-h-[44px] text-sm font-semibold border-b-[3px] ${tab === id ? 'border-[var(--primary)] text-[var(--text)]' : 'border-transparent text-[var(--text-muted)]'}`}>{label}</button>
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => onView({ kind: id === 'mine' ? 'list' : 'discover' })} className={`min-h-[32px] px-3 rounded-full text-xs font-semibold ${tab === id ? 'bg-[var(--primary-light)] text-[var(--primary)]' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}>{label}</button>
             ))}
           </div>
           {tab === 'discover' ? <Discover api={api} tick={tick} suspended={suspended} onOpen={id => onView({ kind: 'group', id })} onJoined={openGroup} fail={setNote} /> : (
             <>
-              <ul className="space-y-2 md:overflow-y-auto md:min-h-0 md:pr-1">
+              <ul className="md:overflow-y-auto md:min-h-0 md:pr-1">
                 {groups?.map(g => {
                   const badge = g.unread + g.waiting;
                   return (
@@ -761,17 +762,17 @@ export function GroupScreen({ api, view, onView }: { api: GroupApi; view: GroupV
                           <button type="button" onClick={async () => { try { await api.leave(g.id); setNote('Request cancelled'); await changedHere(); } catch (e) { setNote(chatErrorText(e, 'group')); } }} className={`${small} text-red-600`}>Cancel</button>
                         </div>
                       ) : (
-                        <button type="button" onClick={() => onView({ kind: 'group', id: g.id })} aria-current={current?.id === g.id || undefined} className={`${card} w-full flex items-center gap-3 p-3 text-left ${current?.id === g.id ? '!border-[var(--primary)]' : ''}`}>
+                        <button type="button" onClick={() => onView({ kind: 'group', id: g.id })} aria-current={current?.id === g.id || undefined} className={`w-full flex items-center gap-3 px-1 py-3 text-left hover:bg-[var(--surface-hover)] ${current?.id === g.id ? 'bg-[var(--surface-hover)]' : ''}`}>
                           <Avatar name={g.name} />
-                          <span className="flex-1 min-w-0">
+                          <span className="flex-1 min-w-0 self-stretch flex flex-col justify-center border-b border-[var(--border-subtle)] pb-3 -mb-3">
                             <span className="flex items-baseline justify-between gap-2">
                               <span className="truncate font-semibold text-[var(--text)]">{g.name}</span>
-                              <span className="flex-shrink-0 text-[11px] text-[var(--text-muted)]">{when(g.lastAt)}</span>
+                              <span className={`flex-shrink-0 text-[11px] ${g.unread && !g.muted ? 'font-semibold text-[var(--primary)]' : 'text-[var(--text-muted)]'}`}>{when(g.lastAt)}</span>
                             </span>
                             <span className="flex items-center gap-2">
                               <span className={`flex-1 truncate text-sm ${g.unread && !g.muted ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>{g.lastBody ? `${g.lastSender}: ${g.lastBody}` : 'No messages yet'}</span>
                               {g.muted && <span className="flex-shrink-0 text-[11px] text-[var(--text-muted)]">Muted</span>}
-                              {badge > 0 && <span aria-label={`${g.unread} unread${g.waiting ? `, ${g.waiting} waiting to join` : ''}`} className={`flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full text-xs font-bold flex items-center justify-center ${g.muted && !g.waiting ? 'bg-[var(--bg-secondary)] text-[var(--text-muted)]' : 'bg-[var(--primary)] text-[var(--bg)]'}`}>{badge > 99 ? '99+' : badge}</span>}
+                              {badge > 0 && <span aria-label={`${g.unread} unread${g.waiting ? `, ${g.waiting} waiting to join` : ''}`} className={`flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full text-xs font-bold flex items-center justify-center ${g.muted && !g.waiting ? 'bg-[var(--bg-secondary)] text-[var(--text-muted)]' : 'accent-gradient'}`}>{badge > 99 ? '99+' : badge}</span>}
                             </span>
                           </span>
                         </button>

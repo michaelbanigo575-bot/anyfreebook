@@ -109,6 +109,10 @@ self.addEventListener('push', (event) => {
       badge: '/icon-192.png',
       tag: data.tag ? String(data.tag).slice(0, 60) : undefined,
       renotify: !!data.tag,
+      // a call keeps ringing on screen until answered or declined, and buzzes like a phone
+      requireInteraction: !!data.call,
+      vibrate: data.call ? [800, 400, 800, 400, 800, 400, 800] : undefined,
+      actions: data.call ? [{ action: 'answer', title: 'Answer' }, { action: 'decline', title: 'Decline' }] : undefined,
       data: { url: typeof data.url === 'string' ? data.url : '/' },
     })
   );
@@ -116,6 +120,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  if (event.action === 'decline') return;
   // only ever open a page on this site
   let target = '/';
   try {

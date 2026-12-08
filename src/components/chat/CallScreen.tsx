@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, type IconName } from '@/components/icons';
 import { createClient } from '@/lib/supabase/client';
+import { enablePush, pushSupported } from '@/lib/push/client';
 import { CallEngine, callAdapter, type Person, type View } from '@/lib/rtc/engine';
 
 const MESSAGES: Record<string, string> = {
@@ -125,7 +126,8 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
       const t = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
       setOutcome(r.reason === 'declined' ? 'Call declined' : r.reason === 'missed' ? 'No answer' : r.answered ? `Call ended · ${t(r.seconds)}` : 'Call ended');
     });
-    const close = setTimeout(() => closeRef.current(), 2500);
+    const asking = pushSupported() && typeof Notification !== 'undefined' && Notification.permission === 'default';
+    const close = setTimeout(() => closeRef.current(), asking ? 20000 : 2500);
     return () => { live = false; clearTimeout(close); };
   }, [ended, wasGroup, callId]);
   useEffect(() => { if (isLive) setSince(t => t ?? Date.now()); }, [isLive]);
@@ -200,6 +202,9 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
           <p className="text-lg font-semibold">{v!.state === 'ended' ? (outcome || 'The call has ended.') : MESSAGES[v!.state === 'removed' ? 'call-removed' : v!.error] || 'This call is not available.'}</p>
           <button type="button" onClick={onClose} className="min-h-[44px] rounded-xl bg-white px-6 font-semibold text-black">Back to chat</button>
+          {pushSupported() && typeof Notification !== 'undefined' && Notification.permission === 'default' && (
+            <button type="button" onClick={() => void enablePush()} className="min-h-[44px] rounded-xl bg-white/10 px-6 text-sm font-semibold">🔔 Ring me even when the site is closed</button>
+          )}
         </div>
       ) : duo ? (
         <div className="relative min-h-0 flex-1 overflow-hidden" onClick={() => videoOn && setChrome(c => !c)}>

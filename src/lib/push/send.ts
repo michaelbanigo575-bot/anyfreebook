@@ -9,7 +9,7 @@ import { buildPushPayload, type PushSubscription, type VapidKeys } from '@block6
  */
 
 export interface PushTarget { endpoint: string; p256dh: string; auth: string }
-export interface PushMessageData { title: string; body: string; url: string; tag?: string }
+export interface PushMessageData { title: string; body: string; url: string; tag?: string; /** rings like a call: stays on screen, Answer/Decline */ call?: boolean }
 
 const SERVICES = [
   /^fcm\.googleapis\.com$/,
@@ -38,7 +38,7 @@ export async function sendPush(target: PushTarget, data: PushMessageData, keys: 
   if (!isPushService(target.endpoint)) return { ok: false, gone: true };
   try {
     const subscription: PushSubscription = { endpoint: target.endpoint, expirationTime: null, keys: { p256dh: target.p256dh, auth: target.auth } };
-    const payload = await buildPushPayload({ data: JSON.stringify(data), options: { ttl: 3600, urgency: 'normal' } }, subscription, keys);
+    const payload = await buildPushPayload({ data: JSON.stringify(data), options: { ttl: data.call ? 45 : 3600, urgency: data.call ? 'high' : 'normal' } }, subscription, keys);
     const res = await fetch(target.endpoint, { ...payload, signal: AbortSignal.timeout(8000) });
     return { ok: res.ok, gone: res.status === 404 || res.status === 410 };
   } catch {

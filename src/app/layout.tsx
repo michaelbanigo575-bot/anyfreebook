@@ -10,6 +10,7 @@ import { ErrorMonitor } from '@/components/ErrorMonitor';
 import { ReadingReminderProvider } from '@/components/ReadingReminderProvider';
 import { AuthProvider } from '@/components/AuthProvider';
 import { IncomingCall } from '@/components/chat/IncomingCall';
+import { CallHost } from '@/components/chat/CallHost';
 import { BackButton } from '@/components/BackButton';
 import { PublicOnly } from '@/components/PublicChrome';
 import { themeBootstrapScript } from '@/lib/themes';
@@ -114,6 +115,7 @@ export default function RootLayout({
         <AuthProvider>
           <ThemeProvider>
             <AudioProvider>
+            <CallHost>
               <Navbar />
               <main className="flex-1">
                 <PublicOnly><BackButton /></PublicOnly>
@@ -125,6 +127,7 @@ export default function RootLayout({
               <PublicOnly><IncomingCall /></PublicOnly>
               <PublicOnly><ReadingReminderProvider /></PublicOnly>
               <PublicOnly><Footer /></PublicOnly>
+            </CallHost>
             </AudioProvider>
           </ThemeProvider>
         </AuthProvider>

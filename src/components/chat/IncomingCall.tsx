@@ -5,7 +5,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { createClient } from '@/lib/supabase/client';
 import { CHAT_ENABLED } from '@/lib/chat/types';
 import { Icon } from '@/components/icons';
-import { CallScreen } from '@/components/chat/CallScreen';
+import { useCallHost } from '@/components/chat/CallHost';
 
 type Ring = { call_id: string; video: boolean; conversation_id: string; caller_name: string; caller_avatar: string | null };
 
@@ -36,7 +36,8 @@ function useRingtone(on: boolean) {
 export function IncomingCall() {
   const { user } = useAuth();
   const [ring, setRing] = useState<Ring | null>(null);
-  const [answered, setAnswered] = useState<{ ring: Ring; video: boolean } | null>(null);
+  const host = useCallHost();
+  const answered = host.active;
   const declined = useRef(new Set<string>());
 
   useEffect(() => {
@@ -55,7 +56,8 @@ export function IncomingCall() {
 
   useRingtone(!!ring && !answered);
 
-  if (answered) return <CallScreen callId={answered.ring.call_id} video={answered.video} title={answered.ring.caller_name} onClose={() => { declined.current.add(answered.ring.call_id); setAnswered(null); setRing(null); }} />;
+  const answer = (video: boolean) => { declined.current.add(ring!.call_id); host.open({ id: ring!.call_id, video, title: ring!.caller_name }); setRing(null); };
+  if (answered) return null;
   if (!ring) return null;
 
   const decline = () => { declined.current.add(ring.call_id); setRing(null); void createClient().rpc('call_decline', { p_call: ring.call_id }); };
@@ -76,12 +78,12 @@ export function IncomingCall() {
         </div>
         {ring.video && (
           <div className="flex flex-col items-center gap-2">
-            <button type="button" onClick={() => setAnswered({ ring, video: false })} aria-label="Answer with sound only" className="flex h-16 w-16 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"><Icon name="phone" size={28} /></button>
+            <button type="button" onClick={() => answer(false)} aria-label="Answer with sound only" className="flex h-16 w-16 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"><Icon name="phone" size={28} /></button>
             <span className="text-xs text-white/70">Voice only</span>
           </div>
         )}
         <div className="flex flex-col items-center gap-2">
-          <button type="button" onClick={() => setAnswered({ ring, video: ring.video })} aria-label="Answer" className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 hover:bg-emerald-500"><Icon name={ring.video ? 'video' : 'phone'} size={28} /></button>
+          <button type="button" onClick={() => answer(ring.video)} aria-label="Answer" className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 hover:bg-emerald-500"><Icon name={ring.video ? 'video' : 'phone'} size={28} /></button>
           <span className="text-xs text-white/70">Answer</span>
         </div>
       </div>

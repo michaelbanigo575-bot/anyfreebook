@@ -1,9 +1,9 @@
 'use client';
 
+import { useCallHost } from './CallHost';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Icon } from '@/components/icons';
-import { CallScreen } from './CallScreen';
 import type { MediaTarget } from '@/lib/chat/media';
 
 type Open = { callId: string; video: boolean; people: number; iAmIn: boolean };
@@ -14,10 +14,12 @@ type Open = { callId: string; video: boolean; people: number; iAmIn: boolean };
  */
 export function useCalls(target: MediaTarget | undefined, title: string): { buttons: ReactNode; banner: ReactNode; screen: ReactNode; start?: (video: boolean) => Promise<void>; ended: number } {
   const [open, setOpen] = useState<Open | null>(null);
-  const [active, setActive] = useState<{ id: string; video: boolean } | null>(null);
+  const host = useCallHost();
+  const active = host.active;
+  const setActive = (a: { id: string; video: boolean }) => host.open({ ...a, title });
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
-  const [ended, setEnded] = useState(0);
+  const ended = host.ended;
   const conversation = target?.conversation ?? null, group = target?.group ?? null;
 
   const look = useCallback(async () => {
@@ -32,7 +34,7 @@ export function useCalls(target: MediaTarget | undefined, title: string): { butt
     if (!conversation && !group) return;
     const t = setInterval(() => { if (!document.hidden) void look(); }, 8000);
     return () => clearInterval(t);
-  }, [look, conversation, group]);
+  }, [look, conversation, group, ended]);
 
   if (!target || typeof RTCPeerConnection === 'undefined') return { buttons: null, banner: null, screen: null, ended };
 
@@ -70,6 +72,6 @@ export function useCalls(target: MediaTarget | undefined, title: string): { butt
         <button type="button" onClick={() => setActive({ id: open.callId, video: open.video })} className="min-h-[40px] rounded-full bg-emerald-600 px-4 font-semibold text-white">Join</button>
       </div>
     ) : null,
-    screen: active ? <CallScreen callId={active.id} video={active.video} title={title} onClose={() => { setActive(null); setEnded(n => n + 1); void look(); }} /> : null,
+    screen: null,
   };
 }

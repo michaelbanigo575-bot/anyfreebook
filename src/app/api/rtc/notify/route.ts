@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     const name = String(t.caller_name || 'Someone').slice(0, 40);
     const what = t.video ? 'video call' : 'call';
     const title = t.group_name ? `${name} started a ${what} in ${String(t.group_name).slice(0, 40)}` : `${name} is calling`;
-    const result = await sendPush(t, { title, body: 'Tap to join.', url: '/messages', tag: `call-${g.call}` }, keys);
+    const result = await sendPush(t, { title, body: t.group_name ? 'Tap to join.' : 'Tap to answer.', url: `/messages?answer=${g.call}${t.video ? '&video=1' : ''}`, tag: `call-${g.call}`, call: !t.group_name }, keys);
     if (result.ok) sent++;
     await g.service.rpc('push_result', { p_endpoint: t.endpoint, p_ok: result.ok, p_gone: result.gone });
   }));

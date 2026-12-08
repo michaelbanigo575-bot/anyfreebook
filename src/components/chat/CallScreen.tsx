@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, type IconName } from '@/components/icons';
+import { createClient } from '@/lib/supabase/client';
 import { CallEngine, callAdapter, type Person, type View } from '@/lib/rtc/engine';
 
 const MESSAGES: Record<string, string> = {
@@ -110,6 +111,23 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
   const [since, setSince] = useState<number | null>(null);
   const [now, setNow] = useState(0);
   const isLive = v?.state === 'live' && !!other;
+  const [outcome, setOutcome] = useState<string>('');
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
+  const ended = !!v && v.state === 'ended';
+  const wasGroup = !!v?.group;
+  useEffect(() => {
+    if (!ended || wasGroup) return;
+    let live = true;
+    void createClient().rpc('call_outcome', { p_call: callId }).then(({ data }) => {
+      const r = Array.isArray(data) ? data[0] : null;
+      if (!live || !r) return;
+      const t = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      setOutcome(r.reason === 'declined' ? 'Call declined' : r.reason === 'missed' ? 'No answer' : r.answered ? `Call ended · ${t(r.seconds)}` : 'Call ended');
+    });
+    const close = setTimeout(() => closeRef.current(), 2500);
+    return () => { live = false; clearTimeout(close); };
+  }, [ended, wasGroup, callId]);
   useEffect(() => { if (isLive) setSince(t => t ?? Date.now()); }, [isLive]);
   useEffect(() => { if (!since) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [since]);
   const secs = since && now ? Math.max(0, Math.floor((now - since) / 1000)) : 0;
@@ -135,7 +153,7 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
 
       {over ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-          <p className="text-lg font-semibold">{v!.state === 'ended' ? 'The call has ended.' : MESSAGES[v!.state === 'removed' ? 'call-removed' : v!.error] || 'This call is not available.'}</p>
+          <p className="text-lg font-semibold">{v!.state === 'ended' ? (outcome || 'The call has ended.') : MESSAGES[v!.state === 'removed' ? 'call-removed' : v!.error] || 'This call is not available.'}</p>
           <button type="button" onClick={onClose} className="min-h-[44px] rounded-xl bg-white px-6 font-semibold text-black">Back to chat</button>
         </div>
       ) : duo ? (

@@ -58,7 +58,7 @@ export function IncomingCall() {
   if (answered) return <CallScreen callId={answered.ring.call_id} video={answered.video} title={answered.ring.caller_name} onClose={() => { declined.current.add(answered.ring.call_id); setAnswered(null); setRing(null); }} />;
   if (!ring) return null;
 
-  const decline = () => { declined.current.add(ring.call_id); setRing(null); };
+  const decline = () => { declined.current.add(ring.call_id); setRing(null); void createClient().rpc('call_decline', { p_call: ring.call_id }); };
   const initial = (ring.caller_name.trim()[0] || '?').toUpperCase();
   return (
     <div role="alertdialog" aria-label={`Incoming ${ring.video ? 'video ' : ''}call from ${ring.caller_name}`} className="fixed inset-0 z-[96] flex flex-col items-center justify-between bg-black px-6 text-white" style={{ height: '100dvh', paddingTop: 'max(3rem, env(safe-area-inset-top))', paddingBottom: 'max(2.5rem, env(safe-area-inset-bottom))' }}>

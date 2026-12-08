@@ -12,11 +12,12 @@ type Open = { callId: string; video: boolean; people: number; iAmIn: boolean };
  * Call buttons for the top of a chat or group, a "call in progress" bar, and the call screen itself.
  * Pass no target where the chat cannot carry calls (a request that was not accepted yet).
  */
-export function useCalls(target: MediaTarget | undefined, title: string): { buttons: ReactNode; banner: ReactNode; screen: ReactNode } {
+export function useCalls(target: MediaTarget | undefined, title: string): { buttons: ReactNode; banner: ReactNode; screen: ReactNode; start?: (video: boolean) => Promise<void>; ended: number } {
   const [open, setOpen] = useState<Open | null>(null);
   const [active, setActive] = useState<{ id: string; video: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const [ended, setEnded] = useState(0);
   const conversation = target?.conversation ?? null, group = target?.group ?? null;
 
   const look = useCallback(async () => {
@@ -33,7 +34,7 @@ export function useCalls(target: MediaTarget | undefined, title: string): { butt
     return () => clearInterval(t);
   }, [look, conversation, group]);
 
-  if (!target || typeof RTCPeerConnection === 'undefined') return { buttons: null, banner: null, screen: null };
+  if (!target || typeof RTCPeerConnection === 'undefined') return { buttons: null, banner: null, screen: null, ended };
 
   const start = async (video: boolean) => {
     if (busy) return;
@@ -52,6 +53,8 @@ export function useCalls(target: MediaTarget | undefined, title: string): { butt
 
   const round = 'flex h-11 w-11 items-center justify-center rounded-xl text-[var(--primary)] hover:bg-[var(--surface-hover)] disabled:opacity-40';
   return {
+    start,
+    ended,
     buttons: (
       <>
         <button type="button" disabled={busy} onClick={() => void start(false)} aria-label={`Voice call ${title}`} className={round}><Icon name="phone" size={20} /></button>
@@ -59,14 +62,14 @@ export function useCalls(target: MediaTarget | undefined, title: string): { butt
       </>
     ),
     banner: note ? (
-      <p role="status" className="bg-amber-50 px-4 py-2 text-sm text-amber-900">{note}</p>
+      <p role="status" className="bg-[var(--bg-secondary)] px-4 py-2 text-sm text-[var(--text)]">{note}</p>
     ) : open && !active ? (
-      <div className="flex items-center gap-3 border-b border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-900" role="status">
+      <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-4 py-2 text-sm text-[var(--text)]" role="status">
         <Icon name={open.video ? 'video' : 'phone'} size={18} />
         <span className="flex-1">{open.video ? 'Video' : 'Voice'} call in progress · {open.people} {open.people === 1 ? 'person' : 'people'}</span>
-        <button type="button" onClick={() => setActive({ id: open.callId, video: open.video })} className="min-h-[44px] rounded-lg bg-emerald-600 px-4 font-semibold text-white">Join</button>
+        <button type="button" onClick={() => setActive({ id: open.callId, video: open.video })} className="min-h-[40px] rounded-full bg-emerald-600 px-4 font-semibold text-white">Join</button>
       </div>
     ) : null,
-    screen: active ? <CallScreen callId={active.id} video={active.video} title={title} onClose={() => { setActive(null); void look(); }} /> : null,
+    screen: active ? <CallScreen callId={active.id} video={active.video} title={title} onClose={() => { setActive(null); setEnded(n => n + 1); void look(); }} /> : null,
   };
 }

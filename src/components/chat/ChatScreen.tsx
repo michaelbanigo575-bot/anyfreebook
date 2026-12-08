@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { FocusPopup } from '@/components/ShareSheet';
@@ -14,6 +14,16 @@ import { MediaBubble, useMediaTools } from './MediaParts';
 import type { MediaTarget } from '@/lib/chat/media';
 import { notifyMessage } from '@/lib/push/client';
 import { useCalls } from './CallParts';
+
+type CallLine = { call_id: string; video: boolean; mine: boolean; started_at: string; answered: boolean; reason: string | null; seconds: number };
+const callWords = (c: CallLine) => {
+  const kind = c.video ? 'Video call' : 'Voice call';
+  const len = `${Math.floor(c.seconds / 60)}:${String(c.seconds % 60).padStart(2, '0')}`;
+  if (c.answered) return `${kind} · ${len}`;
+  if (c.reason === 'declined') return c.mine ? `${kind} · declined` : `Declined ${kind.toLowerCase()}`;
+  return c.mine ? `${kind} · no answer` : `Missed ${kind.toLowerCase()}`;
+};
+import { createClient } from '@/lib/supabase/client';
 
 /** What is open: nothing, a conversation, a first message to someone, or settings. */
 export type ChatView = { kind: 'inbox' } | { kind: 'thread'; id: string } | { kind: 'new'; to: string } | { kind: 'settings' };
@@ -205,6 +215,27 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
 
   const waiting = thread.status === 'pending' && !thread.isRequest;
   const calls = useCalls(thread.status === 'active' ? { conversation: thread.id } : undefined, thread.name);
+  const [callLines, setCallLines] = useState<CallLine[]>([]);
+  useEffect(() => {
+    let live = true;
+    void createClient().rpc('call_history', { p_conversation: thread.id }).then(({ data }) => {
+      if (live && Array.isArray(data)) setCallLines((data as CallLine[]).slice().reverse());
+    });
+    return () => { live = false; };
+  }, [thread.id, calls.ended]);
+  const callLine = (c: CallLine) => {
+    const missed = !c.answered && !c.mine;
+    return (
+      <div key={`call-${c.call_id}`} className={`flex ${c.mine ? 'justify-end' : 'justify-start'} pt-2`}>
+        <button type="button" disabled={!calls.start} onClick={() => void calls.start?.(c.video)} aria-label={`${callWords(c)}. Call back`}
+          className={`flex items-center gap-2 rounded-2xl px-3 py-2 text-sm shadow-sm ${c.mine ? 'rounded-br-md bg-[var(--primary-light)]' : 'rounded-bl-md bg-[var(--surface)] border border-[var(--border-subtle)]'} ${missed ? 'text-[var(--danger)]' : 'text-[var(--text)]'}`}>
+          <span aria-hidden>{c.video ? '📹' : '📞'}</span>
+          <span className="font-medium">{callWords(c)}</span>
+          <span className="text-[10px] text-[var(--text-muted)]">{when(c.started_at)}</span>
+        </button>
+      </div>
+    );
+  };
 
   return (
     <section aria-label={`Chat with ${thread.name}`} className="flex flex-col h-full min-h-0">
@@ -237,10 +268,14 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
         }}>
         {log === null && <p className="text-center text-sm text-[var(--text-muted)] py-8">Loading messages…</p>}
         {log?.map((m, i) => {
+          const T = (x: string) => Date.parse(x);
+          const before = callLines.filter(c => T(c.started_at) <= T(m.at) && (i === 0 || T(c.started_at) > T(log[i - 1].at)));
           // Snapchat-style: no bubbles. A coloured name starts each run of messages from one person,
           // and a thin line in the same colour runs beside them.
           const first = i === 0 || log[i - 1].mine !== m.mine;
           return (
+            <Fragment key={m.id}>
+            {before.map(callLine)}
             <div key={m.id} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${first ? 'pt-2' : ''}`}>
               <div className={`max-w-[80%] px-3 py-1.5 mt-0.5 text-left shadow-sm ${m.mine ? 'rounded-2xl rounded-br-md bg-[var(--primary-light)] text-[var(--text)]' : 'rounded-2xl rounded-bl-md bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text)]'}`}>
                 <span className="sr-only">{m.mine ? 'You said: ' : `${thread.name} said: `}</span>
@@ -249,8 +284,10 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
                 <p className="text-right text-[10px] text-[var(--text-muted)]">{when(m.at)}{m.mine ? ' ✓' : ''}</p>
               </div>
             </div>
+            </Fragment>
           );
         })}
+        {log && callLines.filter(c => !log.length || Date.parse(c.started_at) > Date.parse(log[log.length - 1].at)).map(callLine)}
       </div>
       {newBelow && (
         <div className="relative h-0">

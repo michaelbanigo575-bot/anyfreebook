@@ -9,6 +9,7 @@ import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { ErrorMonitor } from '@/components/ErrorMonitor';
 import { ReadingReminderProvider } from '@/components/ReadingReminderProvider';
 import { AuthProvider } from '@/components/AuthProvider';
+import { IncomingCall } from '@/components/chat/IncomingCall';
 import { BackButton } from '@/components/BackButton';
 import { PublicOnly } from '@/components/PublicChrome';
 import { themeBootstrapScript } from '@/lib/themes';
@@ -121,6 +122,7 @@ export default function RootLayout({
               <PublicOnly><AudioPlayerBar /></PublicOnly>
               <PublicOnly><PWAInstallPrompt /></PublicOnly>
               <ErrorMonitor />
+              <PublicOnly><IncomingCall /></PublicOnly>
               <PublicOnly><ReadingReminderProvider /></PublicOnly>
               <PublicOnly><Footer /></PublicOnly>
             </AudioProvider>

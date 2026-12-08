@@ -18,7 +18,7 @@ const MESSAGES: Record<string, string> = {
 
 export function Video({ stream, mirror, className = '' }: { stream: MediaStream; mirror?: boolean; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => { if (ref.current && ref.current.srcObject !== stream) ref.current.srcObject = stream; }, [stream]);
+  useEffect(() => { const el = ref.current; if (!el) return; if (el.srcObject !== stream) el.srcObject = stream; void el.play().catch(() => undefined); }, [stream]);
   return <video ref={ref} autoPlay playsInline muted className={`${className} ${mirror ? '-scale-x-100' : ''}`} />;
 }
 

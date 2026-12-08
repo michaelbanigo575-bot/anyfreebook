@@ -19,7 +19,7 @@ export type Person = {
 
 export type View = {
   state: CallState; error: string; people: Person[]; audio: Record<string, MediaStream>; video: Record<string, MediaStream>;
-  speaking: string | null; host: boolean; group: boolean; max: number; mic: boolean; cam: boolean; hand: boolean;
+  speaking: string | null; host: boolean; group: boolean; max: number; mic: boolean; cam: boolean; hand: boolean; facing: 'user' | 'environment';
   dataSaver: boolean; autoSaver: boolean; micDenied: boolean; hostMutedMe: boolean; onStage: boolean; invited: boolean; recording: boolean;
   screen: Record<string, MediaStream>; sharing: boolean;
 };
@@ -100,7 +100,7 @@ export class CallEngine {
   private lastRosterOk = 0;
   private v: View = {
     state: 'connecting', error: '', people: [], audio: {}, video: {}, speaking: null, host: false, group: false, max: 2,
-    mic: true, cam: false, hand: false, dataSaver: false, autoSaver: false, micDenied: false, hostMutedMe: false, onStage: false, invited: false, recording: false, screen: {}, sharing: false,
+    mic: true, cam: false, hand: false, facing: 'user', dataSaver: false, autoSaver: false, micDenied: false, hostMutedMe: false, onStage: false, invited: false, recording: false, screen: {}, sharing: false,
   };
 
   constructor(private a: Adapter, private wantVideo: boolean, private listen: boolean, private onChange: (v: View) => void) {}
@@ -242,7 +242,7 @@ export class CallEngine {
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 }, facingMode: 'user' } });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 }, facingMode: this.v.facing } });
       this.camTrack = stream.getVideoTracks()[0];
       if (this.videoTx) await this.videoTx.sender.replaceTrack(this.camTrack);
       else {
@@ -287,6 +287,19 @@ export class CallEngine {
       await this.announce();
       return true;
     } catch { this.screenTrack?.stop(); this.screenTrack = null; this.set({ sharing: false }); return false; }
+  }
+
+  /** Phones: swaps between the front and back camera without dropping the call. */
+  async flipCamera() {
+    if (!this.v.cam || !this.camTrack || this.stopped) return;
+    const facing = this.v.facing === 'user' ? 'environment' : 'user';
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 }, facingMode: { exact: facing } } });
+      const next = stream.getVideoTracks()[0];
+      await this.videoTx?.sender.replaceTrack(next);
+      this.camTrack.stop(); this.camTrack = next;
+      this.set({ facing });
+    } catch { /* this device has only one camera */ }
   }
 
   setHand(up: boolean) { this.set({ hand: up }); void this.pushState(); }

@@ -49,7 +49,7 @@ export function useCalls(target: MediaTarget | undefined, title: string): { butt
       if (fresh) void fetch('/api/rtc/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ call: data }) }).catch(() => undefined);
     } catch (e) {
       const m = e instanceof Error ? e.message : '';
-      setNote(/slow-down/.test(m) ? 'You have started a lot of calls. Try again later.' : /timed-out/.test(m) ? 'You are on a timeout in this group.' : 'This call is not available.');
+      setNote(/busy/.test(m) ? `${title} is on another call. Try again later.` : /slow-down/.test(m) ? 'You have started a lot of calls. Try again later.' : /timed-out/.test(m) ? 'You are on a timeout in this group.' : 'This call is not available.');
     } finally { setBusy(false); }
   };
 

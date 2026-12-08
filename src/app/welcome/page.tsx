@@ -19,6 +19,12 @@ const THINGS = [
   ] : []),
 ];
 
+const INTERESTS: [string, string][] = [
+  ['Medicine', 'medicine'], ['Law', 'law'], ['Novels', 'novel'], ['WAEC / JAMB', 'WAEC JAMB'],
+  ['Technology', 'programming'], ['Business', 'business'], ['History', 'history'], ['Science', 'science'],
+  ['Engineering', 'engineering'], ['Poetry', 'poetry'],
+];
+
 const RULES = [
   'Be kind and respectful.',
   'Share only material you’re allowed to share.',
@@ -32,6 +38,14 @@ export default function WelcomePage() {
     <div className="content-wrapper py-6 max-w-2xl mx-auto">
       <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">📚 Welcome to ANYFREEBOOK</h1>
       <p className="mt-2 text-[var(--text-secondary)]">A place to read, learn and study together.</p>
+
+      <h2 className="mt-6 text-xl font-display font-semibold text-[var(--text)]">Pick what you like</h2>
+      <p className="mt-1 text-sm text-[var(--text-muted)]">Tap a subject to see free books in it.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {INTERESTS.map(([label, q]) => (
+          <Link key={label} href={`/search?q=${encodeURIComponent(q)}`} className="min-h-[40px] inline-flex items-center rounded-full bg-[var(--bg-secondary)] px-4 text-sm font-semibold text-[var(--text)] ring-1 ring-[var(--border-subtle)] hover:ring-[var(--primary)]">{label}</Link>
+        ))}
+      </div>
 
       <h2 className="mt-6 text-xl font-display font-semibold text-[var(--text)]">What you can do</h2>
       <ul className="mt-2 space-y-2">

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CopyButton } from '@/components/CopyButton';
 import Link from 'next/link';
 import { cardClass, primaryButtonClass } from '@/lib/ui';
 import { SOURCE_REGISTRY } from '@/lib/api/sources';
@@ -106,6 +107,7 @@ export default function DevelopersPage() {
 # "tier": "borrow"    -> a loan, not a download
 # "tier": "unverified"-> a catalogue record; links[] points at the source`}
         </pre>
+        <CopyButton text={'curl "https://anyfreebook.com/api/v1/search?q=pride+and+prejudice&limit=3"'} />
       </section>
 
       {/* Endpoints */}

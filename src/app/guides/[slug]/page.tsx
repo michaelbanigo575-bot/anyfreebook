@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { GuideSteps } from '@/components/guide/GuideSteps';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { GUIDES, getGuide } from '@/lib/guides';
@@ -129,6 +130,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             dangerouslySetInnerHTML={{ __html: guide.bodyHtml }}
           />
 
+          <GuideSteps sections={guide.sections.map(x => ({ anchor: x.anchor, title: x.title }))} />
           <aside className="lg:sticky lg:top-24 self-start">
             <nav className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)] mb-3">

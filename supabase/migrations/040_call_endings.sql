@@ -177,3 +177,12 @@ revoke all on function public.call_leave(uuid), public.call_decline(uuid), publi
   public.call_roster(uuid), public.call_ringing() from public, anon;
 grant execute on function public.call_leave(uuid), public.call_decline(uuid), public.call_outcome(uuid), public.call_history(uuid),
   public.call_roster(uuid), public.call_ringing() to authenticated;
+
+-- tell the database's web API about the new functions straight away
+notify pgrst, 'reload schema';
+
+-- the result you should see under the editor: "5 of 5 call functions ready"
+select count(*) || ' of 5 call functions ready' as result
+from pg_proc
+where pronamespace = 'public'::regnamespace
+  and proname in ('call_ringing', 'call_decline', 'call_history', 'call_close', 'call_outcome');

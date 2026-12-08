@@ -148,12 +148,12 @@ export default async function CategoryPage(props: { params: Promise<{ slug: stri
         </nav>
 
         {/* Header */}
-        <div className={`rounded-2xl p-8 md:p-12 bg-gradient-to-br ${category.gradient} border border-[var(--border-subtle)] mb-5`}>
+        <div className={`rounded-2xl p-5 md:p-12 bg-gradient-to-br ${category.gradient} border border-[var(--border-subtle)] mb-5`}>
           <span className="text-5xl mb-4 block">{category.icon}</span>
-          <h1 className="text-3xl md:text-4xl font-display font-bold text-[var(--text)]">
+          <h1 className="text-2xl md:text-4xl font-display font-bold text-[var(--text)]">
             Free {category.name} Books
           </h1>
-          <p className="mt-3 text-lg text-[var(--text-secondary)] max-w-2xl">
+          <p className="mt-1 text-sm md:text-lg text-[var(--text-secondary)] max-w-2xl">
             {category.description}.{' '}
             {olTotal > 0 ? (
               <>

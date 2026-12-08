@@ -104,7 +104,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
           <div className="text-xs font-semibold uppercase tracking-widest opacity-90 mb-3">
             {guide.audience} · Free PDF guide
           </div>
-          <h1 className="text-2xl md:text-3xl font-display font-bold leading-tight mb-3">
+          <h1 className="text-2xl md:text-2xl md:text-3xl font-display font-bold leading-tight mb-3">
             {guide.title}
           </h1>
           <p className="text-base opacity-95 leading-relaxed mb-5">{guide.subtitle}</p>

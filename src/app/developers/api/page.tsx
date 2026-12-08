@@ -73,7 +73,7 @@ export default function ApiReferencePage() {
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--primary)] mb-3">
           API reference
         </p>
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-[var(--text)] mb-3">
+        <h1 className="text-2xl md:text-4xl font-display font-bold text-[var(--text)] mb-3">
           ANYFREEBOOK API v1
         </h1>
         <p className="text-[var(--text-secondary)] mb-4">

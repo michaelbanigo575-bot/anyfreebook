@@ -19,10 +19,10 @@ export default async function DiscoverPage() {
     <div className="content-wrapper py-5">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">Published on ANYFREEBOOK</h1>
+          <h1 className="text-2xl md:text-2xl md:text-3xl font-display font-bold text-[var(--text)]">Published on ANYFREEBOOK</h1>
           <p className="text-[var(--text-secondary)] mt-1">Original works posted directly by independent authors.</p>
         </div>
-        <Link href="/creators" className="px-4 py-2 rounded-xl accent-gradient text-sm font-semibold">Become an author</Link>
+        <Link href="/creators" className="px-4 py-2 rounded-full accent-gradient text-sm font-semibold">Become an author</Link>
       </div>
 
       {pubs.length === 0 ? (
@@ -30,7 +30,7 @@ export default async function DiscoverPage() {
           <p className="text-5xl mb-3">✍️</p>
           <p className="text-lg font-medium text-[var(--text-secondary)]">No published works yet — be the first</p>
           <p className="text-sm text-[var(--text-muted)] mt-1 mb-5">Publish your book, story, or guide and start earning from readers.</p>
-          <Link href="/creators" className="inline-flex px-6 py-2.5 rounded-xl bg-[var(--primary)] text-white text-sm font-semibold">Start publishing free</Link>
+          <Link href="/creators" className="inline-flex px-6 py-2.5 rounded-full accent-gradient text-sm font-semibold">Start publishing free</Link>
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">

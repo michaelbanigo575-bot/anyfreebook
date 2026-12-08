@@ -101,7 +101,7 @@ export function ApiPlayground() {
           type="button"
           onClick={run}
           disabled={busy}
-          className="px-5 py-2 rounded-lg bg-[var(--primary)] text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity"
+          className="px-5 py-2 rounded-full accent-gradient text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity"
         >
           {busy ? 'Running…' : 'Run'}
         </button>

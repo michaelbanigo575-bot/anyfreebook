@@ -36,7 +36,7 @@ const TIERS = [
     tier: 'download',
     meaning: 'A free, legally readable copy of this exact title.',
     detail: 'files[] holds the direct URLs when the source exposes one.',
-    tone: 'text-emerald-600 dark:text-emerald-400',
+    tone: 'text-[var(--success)]',
   },
   {
     tier: 'borrow',
@@ -61,7 +61,7 @@ export default function DevelopersPage() {
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--primary)] mb-3">
           For developers
         </p>
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-[var(--text)] mb-4">
+        <h1 className="text-2xl md:text-4xl font-display font-bold text-[var(--text)] mb-4">
           One free API for every open book source
         </h1>
         <p className="text-lg text-[var(--text-secondary)] mb-6">

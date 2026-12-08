@@ -103,7 +103,7 @@ export default function MyCollectionsPage() {
         <p className="text-sm text-[var(--text-muted)] mb-6">
           Reading lists sync across your devices and can be shared with anyone via a link.
         </p>
-        <a href="/login" className="inline-flex px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold">
+        <a href="/login" className="inline-flex px-6 py-2.5 rounded-full accent-gradient text-sm font-semibold">
           Sign In
         </a>
       </div>
@@ -114,7 +114,7 @@ export default function MyCollectionsPage() {
     <div className="content-wrapper py-5 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">
+          <h1 className="text-2xl md:text-2xl md:text-3xl font-display font-bold text-[var(--text)]">
             My Reading Lists
           </h1>
           <p className="text-[var(--text-muted)] mt-1">
@@ -123,7 +123,7 @@ export default function MyCollectionsPage() {
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="px-5 py-2.5 rounded-xl accent-gradient text-sm font-semibold transition-all"
+          className="px-5 py-2.5 rounded-full accent-gradient text-sm font-semibold transition-all"
         >
           + New List
         </button>
@@ -137,14 +137,14 @@ export default function MyCollectionsPage() {
               value={newTitle}
               onChange={e => setNewTitle(e.target.value)}
               placeholder="List name (e.g., 'My CS Textbooks')"
-              className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm mb-3 outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm mb-3 outline-none focus:border-[var(--primary)]"
             />
             <textarea
               value={newDesc}
               onChange={e => setNewDesc(e.target.value)}
               placeholder="Description (optional)"
               rows={3}
-              className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm mb-4 outline-none focus:border-[var(--primary)] resize-none"
+              className="w-full px-4 py-2.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm mb-4 outline-none focus:border-[var(--primary)] resize-none"
             />
             <div className="flex gap-2">
               <button
@@ -206,7 +206,7 @@ export default function MyCollectionsPage() {
               <div className="border-t border-[var(--border-subtle)] px-6 py-3 flex items-center gap-2 bg-[var(--bg-secondary)]">
                 <button
                   onClick={() => shareCollection(col)}
-                  className="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-white text-xs font-medium hover:opacity-90 transition-opacity"
+                  className="px-3 py-1.5 rounded-full accent-gradient text-xs font-medium hover:opacity-90 transition-opacity"
                 >
                   {copied === col.id ? '✓ Copied!' : '📤 Share'}
                 </button>
@@ -219,7 +219,7 @@ export default function MyCollectionsPage() {
                 <div className="flex-1" />
                 <button
                   onClick={() => deleteCollection(col.id)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--danger)] hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                 >
                   Delete
                 </button>

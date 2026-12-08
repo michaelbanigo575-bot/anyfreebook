@@ -30,7 +30,7 @@ const RULES = [
 export default function WelcomePage() {
   return (
     <div className="content-wrapper py-6 max-w-2xl mx-auto">
-      <h1 className="text-3xl font-display font-bold text-[var(--text)]">📚 Welcome to ANYFREEBOOK</h1>
+      <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">📚 Welcome to ANYFREEBOOK</h1>
       <p className="mt-2 text-[var(--text-secondary)]">A place to read, learn and study together.</p>
 
       <h2 className="mt-6 text-xl font-display font-semibold text-[var(--text)]">What you can do</h2>

@@ -53,7 +53,7 @@ export default function FreeTextbookAlternativesPage() {
         }) }}
       />
 
-      <h1 className="text-3xl md:text-4xl font-display font-bold text-[var(--text)] leading-tight">
+      <h1 className="text-2xl md:text-4xl font-display font-bold text-[var(--text)] leading-tight">
         Free Alternatives to Every Expensive Textbook
       </h1>
       <p className="mt-4 text-lg text-[var(--text-secondary)] leading-relaxed">
@@ -122,7 +122,7 @@ export default function FreeTextbookAlternativesPage() {
             { step: '3', title: 'Read or download for free', desc: 'Click "Read Free" to go directly to the source. Download in your preferred format — no sign-up, no credit card, no catch.' },
           ].map(item => (
             <div key={item.step} className="flex gap-4 p-4 rounded-xl bg-[var(--surface)] border border-[var(--border-subtle)]">
-              <div className="w-8 h-8 rounded-full bg-[var(--primary)] text-white flex items-center justify-center text-sm font-bold flex-shrink-0">
+              <div className="w-8 h-8 rounded-full accent-gradient flex items-center justify-center text-sm font-bold flex-shrink-0">
                 {item.step}
               </div>
               <div>

@@ -94,7 +94,7 @@ export function ListDetailClient({ list, initialBooks }: { list: ListInfo; initi
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[var(--primary-light)] text-[var(--primary)] mb-3">
           📋 Reading List
         </span>
-        <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">{list.title}</h1>
+        <h1 className="text-2xl md:text-2xl md:text-3xl font-display font-bold text-[var(--text)]">{list.title}</h1>
         {list.description && <p className="mt-2 text-[var(--text-secondary)]">{list.description}</p>}
         <div className="flex items-center gap-3 mt-4">
           <p className="text-sm text-[var(--text-muted)]">{books.length} book{books.length !== 1 ? 's' : ''}</p>
@@ -109,7 +109,7 @@ export function ListDetailClient({ list, initialBooks }: { list: ListInfo; initi
           {!showAdd ? (
             <button
               onClick={() => setShowAdd(true)}
-              className="px-4 py-2 rounded-xl accent-gradient text-sm font-semibold"
+              className="px-4 py-2 rounded-full accent-gradient text-sm font-semibold"
             >
               + Add books to this list
             </button>
@@ -120,7 +120,7 @@ export function ListDetailClient({ list, initialBooks }: { list: ListInfo; initi
                   value={query}
                   onChange={e => { setQuery(e.target.value); runSearch(e.target.value); }}
                   placeholder="Search books to add..."
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+                  className="flex-1 px-4 py-2.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
                 />
                 <button
                   onClick={() => { setShowAdd(false); setQuery(''); setSearchResults([]); }}
@@ -173,7 +173,7 @@ export function ListDetailClient({ list, initialBooks }: { list: ListInfo; initi
               {isOwner && (
                 <button
                   onClick={() => removeBook(b.book_id)}
-                  className="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-50 dark:bg-red-900/30 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs"
+                  className="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-50 dark:bg-red-900/30 text-[var(--danger)] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs"
                   title="Remove"
                 >
                   ✕

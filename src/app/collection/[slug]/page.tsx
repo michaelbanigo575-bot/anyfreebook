@@ -47,7 +47,7 @@ export default async function CollectionPage(props: { params: Promise<{ slug: st
         <h1 className="text-2xl md:text-3xl lg:text-4xl font-display font-bold text-[var(--text)] leading-tight">
           {collection.title}
         </h1>
-        <p className="mt-3 text-lg text-[var(--text-secondary)]">
+        <p className="mt-1 text-sm md:text-lg text-[var(--text-secondary)]">
           {collection.description}
         </p>
         <p className="mt-2 text-sm text-[var(--text-muted)]">
@@ -56,7 +56,8 @@ export default async function CollectionPage(props: { params: Promise<{ slug: st
       </div>
 
       {books.length > 0 ? (
-        <BookGrid books={books} layout="grid" />
+        <><div className="md:hidden"><BookGrid books={books} layout="list" /></div>
+        <div className="hidden md:block"><BookGrid books={books} layout="grid" /></div></>
       ) : (
         <div className="text-center py-10">
           <p className="text-5xl mb-4">📭</p>

@@ -246,12 +246,13 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
           const quoted = m.replyTo !== null ? byId.get(m.replyTo) : undefined;
           // Snapchat-style: a coloured name starts each run, a thin line in that colour runs beside it.
           const showName = log[i - 1]?.senderId !== m.senderId;
+          const last = log[i + 1]?.senderId !== m.senderId;
           const tone = m.mine ? 'var(--primary)' : memberColour(m.senderId);
           return (
-            <div key={m.id} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${showName ? 'pt-2' : ''}`}>
+            <div key={m.id} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${showName ? 'pt-2' : ''} ${i >= log.length - 1 && newestSeen.current !== 0 ? 'msg-in' : ''}`}>
 
               <div className={`flex items-start gap-1 max-w-[85%] ${m.mine ? 'flex-row-reverse' : ''}`}>
-                <div className={`min-w-0 px-3 py-1.5 mt-0.5 text-left shadow-sm text-[var(--text)] ${m.mine ? 'rounded-2xl rounded-br-md bg-[var(--primary-light)]' : 'rounded-2xl rounded-bl-md bg-[var(--surface)] border border-[var(--border-subtle)]'}`}>
+                <div className={`bub ${m.mine ? 'bub-out' : 'bub-in'} ${last ? 'tail' : ''} ${showName ? '' : 'joined'} min-w-0 px-3 py-1.5 mt-0.5 text-left`}>
                   {showName && !m.mine && <span className="block text-[12px] font-bold" style={{ color: tone }}>{m.sender}</span>}
                   <span className="sr-only">{m.mine ? 'You said: ' : `${m.sender} said: `}</span>
                   {m.replyTo !== null && (
@@ -261,7 +262,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
                   )}
                   {/* plain text only: links are never turned into something you can tap by accident */}
                   {m.mediaId ? <div className="max-w-[82%] py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}
-                  <p className="text-[10px] text-[var(--text-muted)]">{when(m.at)}</p>
+                  <p className="bub-meta text-right text-[11px]">{when(m.at)}</p>
                 </div>
                 <button type="button" onClick={() => setPicked(m)} aria-label={`Options for message from ${m.mine ? 'you' : m.sender}`} className="flex-shrink-0 w-8 h-8 rounded-full text-base text-[var(--text-muted)] opacity-60 hover:opacity-100 hover:bg-[var(--surface-hover)]">⋯</button>
               </div>

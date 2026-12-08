@@ -9,6 +9,10 @@ export const FILE_TYPES: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
 };
 export const ACCEPT = Object.keys(FILE_TYPES).map(e => `.${e}`).join(',');
+/** Chat messages (not group files) can also carry short videos. */
+export const VIDEO_TYPES: Record<string, string> = { mp4: 'video/mp4', mov: 'video/mp4', webm: 'video/webm' };
+export const CHAT_ACCEPT = `${ACCEPT},.mp4,.mov,.webm`;
+export const chatFileType = (name: string): string | null => fileType(name) || VIDEO_TYPES[name.split('.').pop()?.toLowerCase() || ''] || null;
 /** Where files are kept in storage: group id, then a random name. */
 export const FILE_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|docx|pptx|jpg|png|webp)$/;
 
@@ -25,6 +29,8 @@ export function looksLike(mime: string, head: Uint8Array): boolean {
   if (mime === 'image/jpeg') return starts([0xff, 0xd8, 0xff]);
   if (mime === 'image/png') return starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   if (mime === 'image/webp') return starts([0x52, 0x49, 0x46, 0x46]) && starts([0x57, 0x45, 0x42, 0x50], 8);
+  if (mime === 'video/mp4') return starts([0x66, 0x74, 0x79, 0x70], 4);
+  if (mime === 'video/webm') return starts([0x1a, 0x45, 0xdf, 0xa3]);
   return false;
 }
 

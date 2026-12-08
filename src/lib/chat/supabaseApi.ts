@@ -78,11 +78,26 @@ export function supabaseChatApi(userId: string): ChatApi {
       return () => { void sb.removeChannel(channel); void sb.removeChannel(groupChannel); };
     },
     async messages(threadId) {
-      const { data, error } = await sb.from('chat_messages').select('id, sender_id, body, created_at, media_id').eq('conversation_id', threadId).order('id', { ascending: false }).limit(200);
+      const [{ data, error }, reacts] = await Promise.all([
+        sb.from('chat_messages').select('id, sender_id, body, created_at, media_id, reply_to, edited_at, deleted_at').eq('conversation_id', threadId).order('id', { ascending: false }).limit(200),
+        sb.rpc('chat_reactions', { p_conversation: threadId }),
+      ]);
       if (error) throw new Error(error.message);
-      return (data || []).reverse().map((m): Message => ({ id: m.id, mine: m.sender_id === userId, body: m.body, at: m.created_at, mediaId: m.media_id ?? undefined }));
+      const byMsg = new Map<number, { emoji: string; total: number; mine: boolean }[]>();
+      for (const r of (reacts.data || []) as { message_id: number; emoji: string; total: number; mine: boolean }[]) {
+        byMsg.set(r.message_id, [...(byMsg.get(r.message_id) || []), { emoji: r.emoji, total: Number(r.total), mine: r.mine }]);
+      }
+      return (data || []).reverse().map((m): Message => ({
+        id: m.id, mine: m.sender_id === userId, body: m.body, at: m.created_at, mediaId: m.media_id ?? undefined,
+        replyTo: m.reply_to, edited: !!m.edited_at, deleted: !!m.deleted_at, reactions: byMsg.get(m.id) || [],
+      }));
     },
-    send: (threadId, body) => call('chat_send', { p_conversation: threadId, p_body: body }),
+    send: (threadId, body, replyTo) => replyTo
+      ? call('chat_reply', { p_conversation: threadId, p_body: body, p_reply: replyTo })
+      : call('chat_send', { p_conversation: threadId, p_body: body }),
+    react: (messageId, emoji) => call('chat_react', { p_message: messageId, p_emoji: emoji }),
+    edit: (messageId, body) => call('chat_edit_message', { p_message: messageId, p_body: body }),
+    remove: messageId => call('chat_delete_message', { p_message: messageId }),
     start: (toId, body) => call<string>('chat_start', { p_to: toId, p_body: body }),
     async person(id) {
       const [found] = await people([id]);

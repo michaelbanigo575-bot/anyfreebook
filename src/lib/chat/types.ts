@@ -27,7 +27,12 @@ export interface Unread {
   /** People waiting to join groups where I can approve them. */
   joinRequests?: number;
 }
-export interface Message { id: number; mine: boolean; body: string; at: string; /** A file or voice note carried by this message. */ mediaId?: string }
+export interface Message {
+  id: number; mine: boolean; body: string; at: string;
+  /** A file or voice note carried by this message. */ mediaId?: string;
+  replyTo?: number | null; edited?: boolean; deleted?: boolean;
+  reactions?: { emoji: string; total: number; mine: boolean }[];
+}
 export interface Person { id: string; name: string; handle: string | null; avatar?: string | null }
 
 export type ReportReason = 'spam' | 'harassment' | 'sexual' | 'scam' | 'underage' | 'other';
@@ -53,7 +58,11 @@ export interface ChatApi {
   /** Calls onChange when something may be new. onLive says whether the live connection is up. Returns a way to stop. */
   subscribe(onChange: () => void, onLive: (live: boolean) => void): () => void;
   messages(threadId: string): Promise<Message[]>;
-  send(threadId: string, body: string): Promise<void>;
+  send(threadId: string, body: string, replyTo?: number | null): Promise<void>;
+  /** Missing where the chat cannot do it (the sample). */
+  react?(messageId: number, emoji: string | null): Promise<void>;
+  edit?(messageId: number, body: string): Promise<void>;
+  remove?(messageId: number): Promise<void>;
   start(toId: string, body: string): Promise<string>;
   person(id: string): Promise<(Person & { mutual: boolean }) | null>;
   respond(threadId: string, accept: boolean): Promise<void>;

@@ -10,10 +10,41 @@ import {
 } from '@/lib/chat/types';
 import { CHAT_CHANGED, watchChat } from '@/lib/chat/watch';
 import { Badge, groupsUnread, useChatUnread } from './Unread';
-import { MediaBubble, useMediaTools } from './MediaParts';
+import { MediaBubble, MediaShelf, useMediaTools } from './MediaParts';
 import type { MediaTarget } from '@/lib/chat/media';
 import { notifyMessage } from '@/lib/push/client';
 import { useCalls } from './CallParts';
+import { MessageSheet, ReactionPills, useBubbleGestures } from './MessageActions';
+
+/** One private-chat bubble: tap for options, double-tap for a heart, swipe right to reply. */
+function DmBubble({ m, name, quoted, first, last, fresh, burst, onTap, onHeart, onSwipe, onJump, onToggle }: {
+  m: Message; name: string; quoted?: Message; first: boolean; last: boolean; fresh: boolean; burst: boolean;
+  onTap: () => void; onHeart: () => void; onSwipe: () => void; onJump: (id: number) => void; onToggle: (r: { emoji: string; mine: boolean }) => void;
+}) {
+  const g = useBubbleGestures({ tap: onTap, double: onHeart, swipe: onSwipe });
+  return (
+    <div id={`msg-${m.id}`} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${first ? 'pt-2' : ''} ${fresh ? 'msg-in' : ''}`}>
+      <div className="relative flex max-w-[80%] items-center">
+        {g.dx > 0 && <span aria-hidden className="absolute -left-7 text-[var(--primary)]" style={{ opacity: g.dx / 55 }}>↩</span>}
+        <div role="button" tabIndex={0} aria-label={`${m.mine ? 'You' : name}: ${m.body}. Options`} {...g.handlers} style={g.style}
+          className={`bub ${m.mine ? 'bub-out' : 'bub-in'} ${last ? 'tail' : ''} ${first ? '' : 'joined'} relative mt-0.5 select-none touch-pan-y px-3 py-1.5 text-left`}>
+          {m.replyTo != null && (
+            <button type="button" onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onJump(m.replyTo!); }}
+              className={`mb-1 block w-full rounded-lg border-l-[3px] px-2 py-1 text-left text-xs line-clamp-2 ${m.mine ? 'border-white/80 bg-white/15 text-white/90' : 'border-[var(--primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
+              {quoted ? <><span className="font-semibold">{quoted.mine ? 'You' : name}</span><br />{quoted.body}</> : 'An earlier message'}
+            </button>
+          )}
+          {m.deleted ? <p className="text-[14px] italic opacity-75">Message deleted</p>
+            : m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div>
+            : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}
+          <p className="bub-meta text-right text-[11px]">{m.edited && !m.deleted ? 'edited · ' : ''}{when(m.at)}{m.mine ? ' ✓' : ''}</p>
+          {burst && <span aria-hidden className="heart-burst">❤️</span>}
+        </div>
+      </div>
+      {!m.deleted && <ReactionPills reactions={m.reactions} mine={m.mine} onToggle={onToggle} />}
+    </div>
+  );
+}
 
 type CallLine = { call_id: string; video: boolean; mine: boolean; started_at: string; answered: boolean; reason: string | null; seconds: number };
 const callWords = (c: CallLine) => {
@@ -150,8 +181,27 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
   const scroller = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const lastSeen = useRef(0);
+  // only messages that arrive after the chat opens slide in
+  const shownAtOpen = useRef(Infinity);
   const latest = useRef(0);
   const [newBelow, setNewBelow] = useState(false);
+  const [picked, setPicked] = useState<Message | null>(null);
+  const [replying, setReplying] = useState<Message | null>(null);
+  const [editing, setEditing] = useState<Message | null>(null);
+  const [editText, setEditText] = useState('');
+  const [burst, setBurst] = useState<number | null>(null);
+  const [shelf, setShelf] = useState(false);
+  const jump = (id: number) => {
+    const el = document.getElementById(`msg-${id}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('msg-flash'); void el.offsetWidth; el.classList.add('msg-flash');
+  };
+  const react = (m: Message, emoji: string | null) => {
+    if (!api.react) return;
+    if (emoji === '❤️') { setBurst(m.id); setTimeout(() => setBurst(null), 700); }
+    void api.react(m.id, emoji).then(load).catch(e => setError(chatErrorText(e)));
+  };
 
   const load = useCallback(async () => {
     const mine = ++latest.current;
@@ -172,7 +222,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
   };
 
   useEffect(() => {
-    setLog(null); setError('');
+    setLog(null); setError(''); lastSeen.current = 0; shownAtOpen.current = Infinity;
     load();
   }, [thread.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -202,6 +252,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
     const newest = log?.[log.length - 1];
     if (!newest || newest.id === lastSeen.current) return;
     const first = lastSeen.current === 0;
+    if (first) shownAtOpen.current = newest.id;
     lastSeen.current = newest.id;
     if (first || atBottom.current || newest.mine) toBottom();
     else setNewBelow(true);
@@ -251,6 +302,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
           <button type="button" onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-label="Chat options" className="w-11 h-11 rounded-xl text-xl text-[var(--text)] hover:bg-[var(--surface-hover)]">⋯</button>
           {menu && (
             <div className="absolute right-0 top-full z-10 w-44 p-1 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl">
+              <button type="button" onClick={() => { setMenu(false); setShelf(true); }} className="w-full min-h-[44px] px-3 text-left text-sm text-[var(--text)] rounded-lg hover:bg-[var(--surface-hover)]">Media and files</button>
               <button type="button" onClick={() => { setMenu(false); setDialog('report'); }} className="w-full min-h-[44px] px-3 text-left text-sm text-[var(--text)] rounded-lg hover:bg-[var(--surface-hover)]">Report</button>
               <button type="button" onClick={() => { setMenu(false); setDialog('block'); }} className="w-full min-h-[44px] px-3 text-left text-sm text-red-600 rounded-lg hover:bg-[var(--surface-hover)]">Block</button>
             </div>
@@ -273,17 +325,16 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
           // Snapchat-style: no bubbles. A coloured name starts each run of messages from one person,
           // and a thin line in the same colour runs beside them.
           const first = i === 0 || log[i - 1].mine !== m.mine;
+          const last = i === log.length - 1 || log[i + 1].mine !== m.mine;
+          const fresh = m.id > shownAtOpen.current;
           return (
             <Fragment key={m.id}>
             {before.map(callLine)}
-            <div key={m.id} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${first ? 'pt-2' : ''}`}>
-              <div className={`max-w-[80%] px-3 py-1.5 mt-0.5 text-left shadow-sm ${m.mine ? 'rounded-2xl rounded-br-md bg-[var(--primary-light)] text-[var(--text)]' : 'rounded-2xl rounded-bl-md bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text)]'}`}>
-                <span className="sr-only">{m.mine ? 'You said: ' : `${thread.name} said: `}</span>
-                {/* plain text only: links are never turned into something you can tap by accident */}
-                {m.mediaId ? <div className="max-w-[82%] py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}
-                <p className="text-right text-[10px] text-[var(--text-muted)]">{when(m.at)}{m.mine ? ' ✓' : ''}</p>
-              </div>
-            </div>
+            <DmBubble m={m} name={thread.name} quoted={m.replyTo != null ? log.find(x => x.id === m.replyTo) : undefined}
+              first={first} last={last} fresh={fresh} burst={burst === m.id}
+              onTap={() => setPicked(m)} onSwipe={() => !m.deleted && setReplying(m)} onJump={jump}
+              onHeart={() => !m.deleted && thread.status === 'active' && react(m, m.reactions?.find(x => x.mine)?.emoji === '❤️' ? null : '❤️')}
+              onToggle={r => react(m, r.mine ? null : r.emoji)} />
             </Fragment>
           );
         })}
@@ -308,12 +359,49 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
       ) : suspended ? null : waiting ? (
         <p className="p-4 text-center text-sm text-[var(--text-muted)] border-t border-[var(--border-subtle)] bg-[var(--surface)]">Request sent. You can write more once it’s accepted.</p>
       ) : (
+        <>
+        {replying && (
+          <div className="sheet-pop flex items-center gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2">
+            <div className="min-w-0 flex-1 border-l-[3px] border-[var(--primary)] pl-2">
+              <p className="text-xs font-semibold text-[var(--primary)]">Replying to {replying.mine ? 'yourself' : thread.name}</p>
+              <p className="truncate text-sm text-[var(--text-secondary)]">{replying.body}</p>
+            </div>
+            <button type="button" onClick={() => setReplying(null)} aria-label="Cancel reply" className="h-10 w-10 rounded-full text-lg text-[var(--text-muted)] hover:bg-[var(--surface-hover)]">✕</button>
+          </div>
+        )}
         <Composer limit={MESSAGE_LIMIT} label={`Message ${thread.name}`} placeholder="Write a message"
           media={thread.status === 'active' ? { target: { conversation: thread.id }, onSent: () => { void load(); notifyMessage('message', thread.id); } } : undefined}
-          onSend={async body => { const sent = await act(() => api.send(thread.id, body)); if (sent) { await load(); notifyMessage('message', thread.id); } return sent; }} />
+          onSend={async body => { const sent = await act(() => api.send(thread.id, body, replying?.id ?? null)); if (sent) { setReplying(null); await load(); notifyMessage('message', thread.id); } return sent; }} />
+        </>
       )}
 
       {suspended && <SuspendedNotice />}
+
+      {shelf && <MediaShelf ids={(log || []).filter(m => m.mediaId && !m.deleted).map(m => m.mediaId!)} onClose={() => setShelf(false)} />}
+      {picked && (
+        <MessageSheet preview={picked.deleted ? 'Message deleted' : picked.body}
+          canReact={!!api.react && !picked.deleted && thread.status === 'active' && !suspended}
+          canEdit={!!api.edit && picked.mine && !picked.deleted && !picked.mediaId && Date.now() - Date.parse(picked.at) < 15 * 60_000}
+          canDelete={!!api.remove && picked.mine && !picked.deleted}
+          onClose={() => setPicked(null)}
+          onReact={e => { const m = picked; setPicked(null); react(m, m.reactions?.find(x => x.mine)?.emoji === e ? null : e); }}
+          onReply={() => { setReplying(picked); setPicked(null); }}
+          onCopy={() => { void navigator.clipboard?.writeText(picked.body); setPicked(null); say('Copied'); }}
+          onEdit={() => { setEditing(picked); setEditText(picked.body); setPicked(null); }}
+          onDelete={() => { const m = picked; setPicked(null); void act(() => api.remove!(m.id), 'Message deleted').then(load); }} />
+      )}
+      {editing && (
+        <FocusPopup label="Edit message" onClose={() => setEditing(null)}>
+          <p className="font-serif-title text-lg font-bold text-[var(--text)]">Edit message</p>
+          <textarea value={editText} onChange={e => setEditText(e.target.value)} maxLength={MESSAGE_LIMIT} rows={4} aria-label="Message text"
+            className="mt-3 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-[15px] text-[var(--text)]" />
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setEditing(null)} className={outline}>Cancel</button>
+            <button type="button" disabled={!editText.trim()} className={primary}
+              onClick={() => { const m = editing; setEditing(null); void act(() => api.edit!(m.id, editText)).then(load); }}>Save</button>
+          </div>
+        </FocusPopup>
+      )}
 
       {dialog === 'block' && (
         <FocusPopup label={`Block ${thread.name}`} onClose={() => setDialog(null)}>

@@ -17,7 +17,10 @@ export interface Thread {
   lastMine: boolean;
   lastAt: string;
   unread: number;
+  /** Only this person's own choices. */
+  pinned?: boolean; archived?: boolean; mutedUntil?: string | null; clearedBefore?: number;
 }
+export type ChatPrefs = { pinned?: boolean; archived?: boolean; muted_until?: string | null; cleared_before?: number };
 
 export interface Unread {
   messages: number;
@@ -63,6 +66,7 @@ export interface ChatApi {
   react?(messageId: number, emoji: string | null): Promise<void>;
   edit?(messageId: number, body: string): Promise<void>;
   remove?(messageId: number): Promise<void>;
+  setPrefs?(threadId: string, prefs: ChatPrefs): Promise<void>;
   start(toId: string, body: string): Promise<string>;
   person(id: string): Promise<(Person & { mutual: boolean }) | null>;
   respond(threadId: string, accept: boolean): Promise<void>;

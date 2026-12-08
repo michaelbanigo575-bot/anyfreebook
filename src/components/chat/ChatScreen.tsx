@@ -14,7 +14,26 @@ import { MediaBubble, MediaShelf, useMediaTools } from './MediaParts';
 import type { MediaTarget } from '@/lib/chat/media';
 import { notifyMessage } from '@/lib/push/client';
 import { useCalls } from './CallParts';
+import { PushSettings } from '@/components/PushSettings';
 import { MessageSheet, ReactionPills, useBubbleGestures } from './MessageActions';
+
+/** How chats look on this device: text size, wallpaper and bubble colour. Kept in this browser only. */
+export type ChatLook = { size: 's' | 'm' | 'l'; wall: 'plain' | 'dots' | 'sky' | 'warm'; tone: 'blue' | 'purple' | 'teal' | 'pink' };
+const LOOK_KEY = 'afb_chat_look';
+const TONES: Record<ChatLook['tone'], string> = { blue: '#1A6DF5', purple: '#6D4AE0', teal: '#0F8F73', pink: '#D4407A' };
+const SIZES: Record<ChatLook['size'], string> = { s: '14px', m: '15px', l: '18px' };
+export function useChatLook(): [ChatLook, (l: ChatLook) => void] {
+  const [look, setLook] = useState<ChatLook>({ size: 'm', wall: 'plain', tone: 'blue' });
+  useEffect(() => {
+    try { const saved = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null'); if (saved) setLook(l => ({ ...l, ...saved })); } catch { /* defaults */ }
+    const sync = (e: StorageEvent) => { if (e.key === LOOK_KEY && e.newValue) setLook(JSON.parse(e.newValue)); };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+  return [look, l => { setLook(l); try { localStorage.setItem(LOOK_KEY, JSON.stringify(l)); } catch { /* private mode */ } }];
+}
+const lookStyle = (l: ChatLook) => ({ '--primary': TONES[l.tone], '--chat-text': SIZES[l.size] }) as React.CSSProperties;
+const isMuted = (t: Thread) => !!t.mutedUntil && Date.parse(t.mutedUntil) > Date.now();
 
 /** One private-chat bubble: tap for options, double-tap for a heart, swipe right to reply. */
 function DmBubble({ m, name, quoted, first, last, fresh, burst, onTap, onHeart, onSwipe, onJump, onToggle }: {
@@ -36,7 +55,7 @@ function DmBubble({ m, name, quoted, first, last, fresh, burst, onTap, onHeart, 
           )}
           {m.deleted ? <p className="text-[14px] italic opacity-75">Message deleted</p>
             : m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div>
-            : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}
+            : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
           <p className="bub-meta text-right text-[11px]">{m.edited && !m.deleted ? 'edited · ' : ''}{when(m.at)}{m.mine ? ' ✓' : ''}</p>
           {burst && <span aria-hidden className="heart-burst">❤️</span>}
         </div>
@@ -191,6 +210,10 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
   const [editText, setEditText] = useState('');
   const [burst, setBurst] = useState<number | null>(null);
   const [shelf, setShelf] = useState(false);
+  const [look] = useChatLook();
+  const [ask, setAsk] = useState<'mute' | 'clear' | null>(null);
+  const setPrefs = (p: Parameters<NonNullable<ChatApi['setPrefs']>>[1], done: string) =>
+    api.setPrefs ? act(() => api.setPrefs!(thread.id, p), done) : Promise.resolve(false);
   const jump = (id: number) => {
     const el = document.getElementById(`msg-${id}`);
     if (!el) return;
@@ -289,7 +312,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
   };
 
   return (
-    <section aria-label={`Chat with ${thread.name}`} className="flex flex-col h-full min-h-0">
+    <section aria-label={`Chat with ${thread.name}`} className="flex flex-col h-full min-h-0" style={lookStyle(look)}>
       <header className="flex items-center gap-2 px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--surface)]">
         <Back onClick={onBack} />
         <Avatar name={thread.name} src={thread.avatar} size="w-10 h-10" />
@@ -302,6 +325,12 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
           <button type="button" onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-label="Chat options" className="w-11 h-11 rounded-xl text-xl text-[var(--text)] hover:bg-[var(--surface-hover)]">⋯</button>
           {menu && (
             <div className="absolute right-0 top-full z-10 w-44 p-1 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl">
+              {api.setPrefs && <>
+                <button type="button" onClick={() => { setMenu(false); void setPrefs({ pinned: !thread.pinned }, thread.pinned ? 'Unpinned' : 'Pinned'); }} className="w-full min-h-[44px] px-3 text-left text-sm text-[var(--text)] rounded-lg hover:bg-[var(--surface-hover)]">{thread.pinned ? 'Unpin chat' : 'Pin chat'}</button>
+                <button type="button" onClick={() => { setMenu(false); if (isMuted(thread)) void setPrefs({ muted_until: null }, 'Alerts on'); else setAsk('mute'); }} className="w-full min-h-[44px] px-3 text-left text-sm text-[var(--text)] rounded-lg hover:bg-[var(--surface-hover)]">{isMuted(thread) ? 'Unmute' : 'Mute'}</button>
+                <button type="button" onClick={() => { setMenu(false); void setPrefs({ archived: !thread.archived }, thread.archived ? 'Moved back to chats' : 'Archived'); }} className="w-full min-h-[44px] px-3 text-left text-sm text-[var(--text)] rounded-lg hover:bg-[var(--surface-hover)]">{thread.archived ? 'Unarchive' : 'Archive'}</button>
+                <button type="button" onClick={() => { setMenu(false); setAsk('clear'); }} className="w-full min-h-[44px] px-3 text-left text-sm text-[var(--text)] rounded-lg hover:bg-[var(--surface-hover)]">Clear chat</button>
+              </>}
               <button type="button" onClick={() => { setMenu(false); setShelf(true); }} className="w-full min-h-[44px] px-3 text-left text-sm text-[var(--text)] rounded-lg hover:bg-[var(--surface-hover)]">Media and files</button>
               <button type="button" onClick={() => { setMenu(false); setDialog('report'); }} className="w-full min-h-[44px] px-3 text-left text-sm text-[var(--text)] rounded-lg hover:bg-[var(--surface-hover)]">Report</button>
               <button type="button" onClick={() => { setMenu(false); setDialog('block'); }} className="w-full min-h-[44px] px-3 text-left text-sm text-red-600 rounded-lg hover:bg-[var(--surface-hover)]">Block</button>
@@ -312,14 +341,14 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
       {calls.banner}
       {calls.screen}
 
-      <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-4 py-3" aria-live="polite"
+      <div ref={scroller} className={`chat-wall-${look.wall} flex-1 min-h-0 overflow-y-auto px-4 py-3`} aria-live="polite"
         onScroll={e => {
           const box = e.currentTarget;
           atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
           if (atBottom.current) setNewBelow(false);
         }}>
         {log === null && <p className="text-center text-sm text-[var(--text-muted)] py-8">Loading messages…</p>}
-        {log?.map((m, i) => {
+        {log?.filter(m => m.id > (thread.clearedBefore || 0)).map((m, i, log) => {
           const T = (x: string) => Date.parse(x);
           const before = callLines.filter(c => T(c.started_at) <= T(m.at) && (i === 0 || T(c.started_at) > T(log[i - 1].at)));
           // Snapchat-style: no bubbles. A coloured name starts each run of messages from one person,
@@ -377,6 +406,28 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
 
       {suspended && <SuspendedNotice />}
 
+      {ask === 'mute' && (
+        <FocusPopup label={`Mute ${thread.name}`} onClose={() => setAsk(null)}>
+          <p className="font-serif-title text-lg font-bold text-[var(--text)]">Mute alerts from {thread.name}</p>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">You still get the messages, just no alerts. They aren’t told.</p>
+          <div className="mt-3 grid gap-2">
+            {([['8 hours', 8 * 3600e3], ['1 week', 7 * 86400e3], ['Always', 100 * 365 * 86400e3]] as const).map(([label, ms]) => (
+              <button key={label} type="button" className={outline} onClick={() => { setAsk(null); void setPrefs({ muted_until: new Date(Date.now() + ms).toISOString() }, `Muted ${label === 'Always' ? '' : `for ${label}`}`.trim()); }}>{label}</button>
+            ))}
+          </div>
+        </FocusPopup>
+      )}
+      {ask === 'clear' && (
+        <FocusPopup label="Clear chat" onClose={() => setAsk(null)}>
+          <p className="font-serif-title text-lg font-bold text-[var(--text)]">Clear this chat?</p>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">The messages so far disappear for you only. {thread.name} still has them.</p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setAsk(null)} className={outline}>Cancel</button>
+            <button type="button" className="min-h-[46px] rounded-xl bg-red-600 text-sm font-semibold text-white"
+              onClick={() => { setAsk(null); const last = log?.[log.length - 1]?.id || 0; void setPrefs({ cleared_before: last }, 'Chat cleared'); }}>Clear</button>
+          </div>
+        </FocusPopup>
+      )}
       {shelf && <MediaShelf ids={(log || []).filter(m => m.mediaId && !m.deleted).map(m => m.mediaId!)} onClose={() => setShelf(false)} />}
       {picked && (
         <MessageSheet preview={picked.deleted ? 'Message deleted' : picked.body}
@@ -463,6 +514,7 @@ function SettingsPanel({ api, onBack, onChanged }: { api: ChatApi; onBack: () =>
   const [allow, setAllow] = useState<boolean | null>(null);
   const [blocked, setBlocked] = useState<Person[]>([]);
   const [error, setError] = useState('');
+  const [look, setLook] = useChatLook();
   const load = useCallback(async () => {
     try {
       const [a, b] = await Promise.all([api.allowsRequests(), api.blocked()]);
@@ -471,17 +523,55 @@ function SettingsPanel({ api, onBack, onChanged }: { api: ChatApi; onBack: () =>
   }, [api]);
   useEffect(() => { load(); }, [load]);
 
+  const head = 'mt-6 mb-2 px-1 text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]';
+  const choice = (on: boolean) => `min-h-[40px] rounded-full px-4 text-sm font-semibold transition ${on ? 'bg-[var(--primary)] text-white' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`;
   return (
-    <section aria-label="Message settings" className="h-full overflow-y-auto p-4">
-      <div className="flex items-center gap-2"><Back onClick={onBack} /><h2 className="text-lg font-bold text-[var(--text)]">Message settings</h2></div>
+    <section aria-label="Chat settings" className="h-full overflow-y-auto p-4" style={lookStyle(look)}>
+      <div className="flex items-center gap-2"><Back onClick={onBack} /><h2 className="text-lg font-bold text-[var(--text)]">Chat settings</h2></div>
       {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
-      <label className={`${card} mt-3 flex items-start gap-3 p-4`}>
+
+      <h3 className={head}>Preview</h3>
+      <div className={`chat-wall-${look.wall} rounded-2xl border border-[var(--border-subtle)] p-3`} aria-hidden>
+        <div className="flex flex-col gap-1">
+          <div className="bub bub-in tail max-w-[75%] self-start px-3 py-1.5" style={{ fontSize: 'var(--chat-text)' }}>Did you finish chapter 4?</div>
+          <div className="bub bub-out tail max-w-[75%] self-end px-3 py-1.5" style={{ fontSize: 'var(--chat-text)' }}>Yes! Sending my notes now</div>
+        </div>
+      </div>
+
+      <h3 className={head}>Look</h3>
+      <div className={`${card} space-y-4 p-4`}>
+        <div role="radiogroup" aria-label="Text size">
+          <p className="mb-2 text-sm font-semibold text-[var(--text)]">Text size</p>
+          <div className="flex gap-2">{(['s', 'm', 'l'] as const).map(v => (
+            <button key={v} type="button" role="radio" aria-checked={look.size === v} onClick={() => setLook({ ...look, size: v })} className={choice(look.size === v)}>{v === 's' ? 'Small' : v === 'm' ? 'Normal' : 'Large'}</button>))}</div>
+        </div>
+        <div role="radiogroup" aria-label="Bubble colour">
+          <p className="mb-2 text-sm font-semibold text-[var(--text)]">Your bubble colour</p>
+          <div className="flex gap-3">{(Object.keys(TONES) as ChatLook['tone'][]).map(v => (
+            <button key={v} type="button" role="radio" aria-checked={look.tone === v} aria-label={v} onClick={() => setLook({ ...look, tone: v })}
+              className={`h-10 w-10 rounded-full transition ${look.tone === v ? 'ring-2 ring-offset-2 ring-[var(--text)] scale-110' : ''}`} style={{ background: TONES[v] }} />))}</div>
+        </div>
+        <div role="radiogroup" aria-label="Wallpaper">
+          <p className="mb-2 text-sm font-semibold text-[var(--text)]">Wallpaper</p>
+          <div className="grid grid-cols-4 gap-2">{(['plain', 'dots', 'sky', 'warm'] as const).map(v => (
+            <button key={v} type="button" role="radio" aria-checked={look.wall === v} onClick={() => setLook({ ...look, wall: v })}
+              className={`chat-wall-${v} h-16 rounded-xl border text-xs font-semibold capitalize text-[var(--text-secondary)] ${look.wall === v ? 'border-2 border-[var(--primary)]' : 'border-[var(--border-subtle)]'}`}>{v}</button>))}</div>
+        </div>
+      </div>
+
+      <h3 className={head}>Privacy</h3>
+      <label className={`${card} flex items-start gap-3 p-4`}>
         <input type="checkbox" className="mt-1" disabled={allow === null} checked={allow ?? true}
           onChange={async e => { const next = e.target.checked; setAllow(next); try { await api.setAllowsRequests(next); } catch (err) { setAllow(!next); setError(chatErrorText(err)); } }} />
         <span><span className="block text-sm font-semibold text-[var(--text)]">Allow message requests</span><span className="block text-xs text-[var(--text-muted)]">When off, only people you follow who also follow you can start a chat.</span></span>
       </label>
-      <h3 className="mt-5 mb-2 text-sm font-bold text-[var(--text)]">Blocked people</h3>
-      {blocked.length === 0 && <p className="text-sm text-[var(--text-muted)]">You haven’t blocked anyone.</p>}
+
+      <h3 className={head}>Alerts</h3>
+      <div className={`${card} p-4`}><PushSettings /></div>
+      <p className="mt-2 px-1 text-xs text-[var(--text-muted)]">To silence one chat, open it and choose ⋯ → Mute.</p>
+
+      <h3 className={head}>Blocked people</h3>
+      {blocked.length === 0 && <p className="px-1 text-sm text-[var(--text-muted)]">You haven’t blocked anyone.</p>}
       <ul className="space-y-2">
         {blocked.map(p => (
           <li key={p.id} className={`${card} flex items-center gap-3 p-3`}>
@@ -491,6 +581,7 @@ function SettingsPanel({ api, onBack, onChanged }: { api: ChatApi; onBack: () =>
           </li>
         ))}
       </ul>
+      <p className="mt-6 px-1 text-xs text-[var(--text-muted)]">Look settings are saved on this device. Messages aren’t end-to-end encrypted.</p>
     </section>
   );
 }
@@ -528,7 +619,7 @@ function TurnOn({ onEnable }: { onEnable: () => Promise<void> }) {
 export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView; onView: (v: ChatView) => void }) {
   const [state, setState] = useState<'loading' | 'ready' | 'needs-setup' | 'unavailable' | 'error'>('loading');
   const [threads, setThreads] = useState<Thread[] | null>(null);
-  const [tab, setTab] = useState<'chats' | 'requests'>('chats');
+  const [tab, setTab] = useState<'chats' | 'requests' | 'archived'>('chats');
   const [find, setFind] = useState('');
   const [note, setNote] = useState('');
   const [suspended, setSuspended] = useState(false);
@@ -594,10 +685,11 @@ export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView
   if (state === 'error') return message('Messages didn’t load', 'Check your connection and try again.', true);
   if (state === 'needs-setup') return <TurnOn onEnable={async () => { await api.enable(); await boot(); }} />;
 
-  const chats = (threads || []).filter(t => !t.isRequest);
+  const chats = (threads || []).filter(t => !t.isRequest && !t.archived).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
+  const archived = (threads || []).filter(t => !t.isRequest && t.archived);
   const requests = (threads || []).filter(t => t.isRequest);
   const q = find.trim().toLowerCase();
-  const shown = (tab === 'chats' ? chats : requests).filter(t => !q || t.name.toLowerCase().includes(q) || (t.lastBody || '').toLowerCase().includes(q));
+  const shown = (tab === 'chats' ? chats : tab === 'archived' ? archived : requests).filter(t => !q || t.name.toLowerCase().includes(q) || (t.lastBody || '').toLowerCase().includes(q));
   const current = view.kind === 'thread' ? (threads || []).find(t => t.id === view.id) : undefined;
   const back = () => onView({ kind: 'inbox' });
 
@@ -615,7 +707,7 @@ export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView
           <MessagesSwitch active="chats" />
           {suspended && <p role="status" className="mb-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-[var(--text)]">Your chat is suspended. You can read, block and report, but not send. <Link href="/contact" className="font-semibold text-[var(--primary)]">Contact us</Link></p>}
           <div role="tablist" className="flex gap-2 mb-2">
-            {(['chats', 'requests'] as const).map(id => (
+            {(['chats', 'requests', ...(archived.length ? ['archived' as const] : [])] as const).map(id => (
               <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-[32px] px-3 rounded-full text-xs font-semibold capitalize ${tab === id ? 'bg-[var(--primary-light)] text-[var(--primary)]' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}>
                 {id}{id === 'requests' && requests.length > 0 && <span className="ml-1.5 inline-block min-w-[20px] px-1.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)] text-xs">{requests.length}</span>}
               </button>
@@ -636,7 +728,9 @@ export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView
                       <span className={`flex-1 min-w-0 text-[13px] flex items-center gap-1.5 ${t.unread ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>
                         <span className="truncate">{t.lastMine ? '✓ ' : ''}{t.lastBody}</span>
                       </span>
-                      {t.unread > 0 && <span className="flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full accent-gradient text-[11px] font-bold flex items-center justify-center" aria-label={`${t.unread} unread`}>{t.unread}</span>}
+                      {isMuted(t) && <span aria-label="Muted" className="text-xs">🔕</span>}
+                      {t.pinned && <span aria-label="Pinned" className="text-xs">📌</span>}
+                      {t.unread > 0 && <span className={`flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full ${isMuted(t) ? 'bg-[var(--text-muted)] text-white' : 'accent-gradient'} text-[11px] font-bold flex items-center justify-center`} aria-label={`${t.unread} unread`}>{t.unread}</span>}
                     </span>
                   </span>
                 </button>

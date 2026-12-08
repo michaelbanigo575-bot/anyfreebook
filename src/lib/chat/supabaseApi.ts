@@ -3,6 +3,8 @@
 import { createClient } from '@/lib/supabase/client';
 import type { ChatApi, Message, Person, Thread, Unread } from './types';
 
+type PrefRow = { conversation_id: string; pinned: boolean; archived: boolean; muted_until: string | null; cleared_before: number };
+
 /** The live chat data. Reads go through row-level security; every change goes through a database function. */
 export function supabaseChatApi(userId: string): ChatApi {
   const sb = createClient();
@@ -33,8 +35,17 @@ export function supabaseChatApi(userId: string): ChatApi {
     enable: () => call('chat_enable', { p_is_adult: true }),
     suspended: async () => !!(await call('chat_am_suspended')),
     async inbox() {
-      const rows = await call<Record<string, unknown>[]>('chat_inbox');
+      const [rows, prefs] = await Promise.all([
+        call<Record<string, unknown>[]>('chat_inbox'),
+        // missing until the settings script has run; chats still show
+        sb.from('chat_prefs').select('conversation_id, pinned, archived, muted_until, cleared_before').then(r => (r.error ? [] : (r.data as PrefRow[]))),
+      ]);
+      const mine = new Map(prefs.map(p => [p.conversation_id, p]));
       return (rows || []).map((r): Thread => ({
+        pinned: !!mine.get(String(r.conversation_id))?.pinned,
+        archived: !!mine.get(String(r.conversation_id))?.archived,
+        mutedUntil: mine.get(String(r.conversation_id))?.muted_until ?? null,
+        clearedBefore: Number(mine.get(String(r.conversation_id))?.cleared_before || 0),
         id: String(r.conversation_id),
         otherId: String(r.other_id),
         name: String(r.other_name || r.other_handle || 'Reader'),
@@ -97,6 +108,10 @@ export function supabaseChatApi(userId: string): ChatApi {
       : call('chat_send', { p_conversation: threadId, p_body: body }),
     react: (messageId, emoji) => call('chat_react', { p_message: messageId, p_emoji: emoji }),
     edit: (messageId, body) => call('chat_edit_message', { p_message: messageId, p_body: body }),
+    async setPrefs(threadId, prefs) {
+      const { error } = await sb.from('chat_prefs').upsert({ user_id: userId, conversation_id: threadId, ...prefs }, { onConflict: 'user_id,conversation_id' });
+      if (error) throw new Error(error.message);
+    },
     remove: messageId => call('chat_delete_message', { p_message: messageId }),
     start: (toId, body) => call<string>('chat_start', { p_to: toId, p_body: body }),
     async person(id) {

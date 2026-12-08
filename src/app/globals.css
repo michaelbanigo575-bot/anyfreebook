@@ -756,3 +756,7 @@ main h1, main h2 { letter-spacing: -0.005em; }
 .voice-rate { background: var(--primary-light); color: var(--primary); }
 .bub-out .voice-rate { background: rgba(255,255,255,.2); color: #fff; }
 .mic-hold { background: var(--primary) !important; color: #fff !important; transform: scale(1.35); transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+.chat-wall-plain { background: var(--bg); }
+.chat-wall-dots { background: var(--bg) radial-gradient(color-mix(in srgb, var(--primary) 14%, transparent) 1.2px, transparent 1.3px) 0 0 / 18px 18px; }
+.chat-wall-sky { background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 16%, var(--bg)), var(--bg) 70%); }
+.chat-wall-warm { background: linear-gradient(160deg, color-mix(in srgb, #F59E0B 16%, var(--bg)), color-mix(in srgb, #EC4899 10%, var(--bg))); }

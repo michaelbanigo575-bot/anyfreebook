@@ -12,7 +12,7 @@ import { CHAT_CHANGED, watchChat } from '@/lib/chat/watch';
 import { StudyRoom } from './StudyRoom';
 import { GroupBanner, GroupSettingsForm, HelperPicker, StudySessions, fullDate, useGroupExtras } from './GroupAdmin';
 import { MediaBubble, MediaShelf } from './MediaParts';
-import { ReactionPills, useBubbleGestures } from './MessageActions';
+import { ChatSearch, LinkCard, ReactionPills, useBubbleGestures } from './MessageActions';
 import { useTyping } from '@/lib/chat/typing';
 import { useAuth } from '@/components/AuthProvider';
 import { useCalls } from './CallParts';
@@ -40,6 +40,7 @@ function GroupBubble({ m, quoted, showName, last, fresh, tone, onTap, onHeart, o
           )}
           {/* plain text only: links are never turned into something you can tap by accident */}
           {m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
+          {!m.mediaId && !(m as { deleted?: boolean }).deleted && <LinkCard body={m.body} mine={m.mine} />}
           <p className="bub-meta text-right text-[11px]">{m.edited ? 'edited · ' : ''}{when(m.at)}</p>
         </div>
       </div>
@@ -165,6 +166,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
   const [editText, setEditText] = useState('');
   const [menu, setMenu] = useState(false);
   const [shelf, setShelf] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [look] = useChatLook();
   const { profile } = useAuth();
@@ -264,6 +266,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
           {menu && (
             <div className="absolute right-0 top-full z-10 w-48 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xl">
               {[
+                ['Search', () => setSearching(true)],
                 ['Media and files', () => setShelf(true)],
                 ...(api.setPrefs ? [
                   [group.pinned ? 'Unpin group' : 'Pin group', () => act(() => api.setPrefs!(group.id, { pinned: !group.pinned }), group.pinned ? 'Unpinned' : 'Pinned')],
@@ -281,6 +284,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
           Details{group.waiting > 0 && <span aria-hidden className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">{group.waiting}</span>}
         </button>
       </PanelHeader>
+      {searching && <ChatSearch prefix="gmsg-" items={(log || []).filter(m => !m.mediaId && m.id > (group.clearedBefore || 0))} onClose={() => setSearching(false)} />}
       {calls.banner}
       {calls.screen}
       <div role="tablist" aria-label="Chat or study" className="grid grid-cols-2 border-b border-[var(--border-subtle)] bg-[var(--surface)]">

@@ -17,7 +17,7 @@ import { useCalls } from './CallParts';
 import { PushSettings } from '@/components/PushSettings';
 import { Icon } from '@/components/icons';
 import { lastSeenText, useTyping } from '@/lib/chat/typing';
-import { MessageSheet, ReactionPills, useBubbleGestures } from './MessageActions';
+import { ChatSearch, LinkCard, MessageSheet, ReactionPills, useBubbleGestures } from './MessageActions';
 
 /** How chats look on this device: text size, wallpaper and bubble colour. Kept in this browser only. */
 export type ChatLook = { size: 's' | 'm' | 'l'; wall: 'plain' | 'dots' | 'sky' | 'warm'; tone: 'blue' | 'purple' | 'teal' | 'pink' };
@@ -58,6 +58,7 @@ function DmBubble({ m, name, quoted, first, last, fresh, burst, read, onTap, onH
           {m.deleted ? <p className="text-[14px] italic opacity-75">Message deleted</p>
             : m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div>
             : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
+          {!m.mediaId && !(m as { deleted?: boolean }).deleted && <LinkCard body={m.body} mine={m.mine} />}
           <p className="bub-meta text-right text-[11px]">{m.edited && !m.deleted ? 'edited · ' : ''}{when(m.at)}{m.mine && <span className={`tick ${read ? 'read' : ''}`} aria-label={read ? 'Read' : 'Sent'}>{read ? ' ✓✓' : ' ✓'}</span>}</p>
           {burst && <span aria-hidden className="heart-burst">❤️</span>}
         </div>
@@ -273,6 +274,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
   const [editText, setEditText] = useState('');
   const [burst, setBurst] = useState<number | null>(null);
   const [shelf, setShelf] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [peer, setPeer] = useState<{ online: boolean | null; lastSeen: string | null; readId: number | null } | null>(null);
   useEffect(() => {
     if (!api.peerStatus || thread.status !== 'active') return;
@@ -292,7 +294,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
   const [look] = useChatLook();
   const [ask, setAsk] = useState<'mute' | 'clear' | null>(null);
   // Esc leaves the chat when nothing is open on top of it
-  const calm = !picked && !editing && !ask && !dialog && !shelf && !menu;
+  const calm = !picked && !editing && !ask && !dialog && !shelf && !menu && !searching;
   useEffect(() => {
     if (!calm) return;
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[aria-modal="true"], [role="dialog"]')) onBack(); };
@@ -421,6 +423,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
                 <button type="button" onClick={() => { setMenu(false); void setPrefs({ archived: !thread.archived }, thread.archived ? 'Moved back to chats' : 'Archived'); }} className="w-full min-h-[44px] px-3 text-left text-sm text-[var(--text)] rounded-lg hover:bg-[var(--surface-hover)]">{thread.archived ? 'Unarchive' : 'Archive'}</button>
                 <button type="button" onClick={() => { setMenu(false); setAsk('clear'); }} className="w-full min-h-[44px] px-3 text-left text-sm text-[var(--text)] rounded-lg hover:bg-[var(--surface-hover)]">Clear chat</button>
               </>}
+              <button type="button" onClick={() => { setMenu(false); setSearching(true); }} className="w-full min-h-[44px] px-3 text-left text-sm text-[var(--text)] rounded-lg hover:bg-[var(--surface-hover)]">Search</button>
               <button type="button" onClick={() => { setMenu(false); setShelf(true); }} className="w-full min-h-[44px] px-3 text-left text-sm text-[var(--text)] rounded-lg hover:bg-[var(--surface-hover)]">Media and files</button>
               <button type="button" onClick={() => { setMenu(false); setDialog('report'); }} className="w-full min-h-[44px] px-3 text-left text-sm text-[var(--text)] rounded-lg hover:bg-[var(--surface-hover)]">Report</button>
               <button type="button" onClick={() => { setMenu(false); setDialog('block'); }} className="w-full min-h-[44px] px-3 text-left text-sm text-red-600 rounded-lg hover:bg-[var(--surface-hover)]">Block</button>
@@ -428,6 +431,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
           )}
         </div>
       </header>
+      {searching && <ChatSearch prefix="msg-" items={(log || []).filter(m => !m.deleted && !m.mediaId && m.id > (thread.clearedBefore || 0))} onClose={() => setSearching(false)} />}
       {calls.banner}
       {calls.screen}
 

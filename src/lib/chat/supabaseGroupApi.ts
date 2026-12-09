@@ -35,7 +35,15 @@ export function supabaseGroupApi(userId: string): GroupApi {
     },
     suspended: chat.suspended,
     async mine() {
-      return (await rows('chat_my_groups')).map((r): GroupSummary => ({
+      const [list, prefs] = await Promise.all([
+        rows('chat_my_groups'),
+        sb.from('chat_group_prefs').select('group_id, pinned, archived, cleared_before').then(r => (r.error ? [] : (r.data as { group_id: string; pinned: boolean; archived: boolean; cleared_before: number }[]))),
+      ]);
+      const own = new Map(prefs.map(p => [p.group_id, p]));
+      return list.map((r): GroupSummary => ({
+        pinned: !!own.get(String(r.group_id))?.pinned,
+        archived: !!own.get(String(r.group_id))?.archived,
+        clearedBefore: Number(own.get(String(r.group_id))?.cleared_before || 0),
         id: String(r.group_id),
         name: String(r.name),
         description: String(r.description || ''),
@@ -70,7 +78,7 @@ export function supabaseGroupApi(userId: string): GroupApi {
     requestToJoin: token => call<'pending' | 'member'>('chat_group_request', { p_token: token }),
     async messages(groupId, limit) {
       const { data, error } = await sb.from('chat_group_messages')
-        .select('id, sender_id, body, reply_to, created_at, media_id')
+        .select('id, sender_id, body, reply_to, created_at, media_id, edited_at')
         .eq('group_id', groupId).order('id', { ascending: false }).limit(limit + 1);
       if (error) throw new Error(error.message);
       const page = (data || []).slice(0, limit).reverse();
@@ -95,7 +103,7 @@ export function supabaseGroupApi(userId: string): GroupApi {
         more: (data || []).length > limit,
         messages: page.map((m): GroupMessage => ({
           id: m.id, senderId: m.sender_id, sender: names.get(m.sender_id) || 'Reader', mine: m.sender_id === userId,
-          body: m.body, at: m.created_at, replyTo: m.reply_to, reactions: reactions.get(m.id) || [], mediaId: m.media_id ?? undefined,
+          body: m.body, at: m.created_at, replyTo: m.reply_to, reactions: reactions.get(m.id) || [], mediaId: m.media_id ?? undefined, edited: !!m.edited_at,
         })),
       };
     },
@@ -105,6 +113,12 @@ export function supabaseGroupApi(userId: string): GroupApi {
     report: (id, message, reason, details) => run('chat_group_report', { p_group: id, p_message: message, p_reason: reason, p_details: details }),
     block: async id => { await chat.block(id); },
     markRead: id => run('chat_group_mark_read', { p_group: id }),
+    edit: (id, messageId, body) => run('chat_group_edit_message', { p_group: id, p_message: messageId, p_body: body }),
+    async setPrefs(id, prefs) {
+      const { data: u } = await sb.auth.getUser();
+      const { error } = await sb.from('chat_group_prefs').upsert({ user_id: u.user?.id, group_id: id, ...prefs }, { onConflict: 'user_id,group_id' });
+      if (error) throw new Error(error.message);
+    },
     mute: (id, muted) => run('chat_group_mute', { p_group: id, p_muted: muted }),
     leave: id => run('chat_group_leave', { p_group: id }),
     async members(id) {

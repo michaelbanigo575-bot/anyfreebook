@@ -32,6 +32,12 @@ export function useUnreadCounts(api: ChatApi | null): Unread {
       if (!live || state === 'unavailable') return;
       load();
       stop = watchChat(api, load);
+      const beat = () => { if (document.visibilityState === 'visible') void api.heartbeat?.().catch(() => undefined); };
+      beat();
+      const t = setInterval(beat, 60_000);
+      document.addEventListener('visibilitychange', beat);
+      const before = stop;
+      stop = () => { before?.(); clearInterval(t); document.removeEventListener('visibilitychange', beat); };
     }).catch(() => {});
     return () => { live = false; stop?.(); };
   }, [api]);

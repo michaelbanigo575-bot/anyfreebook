@@ -11,10 +11,42 @@ import {
 import { CHAT_CHANGED, watchChat } from '@/lib/chat/watch';
 import { StudyRoom } from './StudyRoom';
 import { GroupBanner, GroupSettingsForm, HelperPicker, StudySessions, fullDate, useGroupExtras } from './GroupAdmin';
-import { MediaBubble } from './MediaParts';
+import { MediaBubble, MediaShelf } from './MediaParts';
+import { ReactionPills, useBubbleGestures } from './MessageActions';
+import { useTyping } from '@/lib/chat/typing';
+import { useAuth } from '@/components/AuthProvider';
 import { useCalls } from './CallParts';
 import { notifyMessage } from '@/lib/push/client';
-import { Avatar, Back, Composer, MessagesSwitch, SuspendedNotice, card, outline, primary, when } from './ChatScreen';
+import { Avatar, Back, Composer, MessagesSwitch, SuspendedNotice, card, outline, primary, when, useChatLook, lookStyle } from './ChatScreen';
+
+/** One group bubble: tap for options, double-tap for a heart, swipe right to reply. */
+function GroupBubble({ m, quoted, showName, last, fresh, tone, onTap, onHeart, onSwipe, onJump, onToggle }: {
+  m: GroupMessage; quoted?: GroupMessage; showName: boolean; last: boolean; fresh: boolean; tone: string;
+  onTap: () => void; onHeart: () => void; onSwipe: () => void; onJump: (id: number) => void; onToggle: (r: { emoji: string; mine: boolean }) => void;
+}) {
+  const g = useBubbleGestures({ tap: onTap, double: onHeart, swipe: onSwipe });
+  return (
+    <div id={`gmsg-${m.id}`} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${showName ? 'pt-2' : ''} ${fresh ? 'msg-in' : ''}`}>
+      <div className="relative flex max-w-[85%] items-center">
+        {g.dx > 0 && <span aria-hidden className="absolute -left-7 text-[var(--primary)]" style={{ opacity: g.dx / 55 }}>↩</span>}
+        <div role="button" tabIndex={0} aria-label={`${m.mine ? 'You' : m.sender}: ${m.body}. Options`} {...g.handlers} style={g.style}
+          className={`bub ${m.mine ? 'bub-out' : 'bub-in'} ${last ? 'tail' : ''} ${showName ? '' : 'joined'} relative mt-0.5 min-w-0 select-none touch-pan-y px-3 py-1.5 text-left`}>
+          {showName && !m.mine && <span className="block text-[12px] font-bold" style={{ color: tone }}>{m.sender}</span>}
+          {m.replyTo !== null && (
+            <button type="button" onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onJump(m.replyTo!); }}
+              className={`mb-1 block w-full rounded-lg border-l-[3px] px-2 py-1 text-left text-xs line-clamp-2 break-words ${m.mine ? 'border-white/80 bg-white/15 text-white/90' : 'border-[var(--primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
+              {quoted ? <><span className="font-semibold">{quoted.mine ? 'You' : quoted.sender}</span><br />{quoted.body}</> : 'An earlier or removed message'}
+            </button>
+          )}
+          {/* plain text only: links are never turned into something you can tap by accident */}
+          {m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
+          <p className="bub-meta text-right text-[11px]">{m.edited ? 'edited · ' : ''}{when(m.at)}</p>
+        </div>
+      </div>
+      <ReactionPills reactions={m.reactions} mine={m.mine} onToggle={onToggle} />
+    </div>
+  );
+}
 
 
 /** Each member keeps one colour in group chats (Snapchat-style names). */
@@ -61,7 +93,8 @@ function PanelHeader({ title, onBack, children }: { title: string; onBack: () =>
 
 // ---------------------------------------------------------------- the open group
 
-function MessageMenu({ message, canDelete, suspended, canReply, pinned, onPin, onClose, onReact, onReply, onDelete, onReport }: {
+function MessageMenu({ message, canDelete, suspended, canReply, pinned, onPin, onClose, onReact, onReply, onDelete, onReport, onCopy, onEdit }: {
+  onCopy: () => void; onEdit: (() => void) | null;
   message: GroupMessage; canDelete: boolean; suspended: boolean; canReply: boolean; pinned: boolean; onPin: (() => void) | null; onClose: () => void;
   onReact: (emoji: string | null) => void; onReply: () => void; onDelete: () => void; onReport: () => void;
 }) {
@@ -71,16 +104,18 @@ function MessageMenu({ message, canDelete, suspended, canReply, pinned, onPin, o
     <FocusPopup label="Message options" onClose={onClose}>
       <p className="text-sm text-[var(--text-secondary)] line-clamp-2 break-words"><span className="font-semibold text-[var(--text)]">{message.mine ? 'You' : message.sender}:</span> {message.body}</p>
       {!suspended && (
-        <div role="group" aria-label="React" className="grid grid-cols-4 gap-1 mt-3">
+        <div role="group" aria-label="React" className="sheet-pop grid grid-cols-4 gap-1 mt-3">
           {REACTIONS.map(e => (
             <button key={e} type="button" aria-pressed={mine === e} aria-label={mine === e ? `Remove ${e}` : `React ${e}`}
               onClick={() => onReact(mine === e ? null : e)}
-              className={`min-h-[48px] rounded-xl text-2xl ${mine === e ? 'bg-[var(--primary-light)] ring-2 ring-[var(--primary)]' : 'hover:bg-[var(--surface-hover)]'}`}>{e}</button>
+              className={`react-pick min-h-[48px] rounded-xl text-2xl ${mine === e ? 'bg-[var(--primary-light)] ring-2 ring-[var(--primary)]' : 'hover:bg-[var(--surface-hover)]'}`}>{e}</button>
           ))}
         </div>
       )}
       <div className="mt-2">
         {!suspended && canReply && <button type="button" onClick={onReply} className={`${row} text-[var(--text)]`}>Reply</button>}
+        <button type="button" onClick={onCopy} className={`${row} text-[var(--text)]`}>Copy</button>
+        {onEdit && <button type="button" onClick={onEdit} className={`${row} text-[var(--text)]`}>Edit</button>}
         {onPin && <button type="button" onClick={onPin} className={`${row} text-[var(--text)]`}>{pinned ? 'Unpin' : 'Pin for everyone'}</button>}
         {!message.mine && <button type="button" onClick={onReport} className={`${row} text-[var(--text)]`}>Report</button>}
         {canDelete && <button type="button" onClick={onDelete} className={`${row} text-red-600`}>Delete message</button>}
@@ -126,6 +161,20 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
   const [reporting, setReporting] = useState<GroupMessage | null>(null);
   const [deleting, setDeleting] = useState<GroupMessage | null>(null);
   const [replying, setReplying] = useState<GroupMessage | null>(null);
+  const [editing, setEditing] = useState<GroupMessage | null>(null);
+  const [editText, setEditText] = useState('');
+  const [menu, setMenu] = useState(false);
+  const [shelf, setShelf] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [look] = useChatLook();
+  const { profile } = useAuth();
+  const { typing, ping } = useTyping(`g-${group.id}`, profile?.display_name || 'Someone');
+  const jump = (id: number) => {
+    const el = document.getElementById(`gmsg-${id}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    el.classList.remove('msg-flash'); void el.offsetWidth; el.classList.add('msg-flash');
+  };
   const [error, setError] = useState('');
   const [newBelow, setNewBelow] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
@@ -207,9 +256,27 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
   const calls = useCalls({ group: group.id }, group.name);
 
   return (
-    <section aria-label={`Group ${group.name}`} className="flex flex-col h-full min-h-0">
+    <section aria-label={`Group ${group.name}`} className="flex flex-col h-full min-h-0" style={lookStyle(look)}>
       <PanelHeader title={group.name} onBack={onBack}>
         {calls.buttons}
+        <div className="relative">
+          <button type="button" onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-label="Group chat options" className="h-11 w-11 rounded-xl text-xl text-[var(--text)] hover:bg-[var(--surface-hover)]">⋯</button>
+          {menu && (
+            <div className="absolute right-0 top-full z-10 w-48 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xl">
+              {[
+                ['Media and files', () => setShelf(true)],
+                ...(api.setPrefs ? [
+                  [group.pinned ? 'Unpin group' : 'Pin group', () => act(() => api.setPrefs!(group.id, { pinned: !group.pinned }), group.pinned ? 'Unpinned' : 'Pinned')],
+                  [group.archived ? 'Unarchive' : 'Archive', () => act(() => api.setPrefs!(group.id, { archived: !group.archived }), group.archived ? 'Moved back' : 'Archived')],
+                  ['Clear chat', () => setClearing(true)],
+                ] : []),
+                [group.muted ? 'Unmute' : 'Mute', () => act(() => api.mute(group.id, !group.muted), group.muted ? 'Alerts on' : 'Muted')],
+              ].map(([label, go]) => (
+                <button key={label as string} type="button" onClick={() => { setMenu(false); (go as () => void)(); }} className="w-full min-h-[44px] rounded-lg px-3 text-left text-sm text-[var(--text)] hover:bg-[var(--surface-hover)]">{label as string}</button>
+              ))}
+            </div>
+          )}
+        </div>
         <button type="button" onClick={onInfo} aria-label={`Group details, ${people(group.members)}${group.waiting ? `, ${group.waiting} waiting to join` : ''}`} className={`${small} flex items-center gap-1.5 text-[var(--primary)]`}>
           Details{group.waiting > 0 && <span aria-hidden className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">{group.waiting}</span>}
         </button>
@@ -228,7 +295,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
       <div className={studying ? 'hidden' : 'contents'}>
       <GroupBanner pins={pins} sessions={extras.sessions} canUnpin={announce} onUnpin={id => act(() => api.pin(group.id, id, false), 'Unpinned')} />
 
-      <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-4 py-3" aria-live="polite"
+      <div ref={scroller} className={`chat-wall-${look.wall} flex-1 min-h-0 overflow-y-auto px-4 py-3`} role="log" aria-label={`Messages in ${group.name}`}
         onScroll={e => {
           const box = e.currentTarget;
           atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
@@ -242,46 +309,27 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
             Load earlier messages
           </button>
         )}
-        {log?.map((m, i) => {
+        {log?.filter(m => m.id > (group.clearedBefore || 0)).map((m, i, log) => {
           const quoted = m.replyTo !== null ? byId.get(m.replyTo) : undefined;
           // Snapchat-style: a coloured name starts each run, a thin line in that colour runs beside it.
           const showName = log[i - 1]?.senderId !== m.senderId;
           const last = log[i + 1]?.senderId !== m.senderId;
           const tone = m.mine ? 'var(--primary)' : memberColour(m.senderId);
           return (
-            <div key={m.id} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${showName ? 'pt-2' : ''} ${i >= log.length - 1 && newestSeen.current !== 0 ? 'msg-in' : ''}`}>
-
-              <div className={`flex items-start gap-1 max-w-[85%] ${m.mine ? 'flex-row-reverse' : ''}`}>
-                <div className={`bub ${m.mine ? 'bub-out' : 'bub-in'} ${last ? 'tail' : ''} ${showName ? '' : 'joined'} min-w-0 px-3 py-1.5 mt-0.5 text-left`}>
-                  {showName && !m.mine && <span className="block text-[12px] font-bold" style={{ color: tone }}>{m.sender}</span>}
-                  <span className="sr-only">{m.mine ? 'You said: ' : `${m.sender} said: `}</span>
-                  {m.replyTo !== null && (
-                    <p className={"mb-1 rounded-lg bg-[var(--bg-secondary)] px-2 py-1 text-xs line-clamp-2 break-words text-[var(--text-muted)]"}>
-                      {quoted ? <><span className="font-semibold">{quoted.mine ? 'You' : quoted.sender}: </span>{quoted.body}</> : 'An earlier or removed message'}
-                    </p>
-                  )}
-                  {/* plain text only: links are never turned into something you can tap by accident */}
-                  {m.mediaId ? <div className="max-w-[82%] py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{m.body}</p>}
-                  <p className="bub-meta text-right text-[11px]">{when(m.at)}</p>
-                </div>
-                <button type="button" onClick={() => setPicked(m)} aria-label={`Options for message from ${m.mine ? 'you' : m.sender}`} className="flex-shrink-0 w-8 h-8 rounded-full text-base text-[var(--text-muted)] opacity-60 hover:opacity-100 hover:bg-[var(--surface-hover)]">⋯</button>
-              </div>
-              {m.reactions.length > 0 && (
-                <div className="flex flex-wrap gap-1 mt-1 pl-3">
-                  {m.reactions.map(r => (
-                    <button key={r.emoji} type="button" disabled={(suspended || !!pausedUntil) && !r.mine} aria-pressed={r.mine}
-                      aria-label={`${r.emoji} ${r.total}${r.mine ? ', including yours' : ''}`}
-                      onClick={() => act(() => api.react(group.id, m.id, r.mine ? null : r.emoji))}
-                      className={`min-h-[32px] px-2.5 rounded-full text-sm border ${r.mine ? 'bg-[var(--primary-light)] border-[var(--primary)] text-[var(--text)] font-semibold' : 'bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]'}`}>
-                      {r.emoji} {r.total}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <GroupBubble key={m.id} m={m} quoted={quoted} showName={showName} last={last} tone={tone}
+              fresh={i >= log.length - 1 && newestSeen.current !== 0}
+              onTap={() => setPicked(m)} onSwipe={() => !blockedFromPosting && !suspended && setReplying(m)} onJump={jump}
+              onHeart={() => { if (!suspended && !pausedUntil) act(() => api.react(group.id, m.id, m.reactions.find(x => x.mine)?.emoji === '❤️' ? null : '❤️')); }}
+              onToggle={r => { if (r.mine || (!suspended && !pausedUntil)) act(() => api.react(group.id, m.id, r.mine ? null : r.emoji)); }} />
           );
         })}
       </div>
+      {typing.length > 0 && (
+        <p className="flex items-center gap-2 px-4 pb-1 text-xs text-[var(--text-muted)]" aria-live="polite">
+          <span className="typing-dots scale-75" aria-hidden><i /><i /><i /></span>
+          {typing.length === 1 ? `${typing[0]} is typing…` : typing.length === 2 ? `${typing[0]} and ${typing[1]} are typing…` : 'Several people are typing…'}
+        </p>
+      )}
       {newBelow && (
         <div className="relative h-0">
           <button type="button" onClick={toBottom} className="absolute left-1/2 -translate-x-1/2 -top-12 min-h-[40px] px-4 rounded-full bg-[var(--text)] text-[var(--bg)] text-xs font-semibold shadow-2xl whitespace-nowrap">New messages ↓</button>
@@ -301,15 +349,40 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
               <button type="button" onClick={() => setReplying(null)} aria-label="Cancel reply" className="w-9 h-9 text-lg text-[var(--text-muted)]">✕</button>
             </div>
           )}
-          <Composer draftKey={`g_${group.id}`} limit={MESSAGE_LIMIT} label={`Message ${group.name}`} placeholder="Write to the group"
+          <Composer draftKey={`g_${group.id}`} onTyping={ping} limit={MESSAGE_LIMIT} label={`Message ${group.name}`} placeholder="Write to the group"
             media={{ target: { group: group.id }, onSent: () => { void load(); notifyMessage('group', group.id); } }}
             onSend={async body => { const sent = await act(() => api.send(group.id, body, replying?.id ?? null)); if (sent) { setReplying(null); notifyMessage('group', group.id); } return sent; }} />
         </>
       )}
       </div>
 
+      {shelf && <MediaShelf ids={(log || []).filter(m => m.mediaId).map(m => m.mediaId!)} onClose={() => setShelf(false)} />}
+      {clearing && (
+        <FocusPopup label="Clear chat" onClose={() => setClearing(false)}>
+          <p className="font-serif-title text-lg font-bold text-[var(--text)]">Clear this group chat?</p>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">The messages so far disappear for you only. Everyone else still has them.</p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setClearing(false)} className={outline}>Cancel</button>
+            <button type="button" className="min-h-[46px] rounded-xl bg-red-600 text-sm font-semibold text-white"
+              onClick={() => { setClearing(false); const lastId = log?.[log.length - 1]?.id || 0; act(() => api.setPrefs!(group.id, { cleared_before: lastId }), 'Chat cleared'); }}>Clear</button>
+          </div>
+        </FocusPopup>
+      )}
+      {editing && (
+        <FocusPopup label="Edit message" onClose={() => setEditing(null)}>
+          <p className="font-serif-title text-lg font-bold text-[var(--text)]">Edit message</p>
+          <textarea value={editText} onChange={e => setEditText(e.target.value)} maxLength={MESSAGE_LIMIT} rows={4} aria-label="Message text"
+            className="mt-3 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-[15px] text-[var(--text)]" />
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setEditing(null)} className={outline}>Cancel</button>
+            <button type="button" disabled={!editText.trim()} className={primary} onClick={() => { const m = editing; setEditing(null); act(() => api.edit!(group.id, m.id, editText)); }}>Save</button>
+          </div>
+        </FocusPopup>
+      )}
       {picked && (
-        <MessageMenu message={picked} suspended={suspended || !!pausedUntil} canReply={!blockedFromPosting} onClose={() => setPicked(null)}
+        <MessageMenu message={picked}
+          onCopy={() => { void navigator.clipboard?.writeText(picked.body); setPicked(null); say('Copied'); }}
+          onEdit={api.edit && picked.mine && !picked.mediaId && Date.now() - Date.parse(picked.at) < 15 * 60_000 ? () => { setEditing(picked); setEditText(picked.body); setPicked(null); } : null} suspended={suspended || !!pausedUntil} canReply={!blockedFromPosting} onClose={() => setPicked(null)}
           canDelete={picked.mine || group.isAdmin || (controls.can.includes('moderate') && !isStaff(picked.senderId))}
           pinned={pins.some(p => p.id === picked.id)}
           onPin={announce ? () => { const id = picked.id; const on = !pins.some(p => p.id === id); setPicked(null); act(() => api.pin(group.id, id, on), on ? 'Pinned' : 'Unpinned'); } : null}
@@ -709,6 +782,7 @@ export function GroupScreen({ api, view, onView }: { api: GroupApi; view: GroupV
     return () => clearTimeout(timer);
   }, [note]);
 
+  const [showArchived, setShowArchived] = useState(false);
   const tab = view.kind === 'discover' ? 'discover' : 'mine';
   const open = view.kind !== 'list' && view.kind !== 'discover';
   useEffect(() => {
@@ -752,7 +826,7 @@ export function GroupScreen({ api, view, onView }: { api: GroupApi; view: GroupV
           {tab === 'discover' ? <Discover api={api} tick={tick} suspended={suspended} onOpen={id => onView({ kind: 'group', id })} onJoined={openGroup} fail={setNote} /> : (
             <>
               <ul className="md:overflow-y-auto md:min-h-0 md:pr-1">
-                {groups?.map(g => {
+                {(groups || []).filter(g => !!g.archived === showArchived).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)).map(g => {
                   const badge = g.unread + g.waiting;
                   return (
                     <li key={g.id}>
@@ -772,7 +846,8 @@ export function GroupScreen({ api, view, onView }: { api: GroupApi; view: GroupV
                             </span>
                             <span className="flex items-center gap-2">
                               <span className={`flex-1 truncate text-sm ${g.unread && !g.muted ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>{g.lastBody ? `${g.lastSender}: ${g.lastBody}` : 'No messages yet'}</span>
-                              {g.muted && <span className="flex-shrink-0 text-[11px] text-[var(--text-muted)]">Muted</span>}
+                              {g.muted && <span aria-label="Muted" className="flex-shrink-0 text-xs">🔕</span>}
+                              {g.pinned && <span aria-label="Pinned" className="flex-shrink-0 text-xs">📌</span>}
                               {badge > 0 && <span aria-label={`${g.unread} unread${g.waiting ? `, ${g.waiting} waiting to join` : ''}`} className={`flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full text-xs font-bold flex items-center justify-center ${g.muted && !g.waiting ? 'bg-[var(--bg-secondary)] text-[var(--text-muted)]' : 'accent-gradient'}`}>{badge > 99 ? '99+' : badge}</span>}
                             </span>
                           </span>
@@ -782,6 +857,11 @@ export function GroupScreen({ api, view, onView }: { api: GroupApi; view: GroupV
                   );
                 })}
               </ul>
+              {(groups || []).some(g => g.archived) && (
+                <button type="button" onClick={() => setShowArchived(v => !v)} className="mt-2 min-h-[44px] w-full rounded-xl text-sm font-semibold text-[var(--primary)] hover:bg-[var(--surface-hover)]">
+                  {showArchived ? '← Back to my groups' : `Archived (${(groups || []).filter(g => g.archived).length})`}
+                </button>
+              )}
               {groups?.length === 0 && <p className="py-8 text-center text-sm text-[var(--text-muted)]">You’re not in any groups yet. Create one, or look in Discover.</p>}
             </>
           )}

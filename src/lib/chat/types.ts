@@ -67,6 +67,11 @@ export interface ChatApi {
   edit?(messageId: number, body: string): Promise<void>;
   remove?(messageId: number): Promise<void>;
   setPrefs?(threadId: string, prefs: ChatPrefs): Promise<void>;
+  heartbeat?(): Promise<void>;
+  /** Null parts are hidden by either person's privacy choice. */
+  peerStatus?(threadId: string): Promise<{ online: boolean | null; lastSeen: string | null; readId: number | null } | null>;
+  privacy?(): Promise<{ presence: boolean; receipts: boolean }>;
+  setPrivacy?(presence: boolean | null, receipts: boolean | null): Promise<void>;
   start(toId: string, body: string): Promise<string>;
   person(id: string): Promise<(Person & { mutual: boolean }) | null>;
   respond(threadId: string, accept: boolean): Promise<void>;

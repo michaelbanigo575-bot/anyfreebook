@@ -55,6 +55,8 @@ export interface GroupSummary {
   lastSender: string;
   lastAt: string;
   unread: number;
+  /** Only this person's own choices. */
+  pinned?: boolean; archived?: boolean; clearedBefore?: number;
 }
 export interface PublicGroup { id: string; name: string; description: string; members: number; isMember: boolean; historyForNew: boolean }
 export interface InvitePreview { id: string; name: string; description: string; members: number; status: 'none' | 'pending' | 'member'; historyForNew: boolean }
@@ -70,6 +72,7 @@ export interface GroupMessage {
   reactions: Reaction[];
   /** A file or voice note carried by this message. */
   mediaId?: string;
+  edited?: boolean;
 }
 export interface GroupMember { id: string; name: string; handle: string | null; isAdmin: boolean }
 export interface Applicant { id: string; name: string; banned: boolean }
@@ -90,6 +93,8 @@ export interface GroupApi {
   messages(groupId: string, limit: number): Promise<{ messages: GroupMessage[]; more: boolean }>;
   send(groupId: string, body: string, replyTo: number | null): Promise<void>;
   react(groupId: string, messageId: number, emoji: string | null): Promise<void>;
+  edit?(groupId: string, messageId: number, body: string): Promise<void>;
+  setPrefs?(groupId: string, prefs: { pinned?: boolean; archived?: boolean; cleared_before?: number }): Promise<void>;
   deleteMessage(groupId: string, messageId: number): Promise<void>;
   report(groupId: string, messageId: number, reason: ReportReason, details: string): Promise<void>;
   block(userId: string): Promise<void>;

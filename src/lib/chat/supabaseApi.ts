@@ -108,6 +108,18 @@ export function supabaseChatApi(userId: string): ChatApi {
       : call('chat_send', { p_conversation: threadId, p_body: body }),
     react: (messageId, emoji) => call('chat_react', { p_message: messageId, p_emoji: emoji }),
     edit: (messageId, body) => call('chat_edit_message', { p_message: messageId, p_body: body }),
+    heartbeat: () => call('chat_heartbeat'),
+    async peerStatus(threadId) {
+      const { data, error } = await sb.rpc('chat_peer_status', { p_conversation: threadId });
+      if (error) return null;
+      const r = (Array.isArray(data) ? data[0] : data) as { online: boolean | null; last_seen: string | null; read_id: number | null } | undefined;
+      return r ? { online: r.online, lastSeen: r.last_seen, readId: r.read_id == null ? null : Number(r.read_id) } : null;
+    },
+    async privacy() {
+      const rows = await call<{ show_presence: boolean; read_receipts: boolean }[]>('chat_my_privacy');
+      return { presence: rows?.[0]?.show_presence ?? true, receipts: rows?.[0]?.read_receipts ?? true };
+    },
+    setPrivacy: (presence, receipts) => call('chat_set_privacy', { p_presence: presence, p_receipts: receipts }),
     async setPrefs(threadId, prefs) {
       const { error } = await sb.from('chat_prefs').upsert({ user_id: userId, conversation_id: threadId, ...prefs }, { onConflict: 'user_id,conversation_id' });
       if (error) throw new Error(error.message);

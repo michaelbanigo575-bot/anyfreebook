@@ -16,6 +16,7 @@ import { notifyMessage } from '@/lib/push/client';
 import { useCalls } from './CallParts';
 import { PushSettings } from '@/components/PushSettings';
 import { Icon } from '@/components/icons';
+import { lastSeenText, useTyping } from '@/lib/chat/typing';
 import { MessageSheet, ReactionPills, useBubbleGestures } from './MessageActions';
 
 /** How chats look on this device: text size, wallpaper and bubble colour. Kept in this browser only. */
@@ -33,12 +34,12 @@ export function useChatLook(): [ChatLook, (l: ChatLook) => void] {
   }, []);
   return [look, l => { setLook(l); try { localStorage.setItem(LOOK_KEY, JSON.stringify(l)); } catch { /* private mode */ } }];
 }
-const lookStyle = (l: ChatLook) => ({ '--primary': TONES[l.tone], '--chat-text': SIZES[l.size] }) as React.CSSProperties;
+export const lookStyle = (l: ChatLook) => ({ '--primary': TONES[l.tone], '--chat-text': SIZES[l.size] }) as React.CSSProperties;
 const isMuted = (t: Thread) => !!t.mutedUntil && Date.parse(t.mutedUntil) > Date.now();
 
 /** One private-chat bubble: tap for options, double-tap for a heart, swipe right to reply. */
-function DmBubble({ m, name, quoted, first, last, fresh, burst, onTap, onHeart, onSwipe, onJump, onToggle }: {
-  m: Message; name: string; quoted?: Message; first: boolean; last: boolean; fresh: boolean; burst: boolean;
+function DmBubble({ m, name, quoted, first, last, fresh, burst, read, onTap, onHeart, onSwipe, onJump, onToggle }: {
+  m: Message; name: string; quoted?: Message; first: boolean; last: boolean; fresh: boolean; burst: boolean; read?: boolean;
   onTap: () => void; onHeart: () => void; onSwipe: () => void; onJump: (id: number) => void; onToggle: (r: { emoji: string; mine: boolean }) => void;
 }) {
   const g = useBubbleGestures({ tap: onTap, double: onHeart, swipe: onSwipe });
@@ -57,7 +58,7 @@ function DmBubble({ m, name, quoted, first, last, fresh, burst, onTap, onHeart, 
           {m.deleted ? <p className="text-[14px] italic opacity-75">Message deleted</p>
             : m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div>
             : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
-          <p className="bub-meta text-right text-[11px]">{m.edited && !m.deleted ? 'edited · ' : ''}{when(m.at)}{m.mine ? ' ✓' : ''}</p>
+          <p className="bub-meta text-right text-[11px]">{m.edited && !m.deleted ? 'edited · ' : ''}{when(m.at)}{m.mine && <span className={`tick ${read ? 'read' : ''}`} aria-label={read ? 'Read' : 'Sent'}>{read ? ' ✓✓' : ' ✓'}</span>}</p>
           {burst && <span aria-hidden className="heart-burst">❤️</span>}
         </div>
       </div>
@@ -114,7 +115,7 @@ export function Back({ onClick }: { onClick: () => void }) {
   );
 }
 
-export function Composer({ limit, label, placeholder, onSend, media, draftKey }: { limit: number; label: string; placeholder: string; onSend: (body: string) => Promise<boolean>; /** Where files and voice notes go. Left out where the chat cannot carry them (a request). */ media?: { target: MediaTarget; onSent: () => void }; /** Keeps unsent words for this chat on this device. */ draftKey?: string }) {
+export function Composer({ limit, label, placeholder, onSend, media, draftKey, onTyping }: { limit: number; label: string; placeholder: string; onSend: (body: string) => Promise<boolean>; /** Where files and voice notes go. Left out where the chat cannot carry them (a request). */ media?: { target: MediaTarget; onSent: () => void }; /** Keeps unsent words for this chat on this device. */ draftKey?: string; onTyping?: (stop?: boolean) => void }) {
   const tools = useMediaTools(media?.target, media?.onSent ?? (() => {}));
   const key = draftKey ? `afb_draft_${draftKey}` : '';
   const [text, setText] = useState('');
@@ -189,7 +190,7 @@ export function Composer({ limit, label, placeholder, onSend, media, draftKey }:
       <div className="flex items-end gap-2">
         {tools.buttons}
         <textarea ref={box}
-          value={text} onChange={e => setText(e.target.value)} rows={1} maxLength={limit} aria-label={label} placeholder={placeholder}
+          value={text} onChange={e => { setText(e.target.value); onTyping?.(!e.target.value); }} onBlur={() => onTyping?.(true)} rows={1} maxLength={limit} aria-label={label} placeholder={placeholder}
           // Enter sends with a physical keyboard; Shift+Enter, and Enter on phones, make a new line
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); } }}
           className="flex-1 min-h-[44px] max-h-32 resize-none rounded-[22px] border-0 bg-[var(--bg-secondary)] px-4 py-2.5 text-[16px] text-[var(--text)] placeholder:text-[var(--text-muted)]"
@@ -272,6 +273,16 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
   const [editText, setEditText] = useState('');
   const [burst, setBurst] = useState<number | null>(null);
   const [shelf, setShelf] = useState(false);
+  const [peer, setPeer] = useState<{ online: boolean | null; lastSeen: string | null; readId: number | null } | null>(null);
+  useEffect(() => {
+    if (!api.peerStatus || thread.status !== 'active') return;
+    let alive = true;
+    const look = () => { if (document.visibilityState === 'visible') void api.peerStatus!(thread.id).then(p => { if (alive) setPeer(p); }); };
+    look();
+    const t = setInterval(look, 15_000);
+    return () => { alive = false; clearInterval(t); };
+  }, [api, thread.id, thread.status, log?.length]);
+  const { typing, ping } = useTyping(thread.status === 'active' ? thread.id : null, 'x');
   // screen readers hear each new message from the other person, once
   const [heard, setHeard] = useState('');
   useEffect(() => {
@@ -394,7 +405,10 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
         <Avatar name={thread.name} src={thread.avatar} size="w-10 h-10" />
         <div className="flex-1 min-w-0">
           <h2 className="font-semibold text-[var(--text)] truncate">{thread.name}</h2>
-          {thread.handle && <Link href={`/author/${thread.handle}`} className="text-xs text-[var(--primary)]">View profile</Link>}
+          {typing.length ? <p className="text-xs font-semibold text-[var(--primary)]" aria-live="polite">typing…</p>
+            : peer?.online ? <p className="text-xs text-[var(--success,#16a34a)]">online</p>
+            : peer?.lastSeen ? <p className="truncate text-xs text-[var(--text-muted)]">{lastSeenText(peer.lastSeen)}</p>
+            : thread.handle && <Link href={`/author/${thread.handle}`} className="text-xs text-[var(--primary)]">View profile</Link>}
         </div>
         {calls.buttons}
         <div className="relative">
@@ -436,7 +450,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
             <Fragment key={m.id}>
             {before.map(callLine)}
             <DmBubble m={m} name={thread.name} quoted={m.replyTo != null ? log.find(x => x.id === m.replyTo) : undefined}
-              first={first} last={last} fresh={fresh} burst={burst === m.id}
+              first={first} last={last} fresh={fresh} burst={burst === m.id} read={peer?.readId != null && peer.readId >= m.id}
               onTap={() => setPicked(m)} onSwipe={() => !m.deleted && setReplying(m)} onJump={jump}
               onHeart={() => !m.deleted && thread.status === 'active' && react(m, m.reactions?.find(x => x.mine)?.emoji === '❤️' ? null : '❤️')}
               onToggle={r => react(m, r.mine ? null : r.emoji)} />
@@ -445,6 +459,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
         })}
         {log && callLines.filter(c => !log.length || Date.parse(c.started_at) > Date.parse(log[log.length - 1].at)).map(callLine)}
       </div>
+      {typing.length > 0 && <div className="typing-dots ml-4 mb-1 self-start" aria-hidden><i /><i /><i /></div>}
       <p className="sr-only" aria-live="polite">{heard}</p>
       {newBelow && (
         <div className="relative h-0">
@@ -475,7 +490,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
             <button type="button" onClick={() => setReplying(null)} aria-label="Cancel reply" className="h-10 w-10 rounded-full text-lg text-[var(--text-muted)] hover:bg-[var(--surface-hover)]">✕</button>
           </div>
         )}
-        <Composer draftKey={thread.id} limit={MESSAGE_LIMIT} label={`Message ${thread.name}`} placeholder="Write a message"
+        <Composer draftKey={thread.id} onTyping={ping} limit={MESSAGE_LIMIT} label={`Message ${thread.name}`} placeholder="Write a message"
           media={thread.status === 'active' ? { target: { conversation: thread.id }, onSent: () => { void load(); notifyMessage('message', thread.id); } } : undefined}
           onSend={async body => { const sent = await act(() => api.send(thread.id, body, replying?.id ?? null)); if (sent) { setReplying(null); await load(); notifyMessage('message', thread.id); } return sent; }} />
         </>
@@ -592,10 +607,12 @@ function SettingsPanel({ api, onBack, onChanged }: { api: ChatApi; onBack: () =>
   const [blocked, setBlocked] = useState<Person[]>([]);
   const [error, setError] = useState('');
   const [look, setLook] = useChatLook();
+  const [priv, setPriv] = useState<{ presence: boolean; receipts: boolean } | null>(null);
   const load = useCallback(async () => {
     try {
       const [a, b] = await Promise.all([api.allowsRequests(), api.blocked()]);
       setAllow(a); setBlocked(b);
+      if (api.privacy) setPriv(await api.privacy().catch(() => null));
     } catch (e) { setError(chatErrorText(e)); }
   }, [api]);
   useEffect(() => { load(); }, [load]);
@@ -642,6 +659,21 @@ function SettingsPanel({ api, onBack, onChanged }: { api: ChatApi; onBack: () =>
           onChange={async e => { const next = e.target.checked; setAllow(next); try { await api.setAllowsRequests(next); } catch (err) { setAllow(!next); setError(chatErrorText(err)); } }} />
         <span><span className="block text-sm font-semibold text-[var(--text)]">Allow message requests</span><span className="block text-xs text-[var(--text-muted)]">When off, only people you follow who also follow you can start a chat.</span></span>
       </label>
+
+      {priv && api.setPrivacy && ([
+        ['receipts', 'Read receipts', 'Show ✓✓ when you’ve read a message. Turn off and you won’t see other people’s either.'],
+        ['presence', 'Online and last seen', 'Show when you’re online or were last here. Turn off and you won’t see other people’s either.'],
+      ] as const).map(([k, title, text]) => (
+        <label key={k} className={`${card} mt-2 flex items-start gap-3 p-4`}>
+          <input type="checkbox" className="mt-1" checked={priv[k]}
+            onChange={async e => {
+              const next = { ...priv, [k]: e.target.checked }; setPriv(next);
+              try { await api.setPrivacy!(k === 'presence' ? next.presence : null, k === 'receipts' ? next.receipts : null); }
+              catch (err) { setPriv(priv); setError(chatErrorText(err)); }
+            }} />
+          <span><span className="block text-sm font-semibold text-[var(--text)]">{title}</span><span className="block text-xs text-[var(--text-muted)]">{text}</span></span>
+        </label>
+      ))}
 
       <h3 className={head}>Alerts</h3>
       <div className={`${card} p-4`}><PushSettings /></div>

@@ -6,7 +6,7 @@ import { ShareButton } from '@/components/ShareSheet';
 import { Icon } from '@/components/icons';
 import { BookGrid } from '@/components/BookGrid';
 import { SectionHeader } from '@/components/SectionHeader';
-import { getBookBySlug, getBooksByCategory, formatCount, getAllBooks, type Book } from '@/lib/data';
+import { getBookBySlug, getBooksByCategory, formatCount, type Book } from '@/lib/data';
 import { BookInteractionButtons } from '@/components/BookInteractions';
 import { BookReadActions } from '@/components/BookReadActions';
 import { bookSchema, breadcrumbSchema } from '@/lib/schema';
@@ -16,8 +16,11 @@ import { AdUnit } from '@/components/AdUnit';
 import { getFreeAlternative, getBlogAlternativeSlug } from '@/lib/freeAlternatives';
 import { SponsorStrip } from '@/components/Sponsors';
 
+// Book pages are made on the first visit and then cached, not during the release:
+// pre-building all of them waits on outside book sites, and one slow site stops the release.
+export const revalidate = 86400;
 export async function generateStaticParams() {
-  return getAllBooks().map(book => ({ slug: book.slug }));
+  return [];
 }
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {

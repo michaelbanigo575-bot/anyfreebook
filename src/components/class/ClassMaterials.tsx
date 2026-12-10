@@ -117,11 +117,11 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
         {stage && (
           <div className="relative overflow-hidden rounded-xl bg-white text-black">
             {isBoard
-              ? <Whiteboard classroomId={classroomId} isHost={isHost} height={layout === 'split' ? '46vh' : '62vh'} />
+              ? <Whiteboard classroomId={classroomId} isHost={isHost} height={layout === 'split' ? '38dvh' : 'var(--class-stage, 62vh)'} />
               : <DocumentReader key={current!.url} url={current!.url} title={current!.title || 'Class material'}
-                  height={layout === 'split' ? '46vh' : '62vh'} live={following ? { classroomId, isHost } : undefined} />}
+                  height={layout === 'split' ? '38dvh' : 'var(--class-stage, 62vh)'} live={following ? { classroomId, isHost } : undefined} />}
             {video && layout === 'material' && (
-              <div className="absolute right-2 top-2 z-10 w-28 overflow-hidden rounded-xl bg-black ring-2 ring-[var(--primary)] sm:w-40 [&_*]:!min-w-0">{video}</div>
+              <div className="absolute right-2 bottom-16 z-10 w-24 overflow-hidden rounded-xl bg-black ring-2 ring-[var(--primary)] sm:w-40 [&_*]:!min-w-0">{video}</div>
             )}
           </div>
         )}

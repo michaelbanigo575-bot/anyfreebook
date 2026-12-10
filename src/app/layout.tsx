@@ -103,6 +103,8 @@ export default function RootLayout({
             dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
           />
         ))}
+        {/* open the connection to the database early, so the first data arrives sooner */}
+        <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />
       </head>
       <body className="min-h-screen flex flex-col antialiased">
         {/* Applies the saved theme before the first paint. Without it the page

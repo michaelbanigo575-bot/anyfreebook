@@ -419,7 +419,8 @@ type Ask = { title: string; text: string; action: string; run: () => void };
 function GroupInfo({ api, group, tick, suspended, onBack, onChanged, onLeft, say }: {
   api: GroupApi; group: GroupSummary; tick: number; suspended: boolean;
   onBack: () => void; onChanged: () => Promise<void>; onLeft: () => void; say: (t: string) => void;
-}) {
+}) {  const [tab, setTab] = useState<'about' | 'members' | 'manage'>('about');
+
   const [members, setMembers] = useState<GroupMember[] | null>(null);
   const [applicants, setApplicants] = useState<Applicant[]>([]);
   const [token, setToken] = useState('');
@@ -487,6 +488,14 @@ function GroupInfo({ api, group, tick, suspended, onBack, onChanged, onLeft, say
 
         {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
 
+        <div role="tablist" aria-label="Group sections" className="sticky top-0 z-10 mt-4 flex gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
+          {([['about', 'About'], ['members', `Members${asking.length && canApprove ? ` (${asking.length} new)` : ''}`], ...((group.isAdmin && !suspended) ? [['manage', 'Settings'] as const] : [])] as const).map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+              className={`min-h-[44px] flex-1 rounded-lg text-sm font-semibold ${tab === key ? 'bg-[var(--primary)] text-white' : 'text-[var(--text-secondary)]'}`}>{label}</button>
+          ))}
+        </div>
+
+        {tab === 'about' && <>
         <label className={`${card} mt-4 flex items-center gap-3 p-4`}>
           <input type="checkbox" checked={group.muted} onChange={e => { const next = e.target.checked; act(() => api.mute(group.id, next), next ? 'Group muted' : 'Group unmuted'); }} />
           <span className="text-sm font-semibold text-[var(--text)]">Mute this group</span>
@@ -501,9 +510,11 @@ function GroupInfo({ api, group, tick, suspended, onBack, onChanged, onLeft, say
 
         <StudySessions api={api} groupId={group.id} sessions={extras.sessions} canPlan={!suspended && controls.can.includes('announce')} onChanged={extras.reload} say={say} />
 
-        {group.isAdmin && !suspended && <GroupSettingsForm api={api} groupId={group.id} controls={controls} onChanged={extras.reload} say={say} />}
+        </>}
 
-        {group.isAdmin && group.visibility === 'private' && !suspended && (
+        {tab === 'manage' && group.isAdmin && !suspended && <GroupSettingsForm api={api} groupId={group.id} controls={controls} onChanged={extras.reload} say={say} />}
+
+        {tab === 'manage' && group.isAdmin && group.visibility === 'private' && !suspended && (
           <>
             <h3 className={heading}>Invite link</h3>
             <p className="text-xs text-[var(--text-muted)] mb-2">People who open this link can ask to join. You approve each one.</p>
@@ -519,6 +530,7 @@ function GroupInfo({ api, group, tick, suspended, onBack, onChanged, onLeft, say
           </>
         )}
 
+        {tab === 'members' && <>
         {canApprove && asking.length > 0 && (
           <>
             <h3 className={heading}>Waiting to join ({asking.length})</h3>
@@ -577,7 +589,9 @@ function GroupInfo({ api, group, tick, suspended, onBack, onChanged, onLeft, say
           })}
         </ul>
 
-        {group.isAdmin && banned.length > 0 && (
+        </>}
+
+        {tab === 'manage' && group.isAdmin && banned.length > 0 && (
           <>
             <h3 className={heading}>Banned</h3>
             <ul className="space-y-2">
@@ -591,7 +605,7 @@ function GroupInfo({ api, group, tick, suspended, onBack, onChanged, onLeft, say
           </>
         )}
 
-        <div className="mt-6 space-y-2">
+        <div className={`mt-6 space-y-2 ${tab === 'members' ? 'hidden' : ''}`}>
           <button type="button" className={`${outline} w-full !text-red-600`} onClick={() => setAsk({
             title: `Leave ${group.name}?`,
             text: group.isAdmin ? (group.members > 1 ? 'The longest-standing member becomes the admin.' : 'You are the only member, so the group will be removed.') : 'You will stop receiving its messages.',

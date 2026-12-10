@@ -32,6 +32,25 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
   const [recordingDraft, setRecordingDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [joined, setJoined] = useState(false);   // user explicitly entered the video room
+  // on phones the live class fills the screen, and the chat slides up over it
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatSeen, setChatSeen] = useState(0);
+  const roomMode = joined && room.status === 'live';
+  // a refresh, or coming back to the tab after the phone dropped it, puts you straight back in the class
+  const seatKey = `afb_class_${initialRoom.id}`;
+  const restored = useRef(false);
+  useEffect(() => {
+    try {
+      if (!restored.current) { restored.current = true; if (initialRoom.status === 'live' && sessionStorage.getItem(seatKey)) setJoined(true); return; }
+      if (joined && room.status === 'live') sessionStorage.setItem(seatKey, '1'); else sessionStorage.removeItem(seatKey);
+    } catch { /* private mode */ }
+  }, [joined, room.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!roomMode || !window.matchMedia('(max-width: 1023px)').matches) return;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = before; };
+  }, [roomMode]);
   const [myPubs, setMyPubs] = useState<{ id: string; title: string; slug: string; external_url: string | null }[]>([]);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -253,9 +272,24 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
         <div className="lg:col-span-2">
           {room.status === 'live' && (
             joined ? (
-              <div>
-                <ClassLive classroomId={room.id} isHost={isHost} signedIn={!!user} materials={shelf} />
-                <p className="text-[10px] text-[var(--text-muted)] text-right mt-1">
+              <div className="max-lg:fixed max-lg:inset-0 max-lg:z-[85] max-lg:flex max-lg:flex-col max-lg:bg-black max-lg:[--class-stage:calc(100dvh_-_300px)]" style={{ height: undefined }}>
+                <div className="flex items-center gap-2 px-3 py-2 text-white lg:hidden" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
+                  <span className="flex items-center gap-1 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold uppercase"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />Live</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{room.title}</p>
+                    <p className="text-[11px] text-white/60">{watching} watching</p>
+                  </div>
+                  <button type="button" onClick={() => { setChatOpen(true); setChatSeen(messages.length); }} className="relative min-h-[40px] rounded-full bg-white/10 px-3 text-sm font-semibold">
+                    💬 Chat{!chatOpen && messages.length > chatSeen && <span aria-label="New messages" className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-red-500" />}
+                  </button>
+                  {isHost
+                    ? <button type="button" onClick={endClass} disabled={busy} className="min-h-[40px] rounded-full bg-red-600 px-3 text-sm font-semibold">End</button>
+                    : <button type="button" onClick={() => { setJoined(false); setChatOpen(false); }} className="min-h-[40px] rounded-full bg-red-600 px-3 text-sm font-semibold">Leave</button>}
+                </div>
+                <div className="max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+                  <ClassLive classroomId={room.id} isHost={isHost} signedIn={!!user} materials={shelf} />
+                </div>
+                <p className="hidden lg:block text-[10px] text-[var(--text-muted)] text-right mt-1">
                   Video trouble?{' '}
                   <a
                     href={`https://meet.jit.si/anyfreebook-${room.room_code}#userInfo.displayName="${encodeURIComponent(displayName || 'Student')}"`}
@@ -354,10 +388,11 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
         </div>
 
         {/* Chat */}
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] flex flex-col" style={{ height: '65vh', minHeight: 420 }}>
+        <div className={`rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] flex flex-col h-[65vh] min-h-[420px] ${!roomMode ? '' : chatOpen ? 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-[90] max-lg:h-[60dvh] max-lg:min-h-0 max-lg:rounded-b-none max-lg:shadow-2xl' : 'max-lg:hidden'}`}>
           <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
             <h2 className="text-sm font-bold text-[var(--text)]">💬 Class chat</h2>
             <span className="text-[10px] text-[var(--text-muted)]">{messages.length} messages</span>
+            {roomMode && <button type="button" onClick={() => { setChatOpen(false); setChatSeen(messages.length); }} aria-label="Close chat" className="lg:hidden h-9 w-9 rounded-full text-lg text-[var(--text)] hover:bg-[var(--surface-hover)]">✕</button>}
           </div>
           <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
             {messages.length === 0 && (

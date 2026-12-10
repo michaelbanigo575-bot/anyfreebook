@@ -15,6 +15,8 @@ const nextConfig = {
   compress: true,
   experimental: {
     optimizePackageImports: ['lucide-react'],
+    // going back to a page seen in the last half minute is instant
+    staleTimes: { dynamic: 30, static: 180 },
   },
   async headers() {
     return [

@@ -37,6 +37,13 @@ export function ClassLive({ classroomId, isHost, signedIn, materials }: {
   const recorder = useRef<ClassRecorder | null>(null);
   const [recSecs, setRecSecs] = useState<number | null>(null);   // null = not recording
   const [saving, setSaving] = useState('');
+  // after a refresh the browser may hold the sound back until someone taps
+  const [quiet, setQuiet] = useState(false);
+  useEffect(() => {
+    const on = () => setQuiet(true);
+    window.addEventListener('afb-sound-blocked', on);
+    return () => window.removeEventListener('afb-sound-blocked', on);
+  }, []);
 
   const REC_ERRORS: Record<string, string> = { 'too-many': 'This class already has 3 recordings.', 'file-too-big': 'The recording is too big to save (limit 500 MB).', 'storage-full': 'Recording storage is full.', 'file-type': 'This browser cannot save that kind of recording.' };
 
@@ -149,9 +156,15 @@ export function ClassLive({ classroomId, isHost, signedIn, materials }: {
         } />
       )}
       {sounds.map(([id, s]) => <Sound key={id} stream={s} />)}
+      {quiet && !over && (
+        <button type="button" className="accent-gradient mx-3 mb-2 min-h-[48px] w-[calc(100%-1.5rem)] rounded-xl text-sm font-semibold"
+          onClick={() => { setQuiet(false); document.querySelectorAll<HTMLAudioElement>('audio[data-call]').forEach(a => void a.play().catch(() => setQuiet(true))); }}>
+          🔊 Tap to turn on sound
+        </button>
+      )}
 
       {!over && v && v.state !== 'connecting' && (
-        <div className="space-y-2 px-3 pb-3">
+        <div className="space-y-2 px-3 pb-3 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:bg-black max-lg:pt-2">
           {v.invited && !v.onStage && !isHost && (
             <div className="flex items-center gap-2 rounded-xl bg-[#FFE600]/15 px-3 py-2 text-sm">
               <span className="flex-1">The host invited you to speak.</span>

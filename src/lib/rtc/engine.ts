@@ -19,7 +19,7 @@ export type Person = {
 
 export type View = {
   state: CallState; error: string; people: Person[]; audio: Record<string, MediaStream>; video: Record<string, MediaStream>;
-  speaking: string | null; host: boolean; group: boolean; max: number; mic: boolean; cam: boolean; hand: boolean; facing: 'user' | 'environment';
+  speaking: string | null; host: boolean; group: boolean; max: number; mic: boolean; cam: boolean; hand: boolean; facing: 'user' | 'environment'; camRev?: number;
   dataSaver: boolean; autoSaver: boolean; micDenied: boolean; hostMutedMe: boolean; onStage: boolean; invited: boolean; recording: boolean;
   screen: Record<string, MediaStream>; sharing: boolean;
 };
@@ -290,16 +290,54 @@ export class CallEngine {
   }
 
   /** Phones: swaps between the front and back camera without dropping the call. */
+  /**
+   * Front camera to back and back again. Many phones refuse to open the second camera while the first
+   * is still running, so the old one is stopped first, and brought back if the other cannot be opened.
+   */
   async flipCamera() {
-    if (!this.v.cam || !this.camTrack || this.stopped) return;
+    if (!this.v.cam || !this.camTrack || this.stopped || this.flipping) return;
+    this.flipping = true;
     const facing = this.v.facing === 'user' ? 'environment' : 'user';
+    const size = { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 } };
+    const oldId = this.camTrack.getSettings().deviceId;
+    const open = async (video: MediaTrackConstraints) => (await navigator.mediaDevices.getUserMedia({ video: { ...size, ...video } })).getVideoTracks()[0];
+    this.camTrack.stop();
+    let next: MediaStreamTrack | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 }, facingMode: { exact: facing } } });
-      const next = stream.getVideoTracks()[0];
+      next = await open({ facingMode: { exact: facing } });
+    } catch {
+      try {
+        // browsers that do not know front from back: take the next camera in the list
+        const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+        const other = cams[(cams.findIndex(d => d.deviceId === oldId) + 1) % cams.length];
+        if (other && other.deviceId !== oldId) next = await open({ deviceId: { exact: other.deviceId } });
+      } catch { /* only one camera */ }
+    }
+    try {
+      const flipped = !!next;
+      if (!next) next = await open(oldId ? { deviceId: { ideal: oldId } } : { facingMode: this.v.facing });
+      if (this.stopped || !this.v.cam) { next.stop(); return; }
       await this.videoTx?.sender.replaceTrack(next);
-      this.camTrack.stop(); this.camTrack = next;
-      this.set({ facing });
-    } catch { /* this device has only one camera */ }
+      this.camTrack = next;
+      // a new object each time, so the small self-view picks up the new camera
+      this.camRev++;
+      this.set({ facing: flipped ? facing : this.v.facing, camRev: this.camRev });
+    } catch { this.camTrack = null; this.set({ cam: false }); }
+    finally { this.flipping = false; }
+  }
+  private flipping = false;
+  private camRev = 0;
+
+  /** Use a particular microphone. On Android phones this also moves the sound to that earpiece, speaker or headset. */
+  async setMicDevice(deviceId: string) {
+    if (!this.micTrack || this.stopped) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: deviceId }, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const next = stream.getAudioTracks()[0];
+      next.enabled = this.micTrack.enabled;
+      await this.audioTx?.sender.replaceTrack(next);
+      this.micTrack.stop(); this.micTrack = next;
+    } catch { /* the device went away; the current one stays */ }
   }
 
   setHand(up: boolean) { this.set({ hand: up }); void this.pushState(); }

@@ -1,5 +1,7 @@
 'use client';
 
+import { useAudioRoute } from '@/lib/rtc/audioRoute';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, type IconName } from '@/components/icons';
 import { createClient } from '@/lib/supabase/client';
@@ -26,8 +28,8 @@ export function Video({ stream, mirror, className = '' }: { stream: MediaStream;
 
 export function Sound({ stream }: { stream: MediaStream }) {
   const ref = useRef<HTMLAudioElement>(null);
-  useEffect(() => { if (ref.current && ref.current.srcObject !== stream) { ref.current.srcObject = stream; void ref.current.play().catch(() => undefined); } }, [stream]);
-  return <audio ref={ref} autoPlay />;
+  useEffect(() => { if (ref.current && ref.current.srcObject !== stream) { ref.current.srcObject = stream; void ref.current.play().catch(() => window.dispatchEvent(new Event('afb-sound-blocked'))); } }, [stream]);
+  return <audio ref={ref} autoPlay data-call />;
 }
 
 export function Tile({ p, v, me, menu, setMenu, act, live }: {
@@ -89,6 +91,9 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
   const [menu, setMenu] = useState<string | null>(null);
   const [endAsk, setEndAsk] = useState(false);
   const [mine, setMine] = useState<MediaStream | null>(null);
+  const audio = useAudioRoute(id => void engine.current?.setMicDevice(id), video, v?.state === 'live');
+  const [routeMenu, setRouteMenu] = useState(false);
+  const route = audio.routes.find(r => r.id === audio.current);
 
   useEffect(() => {
     const e = new CallEngine(callAdapter(callId), video, false, setV);
@@ -99,7 +104,7 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
     return () => { void e.leave(); void lock?.release().catch(() => undefined); engine.current = null; };
   }, [callId, video]);
 
-  useEffect(() => { setMine(v?.cam ? engine.current?.camStream() ?? null : null); }, [v?.cam, v?.facing]);
+  useEffect(() => { setMine(v?.cam ? engine.current?.camStream() ?? null : null); }, [v?.cam, v?.facing, v?.camRev]);
 
   const people = useMemo(() => (v?.people ?? []).filter(p => !p.blocked).sort((a, b) => Number(b.isMe) - Number(a.isMe) || Number(b.isHost) - Number(a.isHost)), [v?.people]);
   const sounds = useMemo(() => Object.entries(v?.audio ?? {}), [v?.audio]);
@@ -170,7 +175,7 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
 
   // Shrink the call to a bubble so the chat stays usable; tap the bubble to come back
   const [small, setSmall] = useState(false);
-  const btn = 'flex h-12 w-12 items-center justify-center rounded-full text-white transition-colors';
+  const btn = `flex items-center justify-center rounded-full text-white transition-colors ${v?.group ? 'h-11 w-11 sm:h-12 sm:w-12' : 'h-12 w-12'}`;
   const ctl = (name: IconName, label: string, on: boolean, onClick: () => void, extra = '') => (
     <button type="button" onClick={onClick} aria-label={label} aria-pressed={on} className={`${btn} ${on ? 'bg-white text-black hover:bg-white/90' : 'bg-[#2C2C2E] hover:bg-[#3A3A3C]'} ${extra}`}><Icon name={name} size={24} /></button>
   );
@@ -243,16 +248,34 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
       {sounds.map(([id, s]) => <Sound key={id} stream={s} />)}
 
       {!over && v && (!duo || showChrome) && (
-        <footer className={`mx-auto mb-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center rounded-[32px] bg-[#161618] px-3 ${duo ? 'w-full max-w-sm justify-around gap-3 py-3' : 'w-fit justify-center gap-2 py-2'}`} style={{ marginBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+        <footer className={`mx-auto mb-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center rounded-[32px] bg-[#161618] px-3 ${duo ? 'w-full max-w-sm justify-around gap-3 py-3' : 'w-fit justify-center gap-1 px-2 py-2 sm:gap-2'}`} style={{ marginBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
           {ctl(v.mic ? 'mic' : 'micOff', v.hostMutedMe ? 'A host muted you' : v.mic ? 'Mute microphone' : 'Unmute microphone', !v.mic, () => engine.current?.setMic(!v.mic), v.hostMutedMe ? 'opacity-40' : '')}
           {ctl(v.cam ? 'video' : 'videoOff', v.cam ? 'Turn camera off' : 'Turn camera on', v.cam, () => void engine.current?.setCamera(!v.cam), v.dataSaver ? 'opacity-40' : '')}
-          {duo && v.cam && ctl('flip', 'Switch camera', false, () => void engine.current?.flipCamera())}
+          {v.cam && ctl('flip', 'Switch camera', false, () => void engine.current?.flipCamera())}
+          {ctl(route?.kind === 'bluetooth' || route?.kind === 'headset' ? 'headphones' : 'speaker', `Sound: ${route?.label || 'automatic'}. Change`, route?.kind === 'speaker', () => setRouteMenu(true))}
           {duo && ctl('minimise', 'Make the call small', false, () => setSmall(true))}
           {!duo && canShareScreen() && ctl('monitor', v.sharing ? 'Stop sharing your screen' : 'Share your screen', v.sharing, () => void engine.current?.setScreen(!v.sharing))}
           {!duo && ctl('hand', v.hand ? 'Lower hand' : 'Raise hand', v.hand, () => engine.current?.setHand(!v.hand), v.hand ? '!bg-[#FFE600] !text-black' : '')}
           {ctl('leaf', v.dataSaver ? 'Turn data saver off' : 'Turn data saver on', v.dataSaver, () => engine.current?.setDataSaver(!v.dataSaver))}
           <button type="button" onClick={() => (v.host && v.group ? setEndAsk(true) : (void engine.current?.leave().then(onClose)))} aria-label="Leave call" className={`${btn} bg-red-600 hover:bg-red-500`}><Icon name="phone" size={24} className="rotate-[135deg]" /></button>
         </footer>
+      )}
+
+      {routeMenu && (
+        <div role="dialog" aria-label="Where to hear the call" className="absolute inset-0 z-20 flex items-end justify-center bg-black/60 p-4 sm:items-center" onClick={() => setRouteMenu(false)}>
+          <div className="w-full max-w-sm space-y-1 rounded-2xl bg-[#161618] p-3" onClick={e => e.stopPropagation()}>
+            <p className="px-2 pb-1 text-sm font-semibold">Where to hear the call</p>
+            {audio.routes.map(r => (
+              <button key={r.id} type="button" aria-pressed={r.id === audio.current} onClick={() => { audio.choose(r.id); setRouteMenu(false); }}
+                className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm ${r.id === audio.current ? 'bg-white text-black' : 'bg-white/5'}`}>
+                <Icon name={r.kind === 'bluetooth' || r.kind === 'headset' ? 'headphones' : r.kind === 'earpiece' ? 'phone' : 'speaker'} size={20} />{r.label}
+              </button>
+            ))}
+            {!audio.routes.length && <p className="px-2 py-2 text-sm text-white/70">Your phone chooses for you here. Connect a headset or Bluetooth and the call moves to it. On iPhone, you can switch from Control Centre.</p>}
+            <p className="px-2 pt-1 text-[11px] text-white/50">Headsets and Bluetooth are picked automatically when you connect them.</p>
+            <button type="button" onClick={() => setRouteMenu(false)} className="min-h-[44px] w-full rounded-xl text-sm font-semibold text-white/70">Close</button>
+          </div>
+        </div>
       )}
 
       {endAsk && (

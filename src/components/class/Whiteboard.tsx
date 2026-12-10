@@ -84,6 +84,8 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
   const [tools, setTools] = useState(false);
   const [zoom, setZoom] = useState({ s: 1, x: 0, y: 0 });
   const [note, setNote] = useState('');
+  // where the text box is open on the board, and what is typed in it
+  const [typing, setTyping] = useState<{ x: number; y: number; value: string } | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const boardRef = useRef(board);
   boardRef.current = board;
@@ -150,8 +152,8 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
       return;
     }
     if (tool === 'text') {
-      const text = window.prompt('Text for the board');
-      if (text?.trim()) commit({ id: uid(), tool: 'text', color: palette[color], w: size, pts: [x, y], text: text.slice(0, 300) });
+      e.preventDefault();
+      setTyping({ x, y, value: '' });
       return;
     }
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
@@ -179,6 +181,10 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
     if (s) commit(s);
   };
 
+  const placeText = () => {
+    const t = typing; setTyping(null);
+    if (t?.value.trim()) commit({ id: uid(), tool: 'text', color: palette[color], w: size, pts: [t.x, t.y], text: t.value.trim().slice(0, 300) });
+  };
   const undo = () => {
     const last = board.pages[board.page].at(-1);
     if (!last) return;
@@ -249,11 +255,57 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
 
   return (
     <div className="relative flex flex-col overflow-hidden rounded-xl bg-[#2C2C2E]" style={{ height }}>
-      <div className="relative flex-1 overflow-hidden" onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd}
+      {/* the teacher's tools sit above the board, never on top of it; swipe sideways for more */}
+      {isHost && (
+        <div className="bg-[#161618] text-white">
+          <div className="flex items-center gap-1 overflow-x-auto px-1.5 py-1.5" role="toolbar" aria-label="Board tools">
+            <button type="button" onClick={undo} aria-label="Undo" className={`${btn} h-11 min-w-[44px] shrink-0 bg-white/10`}>↶</button>
+            <button type="button" onClick={() => setTools(t => !t)} aria-expanded={tools} aria-label="Colours, size and paper"
+              className={`${btn} h-11 min-w-[44px] shrink-0 ${tools ? 'bg-white' : 'bg-white/10'}`}><span className="h-5 w-5 rounded-full ring-2 ring-white/70" style={{ background: palette[color] }} /></button>
+            <span className="mx-1 h-6 w-px shrink-0 bg-white/20" />
+            {TOOLS.map(x => (
+              <button key={x.t} type="button" onClick={() => { setTool(x.t); setTyping(null); }} aria-pressed={tool === x.t} aria-label={x.label} title={x.label}
+                className={`${btn} h-11 min-w-[44px] shrink-0 ${tool === x.t ? 'bg-white text-black' : 'bg-white/10'}`}>{x.icon}</button>
+            ))}
+          </div>
+          {tools && (
+            <div className="space-y-2 border-t border-white/10 px-2 py-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {palette.map((c, i) => (
+                  <button key={c} type="button" onClick={() => setColor(i)} aria-label={`Colour ${i + 1}`} aria-pressed={color === i}
+                    className={`h-9 w-9 rounded-full ring-2 ${color === i ? 'ring-white' : 'ring-transparent'}`} style={{ background: c }} />
+                ))}
+                <span className="flex-1" />
+                {[2, 4, 8].map(w => (
+                  <button key={w} type="button" onClick={() => setSize(w)} aria-label={`Size ${w}`} aria-pressed={size === w}
+                    className={`${btn} ${size === w ? 'bg-white/20' : ''}`}><span className="rounded-full bg-white" style={{ width: w + 2, height: w + 2 }} /></button>
+                ))}
+              </div>
+              <div className="flex gap-1">
+                {(['plain', 'lined', 'grid', 'chalk'] as Bg[]).map(bg => (
+                  <button key={bg} type="button" onClick={() => setAndShare({ ...board, bg })} aria-pressed={board.bg === bg}
+                    className={`min-h-[36px] flex-1 rounded-lg text-xs font-semibold capitalize ${board.bg === bg ? 'bg-white text-black' : 'bg-white/10'}`}>{bg}</button>
+                ))}
+                <button type="button" onClick={clear} className="min-h-[36px] flex-1 rounded-lg bg-[#E5484D] text-xs font-semibold">Clear</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {typing && (
+        <form onSubmit={e => { e.preventDefault(); placeText(); }} className="flex gap-1.5 bg-[#161618] px-2 pb-2">
+          <input autoFocus value={typing.value} onChange={e => setTyping({ ...typing, value: e.target.value })} maxLength={300} placeholder="Type for the board" aria-label="Text for the board"
+            onKeyDown={e => { if (e.key === 'Escape') setTyping(null); }}
+            className="min-h-[44px] min-w-0 flex-1 rounded-xl bg-white px-3 text-[16px] text-black" />
+          <button type="submit" className={`${btn} accent-gradient px-4`}>Add</button>
+          <button type="button" onClick={() => setTyping(null)} aria-label="Cancel text" className={`${btn} bg-white/10 text-white`}>✕</button>
+        </form>
+      )}
+      <div className="relative min-h-0 flex-1 overflow-hidden" onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd}
         onDoubleClick={() => !isHost && setZoom({ s: 1, x: 0, y: 0 })}>
         <div className="flex h-full w-full items-center justify-center" style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: 'center' }}>
           <canvas ref={canvas} width={W} height={H} aria-label={`Whiteboard, page ${board.page + 1} of ${board.pages.length}`}
-            className="max-h-full max-w-full rounded-md shadow-xl" style={{ aspectRatio: '4 / 3', touchAction: isHost ? 'none' : 'pan-x pan-y', cursor: isHost ? (tool === 'erase' ? 'cell' : 'crosshair') : 'default' }}
+            className="max-h-full max-w-full rounded-md shadow-xl select-none" style={{ aspectRatio: '4 / 3', touchAction: isHost ? 'none' : 'pan-x pan-y', cursor: isHost ? (tool === 'erase' ? 'cell' : 'crosshair') : 'default' }}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
         </div>
       </div>
@@ -273,45 +325,6 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
           : <button type="button" onClick={download} className={`${btn} bg-black/70 px-3 text-xs text-white`}>Download</button>}
       </div>
 
-      {/* the teacher's tools fold into one pen button */}
-      {isHost && (
-        <div className="absolute left-2 top-2 flex flex-col items-start gap-1.5">
-          <button type="button" onClick={() => setTools(t => !t)} aria-expanded={tools} aria-label="Board tools"
-            className={`${btn} h-11 w-11 shadow-lg ${tools ? 'bg-white text-black' : 'accent-gradient'}`}>{tools ? '✕' : TOOLS.find(x => x.t === tool)!.icon}</button>
-          {tools && (
-            <div className="flex max-h-[calc(100%-3.5rem)] flex-col gap-1 overflow-y-auto rounded-2xl bg-[#161618] p-1.5 text-white shadow-2xl">
-              <div className="grid grid-cols-4 gap-1">
-                {TOOLS.map(x => (
-                  <button key={x.t} type="button" onClick={() => setTool(x.t)} aria-pressed={tool === x.t} aria-label={x.label} title={x.label}
-                    className={`${btn} ${tool === x.t ? 'bg-white text-black' : 'hover:bg-white/10'}`}>{x.icon}</button>
-                ))}
-              </div>
-              <div className="flex gap-1.5 px-1 py-1">
-                {palette.map((c, i) => (
-                  <button key={c} type="button" onClick={() => setColor(i)} aria-label={`Colour ${i + 1}`} aria-pressed={color === i}
-                    className={`h-7 w-7 rounded-full ring-2 ${color === i ? 'ring-white' : 'ring-transparent'}`} style={{ background: c }} />
-                ))}
-              </div>
-              <div className="flex gap-1">
-                {[2, 4, 8].map(w => (
-                  <button key={w} type="button" onClick={() => setSize(w)} aria-label={`Size ${w}`} aria-pressed={size === w}
-                    className={`${btn} flex-1 ${size === w ? 'bg-white/20' : ''}`}><span className="rounded-full bg-white" style={{ width: w + 2, height: w + 2 }} /></button>
-                ))}
-              </div>
-              <div className="grid grid-cols-4 gap-1">
-                {(['plain', 'lined', 'grid', 'chalk'] as Bg[]).map(bg => (
-                  <button key={bg} type="button" onClick={() => setAndShare({ ...board, bg })} aria-pressed={board.bg === bg}
-                    className={`min-h-[32px] rounded-lg text-[10px] font-semibold capitalize ${board.bg === bg ? 'bg-white text-black' : 'bg-white/10'}`}>{bg}</button>
-                ))}
-              </div>
-              <div className="flex gap-1">
-                <button type="button" onClick={undo} className={`${btn} flex-1 bg-white/10 text-xs`}>↶ Undo</button>
-                <button type="button" onClick={clear} className={`${btn} flex-1 bg-white/10 text-xs`}>Clear</button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
       {!isHost && zoom.s > 1 && <button type="button" onClick={() => setZoom({ s: 1, x: 0, y: 0 })} className={`${btn} absolute right-2 top-2 bg-black/70 px-3 text-xs text-white`}>Fit</button>}
     </div>
   );

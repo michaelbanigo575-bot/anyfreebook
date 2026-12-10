@@ -19,6 +19,7 @@ const PATHS = {
   slides: 'M3 4h18v12H3zM8 20h8M12 16v4',
   download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
   close: 'M18 6L6 18M6 6l12 12',
+  headphones: 'M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1v-7h3zM3 19a2 2 0 0 0 2 2h1v-7H3z',
   flip: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15',
   minimise: 'M6 9l6 6 6-6',
   expand: 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',

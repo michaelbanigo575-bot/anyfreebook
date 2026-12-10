@@ -781,3 +781,7 @@ main h1, main h2 { letter-spacing: -0.005em; }
 @keyframes dot { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .typing-dots i { animation: none; } }
 .search-hit .bub { outline: 3px solid #F5B700; outline-offset: 2px; }
+
+/* every tap answers at once, and double-tap zoom never delays a button */
+button, a, [role="button"], label { touch-action: manipulation; }
+button:not(:disabled):active, [role="button"]:active { opacity: 0.75; }

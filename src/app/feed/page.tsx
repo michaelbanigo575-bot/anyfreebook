@@ -46,8 +46,9 @@ const PUB_TYPE_LABEL: Record<string, string> = {
 type Tab = 'foryou' | 'following' | 'community' | 'live';
 
 const SIDE_LINKS = [
-  { href: '/', label: 'Home' }, { href: '/explore', label: 'Explore' }, { href: '/library', label: 'My library' },
-  { href: '/classrooms', label: 'Live classes' }, { href: '/profile', label: 'Profile' },
+  { href: '/feed', label: 'Home' }, { href: '/explore', label: 'Explore' }, { href: '/audiobooks', label: 'Audiobooks' },
+  { href: '/library', label: 'My library' }, { href: '/classrooms', label: 'Live classes' }, { href: '/messages', label: 'Messages' },
+  { href: '/creators', label: 'Publish' }, { href: '/a', label: 'My A (soon)' }, { href: '/settings', label: 'Settings' },
 ];
 
 export default async function FeedPage(props: { searchParams?: Promise<{ limit?: string; tab?: string }> }) {
@@ -78,7 +79,7 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
     <div className="content-wrapper py-4 md:py-5">
       <div className="mx-auto max-w-2xl lg:max-w-6xl lg:grid lg:grid-cols-[190px_minmax(0,1fr)] xl:grid-cols-[190px_minmax(0,1fr)_280px] lg:gap-6">
         {/* Desktop navigation */}
-        <nav aria-label="Library" className="hidden lg:block">
+        <nav aria-label="Shortcuts" className="hidden lg:block">
           <ul className="sticky top-32 space-y-1">
             {SIDE_LINKS.map(l => (
               <li key={l.href}><Link href={l.href} className="flex items-center min-h-[44px] px-3 rounded-xl text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">{l.label}</Link></li>
@@ -87,29 +88,10 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
         </nav>
 
         <div className="min-w-0">
-          <div className="sr-only md:not-sr-only md:!flex md:items-center md:justify-between md:gap-3 md:!mb-3">
-            <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">Community</h1>
-            <Link href="/feed/new" className="hidden md:inline-flex items-center min-h-[44px] px-4 rounded-xl border border-[var(--primary)] text-[var(--primary)] text-sm font-semibold whitespace-nowrap">Post</Link>
+          <h1 className="sr-only">Community</h1>
+          <div className="hidden md:flex justify-end mb-3">
+            <Link href="/feed/new" className="inline-flex items-center min-h-[40px] px-4 rounded-xl border border-[var(--primary)] text-[var(--primary)] text-sm font-semibold">Write a post</Link>
           </div>
-          {/* phones: TikTok-style tabs over the feed */}
-          <nav aria-label="Feed" className="lg:hidden flex items-center justify-center gap-6 -mt-1 mb-2">
-            {([['following', 'Following', '/feed?tab=following'], ['community', 'Community', '/feed?tab=community'], ['foryou', 'For you', '/feed']] as const).map(([id, label, href]) => (
-              <Link key={id} href={href} aria-current={tab === id ? 'page' : undefined}
-                className={`relative min-h-[40px] flex items-center text-[15px] ${tab === id ? 'font-bold text-[var(--text)]' : 'font-medium text-[var(--text-muted)]'}`}>
-                {label}
-                {tab === id && <span className="accent-gradient absolute bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-6 rounded-full" />}
-              </Link>
-            ))}
-          </nav>
-
-          <nav aria-label="Feed filters" className="hidden lg:grid grid-cols-3 mb-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
-            {([['foryou', 'For you', '/feed'], ['following', 'Following', '/feed?tab=following'], ['live', 'Live', '/feed?tab=live']] as const).map(([id, label, href]) => (
-              <Link key={id} href={href} aria-current={tab === id ? 'page' : undefined}
-                className={`flex items-center justify-center gap-1.5 min-h-[44px] text-sm font-semibold border-b-[3px] ${tab === id ? 'border-[var(--primary)] text-[var(--text)]' : 'border-transparent text-[var(--text-muted)]'}`}>
-                {label}{id === 'live' && live.length > 0 && <span className="w-2 h-2 rounded-full bg-red-500" aria-label="classes live now" />}
-              </Link>
-            ))}
-          </nav>
 
       {/* 🔴 Live public classrooms — pinned, TikTok-Live style */}
       {tab !== 'following' && live.length > 0 && (

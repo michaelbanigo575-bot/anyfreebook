@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from './AuthProvider';
 import { LanguageSwitcher } from './LanguageSwitcher';
-import { SectionSwitch } from './SectionSwitch';
-import type { Section } from '@/lib/sections';
+import { Icon, type IconName } from '@/components/icons';
 import { NotificationList, useNotifications } from './NotificationsBell';
 import { CHAT_ENABLED } from '@/lib/chat/types';
 import { Badge, totalUnread, unreadLabel, useChatUnread } from '@/components/chat/Unread';
@@ -62,84 +61,99 @@ function Row({ href, children, onClick }: { href: string; children: ReactNode; o
 }
 
 /** The tabs of the page being looked at; on phones and tablets they live in the Menu. */
-function pageViews(pathname: string, query: string) {
-  if (pathname === '/feed') {
-    const tab = new URLSearchParams(query).get('tab') || 'foryou';
-    return [['foryou', 'For you', '/feed'], ['following', 'Following', '/feed?tab=following'], ['live', 'Live', '/feed?tab=live']]
-      .map(([id, label, href]) => ({ label, href, on: tab === id }));
-  }
+function pageViews(pathname: string) {
   if (['/explore', '/trending', '/new'].includes(pathname)) {
     return [['Categories', '/explore'], ['Trending', '/trending'], ['New', '/new']].map(([label, href]) => ({ label, href, on: pathname === href }));
   }
   return null;
 }
 
-/** The "Menu" sheet: big tiles for the main destinations, small links for the rest. */
-export function MobileMenuSheet({ section, open, onClose, isDark, onToggleTheme, notices }: { section: Section; open: boolean; onClose: () => void; isDark: boolean; onToggleTheme: () => void; notices: ReturnType<typeof useNotifications> }) {
+/** One square in the menu's grid: an icon over a short name. */
+function Tile({ href, icon, label, onClick, tag, badge }: { href: string; icon: IconName; label: string; onClick: () => void; tag?: string; badge?: number }) {
+  return (
+    <Link href={href} onClick={onClick} className="relative flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-1 text-center active:scale-95 transition-transform">
+      <span className="text-[var(--primary)]"><Icon name={icon} size={24} /></span>
+      <span className="text-[12px] font-semibold leading-tight text-[var(--text)]">{label}</span>
+      {tag && <span className="absolute right-1 top-1 rounded-full bg-[#C9A45C] px-1.5 text-[9px] font-bold uppercase text-[#0B1224]">{tag}</span>}
+      {!!badge && <Badge count={badge} className="absolute right-2 top-2" />}
+    </Link>
+  );
+}
+
+const Group = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section aria-label={title} className="mb-4">
+    <h2 className="mb-2 px-1 text-[11px] font-bold uppercase tracking-[.18em] text-[var(--text-muted)]">{title}</h2>
+    <div className="grid grid-cols-3 gap-2">{children}</div>
+  </section>
+);
+
+/** The "Menu" sheet: who you are, then everything in three short groups. */
+export function MobileMenuSheet({ open, onClose, isDark, onToggleTheme, notices }: { open: boolean; onClose: () => void; isDark: boolean; onToggleTheme: () => void; notices: ReturnType<typeof useNotifications> }) {
   const pathname = usePathname();
   const [showNotices, setShowNotices] = useState(false);
-  const [query, setQuery] = useState('');
-  useEffect(() => { if (open) setQuery(window.location.search); else setShowNotices(false); }, [open]);
-  const views = pageViews(pathname, query);
-  const tiles = section === 'community'
-    ? [
-      { label: 'Live classes', href: '/classrooms', emoji: '🎓' },
-      { label: 'Find authors', href: '/creators/discover', emoji: '✍️' },
-      { label: 'Institutions', href: '/institutions', emoji: '🏛️' },
-      { label: 'Publish & Earn', href: '/creators', emoji: '💸' },
-    ]
-    : [
-      { label: 'Audiobooks', href: '/audiobooks', emoji: '🎧' },
-      { label: 'Explore', href: '/explore', emoji: '📚' },
-      { label: 'Free Guides', href: '/guides', emoji: '📘' },
-      { label: 'Search', href: '/search', emoji: '🔎' },
-    ];
+  useEffect(() => { if (!open) setShowNotices(false); }, [open]);
+  const views = pageViews(pathname);
   const chat = useChatUnread();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const name = profile?.display_name || user?.email?.split('@')[0] || '';
+  const round = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text)]';
   return (
     <Sheet open={open} onClose={onClose} title="Menu">
-      <SectionSwitch section={section} inMenu onPick={onClose} />
+      {/* who you are, and your notices */}
+      <div className="mb-3 flex items-center gap-3">
+        <Link href={user ? '/profile' : '/login'} onClick={onClose} className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="accent-gradient flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-bold">{(name || 'A')[0].toUpperCase()}</span>
+          <span className="min-w-0">
+            <span className="block truncate text-base font-bold text-[var(--text)]">{user ? name : 'Sign in'}</span>
+            <span className="block truncate text-xs text-[var(--text-muted)]">{user ? 'View your profile' : 'Save books, chat and join classes'}</span>
+          </span>
+        </Link>
+        {notices.user && (
+          <button type="button" aria-expanded={showNotices} aria-label={`Notifications, ${notices.unread} unread`} className={round}
+            onClick={() => { setShowNotices(v => !v); if (!showNotices && notices.unread > 0) notices.markAllRead(); }}>
+            🔔<Badge count={notices.unread} className="absolute -right-1 -top-1" />
+          </button>
+        )}
+      </div>
+      {showNotices && <div className="mb-3 max-h-72 overflow-y-auto rounded-2xl border border-[var(--border-subtle)]"><NotificationList items={notices.items} onPick={onClose} /></div>}
+
+      <Link href="/search" onClick={onClose} className="mb-3 flex min-h-[48px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-4 text-sm text-[var(--text-muted)]">
+        <TabIcon d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35" />Search books and authors
+      </Link>
+
       {views && (
-        <nav aria-label="Views on this page" className="grid grid-cols-3 gap-1 p-1 mb-3 rounded-2xl bg-[var(--bg-secondary)]">
-          {views.map(v => <Link key={v.href} href={v.href} onClick={onClose} aria-current={v.on ? 'page' : undefined} className={`flex items-center justify-center min-h-[44px] rounded-xl text-sm font-semibold ${v.on ? 'bg-[var(--primary)] text-white' : 'text-[var(--text-secondary)]'}`}>{v.label}</Link>)}
+        <nav aria-label="Views on this page" className="grid grid-cols-3 gap-1 p-1 mb-4 rounded-2xl bg-[var(--bg-secondary)]">
+          {views.map(v => <Link key={v.href} href={v.href} onClick={onClose} aria-current={v.on ? 'page' : undefined} className={`flex items-center justify-center min-h-[40px] rounded-xl text-sm font-semibold ${v.on ? 'bg-[var(--primary)] text-white' : 'text-[var(--text-secondary)]'}`}>{v.label}</Link>)}
         </nav>
       )}
-      {notices.user && (
-        <div className="mb-1">
-          <button type="button" aria-expanded={showNotices} className={rowClass}
-            onClick={() => { setShowNotices(v => !v); if (!showNotices && notices.unread > 0) notices.markAllRead(); }}>
-            <span className="flex items-center gap-2">🔔 Notifications<Badge count={notices.unread} /></span>
-            <span aria-hidden className="text-[var(--text-muted)]">{showNotices ? '▴' : '▾'}</span>
-          </button>
-          {showNotices && <div className="max-h-72 overflow-y-auto rounded-2xl border border-[var(--border-subtle)]"><NotificationList items={notices.items} onPick={onClose} /></div>}
-        </div>
-      )}
-      <Row href="/ai" onClick={onClose}>✨ ANYFREEBOOK AI</Row>
-      {CHAT_ENABLED && user && (
-        <Row href="/messages" onClick={onClose}><span aria-label={unreadLabel(chat)} className="flex items-center gap-2">💬 Messages and groups<Badge count={totalUnread(chat)} /></span></Row>
-      )}
-      <div className="grid grid-cols-2 gap-3 mb-3">
-        {tiles.map(t => (
-          <Link
-            key={t.href}
-            href={t.href}
-            onClick={onClose}
-            className="flex flex-col gap-1.5 p-4 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] active:scale-[0.97] transition-transform"
-          >
-            <span className="text-2xl" aria-hidden>{t.emoji}</span>
-            <span className="text-sm font-bold text-[var(--text)]">{t.label}</span>
-          </Link>
-        ))}
+
+      <Group title="Read">
+        <Tile href="/explore" icon="book" label="Explore" onClick={onClose} />
+        <Tile href="/audiobooks" icon="headphones" label="Audiobooks" onClick={onClose} />
+        <Tile href="/guides" icon="file" label="Free guides" onClick={onClose} />
+        <Tile href="/library" icon="bookmark" label="My library" onClick={onClose} />
+        <Tile href="/study-plan" icon="layout" label="Study plan" onClick={onClose} />
+        <Tile href="/ai" icon="sparkles" label="AI tutor" onClick={onClose} />
+      </Group>
+      <Group title="Learn together">
+        <Tile href="/classrooms" icon="video" label="Live classes" onClick={onClose} />
+        {CHAT_ENABLED && user && <Tile href="/messages" icon="comment" label="Messages" onClick={onClose} badge={totalUnread(chat)} />}
+        <Tile href="/creators/discover" icon="users" label="Find authors" onClick={onClose} />
+        <Tile href="/institutions" icon="folder" label="Institutions" onClick={onClose} />
+      </Group>
+      <Group title="Teach and publish">
+        <Tile href={profile?.is_creator ? '/creators/dashboard' : '/creators'} icon="send" label={profile?.is_creator ? 'My studio' : 'Publish'} onClick={onClose} />
+        <Tile href="/a" icon="bulb" label="My A" onClick={onClose} tag="Soon" />
+        <Tile href="/rewards" icon="heart" label="Rewards" onClick={onClose} />
+      </Group>
+
+      <div className="rounded-2xl border border-[var(--border-subtle)]">
+        <Row href="/settings" onClick={onClose}>Settings</Row>
+        <Row href="/settings?tab=links" onClick={onClose}>Help and links</Row>
       </div>
-      {section === 'community' && <Row href="/search" onClick={onClose}>🔎 Search books</Row>}
-      <Row href="/library" onClick={onClose}>My library</Row>
-      <Row href="/study-plan" onClick={onClose}>Study Plan</Row>
-      <Row href="/rewards" onClick={onClose}>Rewards</Row>
-      <Row href="/settings" onClick={onClose}>Settings</Row>
-      <Row href="/settings?tab=links" onClick={onClose}>Help &amp; links</Row>
-      <div className="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-[var(--border-subtle)]">
+      <div className="flex items-center justify-between gap-3 mt-3">
         <LanguageSwitcher compact />
-        <button onClick={onToggleTheme} className="px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text)] active:scale-95 transition-transform">
+        <button onClick={onToggleTheme} className="min-h-[44px] px-4 rounded-full bg-[var(--bg-secondary)] text-sm font-semibold text-[var(--text)] active:scale-95 transition-transform">
           {isDark ? '☀️ Light mode' : '🌙 Dark mode'}
         </button>
       </div>
@@ -152,7 +166,7 @@ const TabIcon = ({ d }: { d: string }) => (
 );
 
 /** Phone bottom bar: Home (feed), Discover, Library, Chat, then Me. Quiet, flat, one accent colour. */
-export function MobileBottomNav({ section }: { section: Section }) {
+export function MobileBottomNav() {
   const chat = useChatUnread();
   const pathname = usePathname();
   const { user, profile, signOut } = useAuth();
@@ -160,16 +174,15 @@ export function MobileBottomNav({ section }: { section: Section }) {
   const close = () => setMeOpen(false);
   const name = profile?.display_name || user?.email || 'Account';
 
-  // Same four tabs everywhere: Home is the social feed, Discover is the book catalogue.
+  // Home holds Discover, For you, Following and Live as tabs at the top.
   const tabs: { label: string; href: string; d: string; also?: string[] }[] = [
-    { label: 'Home', href: '/feed', d: 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' },
-    { label: 'Discover', href: '/', d: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35', also: ['/explore', '/search', '/category'] },
+    { label: 'Home', href: '/feed', d: 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', also: ['/'] },
     { label: 'Library', href: '/library', d: 'M4 4v16M9 4v16M14 5l5 15' },
+    { label: 'Post', href: '/feed/new', d: 'M12 5v14M5 12h14' },
     CHAT_ENABLED
       ? { label: 'Chat', href: '/messages', d: 'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z' }
       : { label: 'Classes', href: '/classrooms', d: 'M23 7l-7 5 7 5V7zM1 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H1a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z' },
   ];
-  void section;
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
     if (href === '/feed' && pathname === '/feed/new') return false;
@@ -185,7 +198,7 @@ export function MobileBottomNav({ section }: { section: Section }) {
       <nav aria-label="Main" className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[var(--surface)] border-t border-[var(--border-subtle)] safe-area-bottom">
         <div className="flex items-stretch h-16">
           {tabs.map(t => {
-            const active = isActive(t.href);
+            const active = isActive(t.href) || !!t.also?.includes(pathname);
             return (
               <Link key={t.href} href={t.href} aria-current={active ? 'page' : undefined} className={tabClass(active)}>
                 <TabIcon d={t.d} />

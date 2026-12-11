@@ -14,7 +14,8 @@ import { MobileMenuSheet, MobileBottomNav } from './MobileNav';
 import { LogoFestive } from './festive/FestiveTouches';
 
 import { Badge, totalUnread, useChatUnread } from '@/components/chat/Unread';
-import { SectionSwitch, useSection } from './SectionSwitch';
+import { useSection } from './SectionSwitch';
+import { HomeTabs } from './HomeTabs';
 import { CHAT_ENABLED } from '@/lib/chat/types';
 import { ChatUnreadProvider } from '@/components/chat/Unread';
 import { HeaderMessages } from '@/components/chat/HeaderMessages';
@@ -174,16 +175,16 @@ export function Navbar() {
               <Badge count={waiting} className="absolute -top-1.5 -right-1.5" />
             </button>
           </div>
-          <SectionSwitch section={section} />
+          <HomeTabs />
         </div>
       </header>
 
-      <MobileMenuSheet notices={notices} section={section} open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} isDark={isDark} onToggleTheme={toggleTheme} />
-      <MobileBottomNav section={section} />
+      <MobileMenuSheet notices={notices} open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} isDark={isDark} onToggleTheme={toggleTheme} />
+      <MobileBottomNav />
 
       {/* Spacer for fixed navbar */}
-      {/* header row (56/64px); large screens add the section switch row (52px) */}
-      <div className="h-14 md:h-16 lg:h-[116px]" />
+      {/* header row (56/64px); the home tabs add a row on home pages, and on large screens everywhere */}
+      <div className={pathname === '/' || pathname === '/feed' ? 'h-24 md:h-[104px] lg:h-28' : 'h-14 md:h-16 lg:h-28'} />
     </ChatUnreadProvider>
   );
 }

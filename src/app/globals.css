@@ -785,3 +785,24 @@ main h1, main h2 { letter-spacing: -0.005em; }
 /* every tap answers at once, and double-tap zoom never delays a button */
 button, a, [role="button"], label { touch-action: manipulation; }
 button:not(:disabled):active, [role="button"]:active { opacity: 0.75; }
+
+/* ----- A honours ----- */
+.a-engrave { stroke-dasharray: 1; stroke-dashoffset: 1; animation: a-draw 1.5s cubic-bezier(.6,0,.2,1) .15s forwards; }
+.a-show { animation: a-veil ease both; }
+.a-rise { opacity: 0; animation: a-up .7s cubic-bezier(.2,.8,.2,1) forwards; }
+.a-rule { animation: a-wide .9s ease 1s both; }
+.a-turn, .a-turn-back { transform-origin: 100px 100px; animation: a-spin 40s linear infinite; }
+.a-turn-back { opacity: .55; animation-direction: reverse; animation-duration: 18s; }
+.a-leaf { opacity: 0; animation: a-in .6s ease forwards; }
+.a-glow { filter: drop-shadow(0 0 10px rgba(231,199,122,.65)); animation: a-breathe 2.6s ease-in-out 1.4s infinite; }
+.a-shaft { background: linear-gradient(180deg, rgba(255,236,184,.28), transparent 75%); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); animation: a-in 1.2s ease both; }
+.a-mote { position: absolute; bottom: -8px; width: 3px; height: 3px; border-radius: 9px; background: #F1D58E; box-shadow: 0 0 8px #F1D58E; opacity: 0; animation: a-float 4s ease-in infinite; }
+@keyframes a-draw { to { stroke-dashoffset: 0; } }
+@keyframes a-veil { 0% { opacity: 0; } 8% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes a-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes a-wide { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes a-spin { to { transform: rotate(360deg); } }
+@keyframes a-in { to { opacity: 1; } }
+@keyframes a-breathe { 50% { filter: drop-shadow(0 0 22px rgba(231,199,122,.95)); } }
+@keyframes a-float { 10% { opacity: .9; } 100% { transform: translateY(-70vh); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .a-engrave { animation: none; stroke-dashoffset: 0; } .a-turn, .a-turn-back, .a-mote, .a-glow { animation: none; } }

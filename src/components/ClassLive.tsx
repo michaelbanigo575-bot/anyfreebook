@@ -7,6 +7,7 @@ import { CallEngine, type View } from '@/lib/rtc/engine';
 import { classAdapter } from '@/lib/rtc/classAdapter';
 import { ClassRecorder, MAX_RECORD_SECONDS, recorderMime } from '@/lib/rtc/recorder';
 import { Sound, Spotlight, Tile, canShareScreen } from '@/components/chat/CallScreen';
+import { ClassHonours } from '@/components/a/ClassHonours';
 import { ClassMaterials, type HostBook, type Shared } from '@/components/class/ClassMaterials';
 
 type Hand = { user_id: string; name: string; waiting_since: string | null; invited: boolean };
@@ -40,6 +41,8 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
   const [recSecs, setRecSecs] = useState<number | null>(null);   // null = not recording
   const [saving, setSaving] = useState('');
   const [shelfSignal, setShelfSignal] = useState(0);
+  const [honours, setHonours] = useState(false);
+  const [honoursReady, setHonoursReady] = useState(false);
   const [more, setMore] = useState(false);
   const [copied, setCopied] = useState(false);
   // after a refresh the browser may hold the sound back until someone taps
@@ -151,7 +154,8 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
   );
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-black text-white" aria-label="Live class">
+    <div className="relative overflow-hidden rounded-2xl bg-black text-white max-lg:min-h-full" aria-label="Live class">
+      {signedIn && <ClassHonours classroomId={classroomId} isHost={isHost} open={honours} onClose={() => setHonours(false)} onReady={setHonoursReady} />}
       <div className="flex items-center gap-2 px-3 py-2 text-xs text-white/70" role="status">
         <span className="flex-1">{!v || v.state === 'connecting' ? 'Connecting…' : v.state === 'reconnecting' ? 'Reconnecting…' : over ? '' : people.length ? `${people.length} on stage` : 'Waiting for the host to start…'}</span>
         {(v?.recording || recSecs !== null) && <span className="flex items-center gap-1 rounded-md bg-[#E5484D] px-2 py-0.5 font-bold text-white"><span className="h-2 w-2 rounded-full bg-white animate-pulse" />Recording{recSecs !== null ? ` ${Math.floor(recSecs / 60)}:${String(recSecs % 60).padStart(2, '0')}` : ''}</span>}
@@ -196,6 +200,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
             {isHost && tab('slides', 'Present', false, () => setShelfSignal(n => n + 1), 'accent-gradient')}
             {!isHost && !v.onStage && signedIn && tab('hand', hand ? 'Lower' : 'Raise', hand, () => void raise(!hand))}
             {!isHost && v.onStage && tab('close', 'Step down', false, () => void engine.current?.unspeak())}
+            {honoursReady && !isHost && tab('sparkles', 'Honour', false, () => setHonours(true), 'bg-[#C9A45C] !text-[#0B1224]')}
             {phone && tab('comment', 'Chat', false, phone.openChat, '', phone.unread)}
             {tab('layout', 'More', more, () => setMore(true))}
           </div>
@@ -203,6 +208,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
             <div className="fixed inset-0 z-[96] flex items-end bg-black/60 lg:hidden" role="dialog" aria-modal="true" aria-label="More class options" onClick={() => setMore(false)}>
               <div className="w-full space-y-1 rounded-t-2xl bg-[#161618] p-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }} onClick={e => e.stopPropagation()}>
                 <div className="mx-auto mb-2 h-1 w-8 rounded-full bg-[#3A3A3C]" />
+                {honoursReady && isHost && row('sparkles', 'Honours in class', () => setHonours(true))}
                 {row('folder', 'Class materials', () => setShelfSignal(n => n + 1))}
                 {row('leaf', v.dataSaver ? 'Data saver: on' : 'Data saver: off', () => engine.current?.setDataSaver(!v.dataSaver))}
                 {(v.onStage || isHost) && v.cam && row('flip', 'Switch camera', () => void engine.current?.flipCamera())}
@@ -222,6 +228,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
             {isHost && v.onStage && (recSecs === null
               ? <button type="button" onClick={() => void startRec()} className="min-h-[48px] rounded-full bg-red-600/80 px-4 text-sm font-semibold hover:bg-red-600">● Record</button>
               : <button type="button" onClick={() => void stopRec()} className="min-h-[48px] rounded-full bg-white px-4 text-sm font-semibold text-black">■ Stop recording</button>)}
+            {honoursReady && ctl('sparkles', isHost ? 'Honours settings' : 'Confer an honour', false, () => setHonours(true))}
             {ctl('leaf', v.dataSaver ? 'Turn data saver off' : 'Turn data saver on', v.dataSaver, () => engine.current?.setDataSaver(!v.dataSaver))}
           </div>
           {!signedIn && <p className="text-center text-xs text-white/60">You are watching as a guest. Sign in to raise your hand.</p>}

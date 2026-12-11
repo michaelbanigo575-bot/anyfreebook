@@ -5,6 +5,9 @@ export interface Honour { id: string; title: string; units: number; tier: number
 export interface Wallet { balance: number; given: number; received: number; weeklyGrant: number; ngnPerUnit: number; ngnPerUsd: number }
 export interface Entry { id: string; incoming: boolean; name: string; units: number; title: string | null; note: string | null; at: string }
 
+/** A is announced but not open on the live site yet. It still works in local testing. */
+export const A_OPEN = process.env.NODE_ENV !== 'production';
+
 export const TIERS = ['Notes', 'Citations', 'Distinctions', 'Laureate'];
 export const STANDINGS: [string, number][] = [['Reader', 0], ['Scholar', 100], ['Fellow', 1000], ['Senior Fellow', 5000], ['Laureate', 20000], ['Luminary', 100000]];
 export const standing = (given: number) => STANDINGS.reduce((m, s, i) => (given >= s[1] ? i : m), 0);

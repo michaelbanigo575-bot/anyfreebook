@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { Emblem } from './Emblem';
 import { HonourShow, SHOW_MS, type Shown } from './HonourShow';
-import { TIERS, aError, fmtA, honourHost, honourList, myWallet, setClassMode, worth, type Honour, type Wallet } from '@/lib/a/api';
+import { A_OPEN, TIERS, aError, fmtA, honourHost, honourList, myWallet, setClassMode, worth, type Honour, type Wallet } from '@/lib/a/api';
 
 const MODES: [string, string, string][] = [['full', 'Full', 'The whole ceremony'], ['calm', 'Calm', 'A small card in the corner'], ['later', 'At the break', 'Held until you choose Full'], ['off', 'Off', 'Nothing on screen']];
 
@@ -27,9 +27,13 @@ export function ClassHonours({ classroomId, isHost, open, onClose, onReady }: {
   const known = useRef<Honour[]>([]);
   const after = useRef<string | null>(null);
 
-  useEffect(() => { honourList().then(l => { known.current = l; setList(l); }).catch(() => undefined); }, []);
+  // closed: the button still shows, so people know it is on the way
+  useEffect(() => { if (!A_OPEN) onReady(true); }, [onReady]);
+
+  useEffect(() => { if (A_OPEN) honourList().then(l => { known.current = l; setList(l); }).catch(() => undefined); }, []);
 
   const pull = useCallback(async () => {
+    if (!A_OPEN) return;
     const { data, error } = await createClient().rpc('a_class_feed', { p_classroom: classroomId, p_after: after.current });
     if (error || !Array.isArray(data) || !data.length) return;
     onReady(true);
@@ -59,7 +63,7 @@ export function ClassHonours({ classroomId, isHost, open, onClose, onReady }: {
     return () => clearTimeout(t);
   }, [playing?.key, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { if (open) { setNote(''); setPicked(null); myWallet().then(setWallet).catch(e => setNote(aError(e))); } }, [open]);
+  useEffect(() => { if (open && A_OPEN) { setNote(''); setPicked(null); myWallet().then(setWallet).catch(e => setNote(aError(e))); } }, [open]);
 
   const confer = async () => {
     if (!picked || busy) return;
@@ -68,6 +72,18 @@ export function ClassHonours({ classroomId, isHost, open, onClose, onReady }: {
     catch (e) { setNote(aError(e)); }
     setBusy(false);
   };
+
+  if (!A_OPEN) return open ? (
+    <div className="fixed inset-0 z-[97] flex items-end justify-center bg-black/65 sm:items-center" role="dialog" aria-modal="true" aria-label="Honours, coming soon" onClick={onClose}>
+      <div className="w-full max-w-md rounded-t-3xl border border-[#C9A45C]/30 bg-[#0B1224] p-6 text-center text-[#F4EBD6] sm:rounded-3xl" style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }} onClick={e => e.stopPropagation()}>
+        <Emblem id="laurel" className="mx-auto h-16 w-16 text-[#E7C77A]" />
+        <p className="mt-3 text-[10px] uppercase tracking-[.35em] text-[#C9A45C]">Coming soon</p>
+        <h3 className="mt-1 font-serif text-2xl">Honours with A</h3>
+        <p className="mt-2 text-sm text-[#F4EBD6]/70">Recognise great teaching and great work with academic honours.</p>
+        <button type="button" onClick={onClose} className="mt-4 min-h-[48px] w-full rounded-xl bg-[#C9A45C] font-serif text-[#0B1224]">Close</button>
+      </div>
+    </div>
+  ) : null;
 
   return (
     <>

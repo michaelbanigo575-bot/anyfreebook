@@ -27,12 +27,14 @@ const chip = 'min-h-[32px] rounded-full px-3 text-xs font-semibold whitespace-no
  * Students follow along, or switch "Following teacher" off to open other items themselves.
  * `video` is the class's video area: shown small over the material, beside it, or alone.
  */
-export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [], video, live = true }: {
+export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [], video, live = true, openSignal = 0 }: {
   classroomId: string; isHost: boolean;
   shared: Shared | null; onShare: (item: Shared | null) => Promise<void>;
   books?: HostBook[]; video: ReactNode;
   /** false outside the live class: nothing is shown to the class, people just browse the shelf. */
   live?: boolean;
+  /** Goes up each time the "Present" or "Materials" button elsewhere is tapped. */
+  openSignal?: number;
 }) {
   const [items, setItems] = useState<Material[]>([]);
   const [follow, setFollow] = useState(true);
@@ -51,6 +53,7 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
     try { setItems(await listMaterials(classroomId)); } catch (e) { setError(materialError(e)); }
   }, [classroomId]);
   useEffect(() => { void load(); }, [load, shared?.url]);
+  useEffect(() => { if (openSignal) setDrawer(true); }, [openSignal]);
 
   // in class the host drives and students follow, unless they switched it off
   const following = live && (isHost || follow);
@@ -137,7 +140,7 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
           <div className="relative max-h-[80vh] w-full overflow-y-auto rounded-t-2xl bg-[#161618] p-4 text-white md:max-w-md md:rounded-2xl">
             <div className="mx-auto mb-3 h-1 w-8 rounded-full bg-[#3A3A3C] md:hidden" />
             <div className="mb-3 flex items-center gap-2">
-              <h3 className="flex-1 text-base font-bold">Class materials</h3>
+              <h3 className="flex-1 text-base font-bold">{live && isHost ? 'Show your class' : 'Class materials'}</h3>
               <span className="text-xs text-white/60">{items.length} item{items.length === 1 ? '' : 's'}</span>
               <button type="button" onClick={() => setDrawer(false)} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/10"><Icon name="close" size={18} /></button>
             </div>
@@ -182,10 +185,10 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
 
             {isHost && (
               <div className="mt-3 border-t border-white/10 pt-3">
-                <input ref={picker} type="file" accept=".pdf,.doc,.docx,.ppt,.pptx" className="hidden"
+                <input ref={picker} type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.webp" className="hidden"
                   onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(`Uploading ${f.name}…`, () => addFile(classroomId, f)); }} />
                 <div className="grid grid-cols-3 gap-2">
-                  <button type="button" disabled={!!busy} onClick={() => picker.current?.click()} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#2C2C2E] text-sm"><Icon name="file" size={15} />File</button>
+                  <button type="button" disabled={!!busy} onClick={() => picker.current?.click()} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#2C2C2E] text-sm"><Icon name="file" size={15} />Upload</button>
                   <button type="button" disabled={!!busy || books.length === 0} onClick={() => setAdding(adding === 'book' ? '' : 'book')} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#2C2C2E] text-sm disabled:opacity-40"><Icon name="book" size={15} />Book</button>
                   <button type="button" disabled={!!busy} onClick={() => setAdding(adding === 'link' ? '' : 'link')} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#2C2C2E] text-sm"><Icon name="link" size={15} />Link</button>
                 </div>
@@ -205,7 +208,7 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
                   </form>
                 )}
                 {busy && <p role="status" className="mt-2 text-xs text-white/70">{busy}</p>}
-                <p className="mt-2 text-[11px] text-white/50">PDF, Word or PowerPoint up to 20 MB, your published books, or links. Up to 50 items per class.</p>
+                <p className="mt-2 text-[11px] text-white/50">PDF, Word, PowerPoint or pictures up to 20 MB, your published books, or links. Up to 50 items per class.</p>
               </div>
             )}
           </div>

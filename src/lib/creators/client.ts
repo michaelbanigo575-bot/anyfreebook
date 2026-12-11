@@ -144,7 +144,7 @@ export async function deleteChapter(id: string): Promise<{ error: string | null 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // matches the bucket's 20MB limit
 
 /** Upload a PDF/EPUB/Word/audio file to the author's folder in Supabase Storage. Returns a public URL. */
-export async function uploadPublicationFile(file: File): Promise<{ error: string | null; url?: string }> {
+export async function uploadPublicationFile(file: File, alsoAllow: string[] = []): Promise<{ error: string | null; url?: string }> {
   const sb = createClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return { error: 'Not signed in' };
@@ -160,7 +160,7 @@ export async function uploadPublicationFile(file: File): Promise<{ error: string
     'application/vnd.ms-powerpoint',
     'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   ];
-  if (!allowed.includes(file.type)) return { error: 'Only PDF, EPUB, Word (.doc/.docx), PowerPoint (.ppt/.pptx), or MP3/M4A files are allowed.' };
+  if (!allowed.includes(file.type) && !alsoAllow.includes(file.type)) return { error: 'Only PDF, EPUB, Word (.doc/.docx), PowerPoint (.ppt/.pptx), or MP3/M4A files are allowed.' };
 
   const safeName = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-').slice(-80);
   const path = `${user.id}/${Date.now()}-${safeName}`;

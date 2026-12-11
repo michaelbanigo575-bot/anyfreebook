@@ -47,7 +47,8 @@ export async function listMaterials(classroomId: string): Promise<Material[]> {
 
 /** Uploads like the old "Upload document" button did, then puts the file on the shelf. */
 export async function addFile(classroomId: string, file: File) {
-  const { error, url } = await uploadPublicationFile(file);
+  // a teacher may also show photos and diagrams
+  const { error, url } = await uploadPublicationFile(file, ['image/jpeg', 'image/png', 'image/webp']);
   if (error || !url) throw new Error(error || 'Upload failed. Try again.');
   fail((await createClient().rpc('class_material_add', { p_classroom: classroomId, p_kind: 'file', p_title: file.name, p_url: url, p_size: file.size })).error);
 }

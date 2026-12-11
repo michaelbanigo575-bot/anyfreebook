@@ -22,10 +22,12 @@ const MESSAGES: Record<string, string> = {
 };
 
 /** The live class: a stage (host and invited speakers) that everyone else watches. Replaces the old one-way broadcast. */
-export function ClassLive({ classroomId, isHost, signedIn, materials }: {
+export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
   classroomId: string; isHost: boolean; signedIn: boolean;
   /** The class's shelf, and what is shown to everyone (classrooms.material_url). */
   materials: { shared: Shared | null; onShare: (item: Shared | null) => Promise<void>; books: HostBook[] };
+  /** What the phone's bottom bar needs from the page around it. */
+  phone?: { openChat: () => void; unread: boolean; shareLink: string; backupUrl: string };
 }) {
   const [v, setV] = useState<View | null>(null);
   const engine = useRef<CallEngine | null>(null);
@@ -37,6 +39,9 @@ export function ClassLive({ classroomId, isHost, signedIn, materials }: {
   const recorder = useRef<ClassRecorder | null>(null);
   const [recSecs, setRecSecs] = useState<number | null>(null);   // null = not recording
   const [saving, setSaving] = useState('');
+  const [shelfSignal, setShelfSignal] = useState(0);
+  const [more, setMore] = useState(false);
+  const [copied, setCopied] = useState(false);
   // after a refresh the browser may hold the sound back until someone taps
   const [quiet, setQuiet] = useState(false);
   useEffect(() => {
@@ -135,6 +140,16 @@ export function ClassLive({ classroomId, isHost, signedIn, materials }: {
     <button type="button" onClick={click} aria-label={label} aria-pressed={on} className={`${btn} ${on ? 'bg-white/25 hover:bg-white/35' : 'bg-white/10 hover:bg-white/20'}`}><Icon name={name} size={22} /></button>
   );
 
+  const tab = (name: IconName, label: string, on: boolean, click: () => void, extra = '', dot = false) => (
+    <button type="button" onClick={click} aria-pressed={on} className="flex min-w-[56px] flex-col items-center gap-1 text-[11px] text-white/80">
+      <span className={`relative flex h-12 w-12 items-center justify-center rounded-full text-white ${extra || (on ? 'bg-white/30' : 'bg-white/10')}`}><Icon name={name} size={22} />{dot && <span aria-label="New messages" className="absolute right-0 top-0 h-3 w-3 rounded-full bg-red-500" />}</span>
+      {label}
+    </button>
+  );
+  const row = (name: IconName, label: string, click: () => void, stay = false) => (
+    <button type="button" onClick={() => { click(); if (!stay) setMore(false); }} className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm hover:bg-white/10"><Icon name={name} size={20} />{label}</button>
+  );
+
   return (
     <div className="overflow-hidden rounded-2xl bg-black text-white" aria-label="Live class">
       <div className="flex items-center gap-2 px-3 py-2 text-xs text-white/70" role="status">
@@ -146,7 +161,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials }: {
       {over ? (
         <p className="px-4 py-10 text-center text-sm">{v!.state === 'ended' ? 'The class has ended.' : MESSAGES[v!.error] || 'You cannot watch this class.'}</p>
       ) : (
-        <ClassMaterials classroomId={classroomId} isHost={isHost} shared={materials.shared} onShare={materials.onShare} books={materials.books} video={
+        <ClassMaterials classroomId={classroomId} isHost={isHost} shared={materials.shared} onShare={materials.onShare} books={materials.books} openSignal={shelfSignal} video={
           <>
             {v && <div className="pb-2"><Spotlight v={v} /></div>}
             <div className="grid gap-2 pb-2" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${people.length <= 1 ? 260 : 150}px, 1fr))` }}>
@@ -174,7 +189,31 @@ export function ClassLive({ classroomId, isHost, signedIn, materials }: {
           {note && <p className="text-sm text-amber-200" role="status">{note}</p>}
           {saving && isHost && <p className="text-sm text-emerald-200" role="status">{saving}</p>}
           {isHost && recSecs !== null && <p className="text-xs text-white/60">Stop the recording before ending the class, or it will be lost. Everyone sees the Recording notice.</p>}
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          {/* phones: a few clear buttons; everything else is under More */}
+          <div className="flex items-start justify-around gap-1 lg:hidden">
+            {(v.onStage || isHost) && tab(v.mic ? 'mic' : 'micOff', v.mic ? 'Mic' : 'Muted', !v.mic, () => engine.current?.setMic(!v.mic))}
+            {(v.onStage || isHost) && tab(v.cam ? 'video' : 'videoOff', 'Camera', v.cam, () => void engine.current?.setCamera(!v.cam))}
+            {isHost && tab('slides', 'Present', false, () => setShelfSignal(n => n + 1), 'accent-gradient')}
+            {!isHost && !v.onStage && signedIn && tab('hand', hand ? 'Lower' : 'Raise', hand, () => void raise(!hand))}
+            {!isHost && v.onStage && tab('close', 'Step down', false, () => void engine.current?.unspeak())}
+            {phone && tab('comment', 'Chat', false, phone.openChat, '', phone.unread)}
+            {tab('layout', 'More', more, () => setMore(true))}
+          </div>
+          {more && (
+            <div className="fixed inset-0 z-[96] flex items-end bg-black/60 lg:hidden" role="dialog" aria-modal="true" aria-label="More class options" onClick={() => setMore(false)}>
+              <div className="w-full space-y-1 rounded-t-2xl bg-[#161618] p-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }} onClick={e => e.stopPropagation()}>
+                <div className="mx-auto mb-2 h-1 w-8 rounded-full bg-[#3A3A3C]" />
+                {row('folder', 'Class materials', () => setShelfSignal(n => n + 1))}
+                {row('leaf', v.dataSaver ? 'Data saver: on' : 'Data saver: off', () => engine.current?.setDataSaver(!v.dataSaver))}
+                {(v.onStage || isHost) && v.cam && row('flip', 'Switch camera', () => void engine.current?.flipCamera())}
+                {(v.onStage || isHost) && canShareScreen() && row('monitor', v.sharing ? 'Stop sharing your screen' : 'Share your screen', () => void engine.current?.setScreen(!v.sharing))}
+                {isHost && v.onStage && row('mic', recSecs === null ? 'Record the class' : 'Stop recording', () => void (recSecs === null ? startRec() : stopRec()))}
+                {phone && row('link', copied ? 'Link copied' : 'Copy class link', () => { void navigator.clipboard.writeText(phone.shareLink).then(() => setCopied(true)); }, true)}
+                {phone && <a href={phone.backupUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"><Icon name="external" size={20} />Video trouble? Open the backup room</a>}
+              </div>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-3 max-lg:hidden">
             {(v.onStage || isHost) && ctl(v.mic ? 'mic' : 'micOff', v.mic ? 'Mute microphone' : 'Unmute microphone', !v.mic, () => engine.current?.setMic(!v.mic))}
             {(v.onStage || isHost) && ctl(v.cam ? 'video' : 'videoOff', v.cam ? 'Turn camera off' : 'Turn camera on', v.cam, () => void engine.current?.setCamera(!v.cam))}
             {(v.onStage || isHost) && canShareScreen() && ctl('monitor', v.sharing ? 'Stop sharing your screen' : 'Share your screen', v.sharing, () => void engine.current?.setScreen(!v.sharing))}

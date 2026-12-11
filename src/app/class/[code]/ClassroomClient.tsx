@@ -272,22 +272,25 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
         <div className="lg:col-span-2">
           {room.status === 'live' && (
             joined ? (
-              <div className="max-lg:fixed max-lg:inset-0 max-lg:z-[85] max-lg:flex max-lg:flex-col max-lg:bg-black max-lg:[--class-stage:calc(100dvh_-_300px)]" style={{ height: undefined }}>
+              <div className="max-lg:fixed max-lg:inset-0 max-lg:z-[85] max-lg:flex max-lg:flex-col max-lg:bg-black max-lg:[--class-stage:calc(100dvh_-_260px)]" style={{ height: undefined }}>
                 <div className="flex items-center gap-2 px-3 py-2 text-white lg:hidden" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
                   <span className="flex items-center gap-1 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold uppercase"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />Live</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{room.title}</p>
                     <p className="text-[11px] text-white/60">{watching} watching</p>
                   </div>
-                  <button type="button" onClick={() => { setChatOpen(true); setChatSeen(messages.length); }} className="relative min-h-[40px] rounded-full bg-white/10 px-3 text-sm font-semibold">
-                    💬 Chat{!chatOpen && messages.length > chatSeen && <span aria-label="New messages" className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-red-500" />}
-                  </button>
                   {isHost
                     ? <button type="button" onClick={endClass} disabled={busy} className="min-h-[40px] rounded-full bg-red-600 px-3 text-sm font-semibold">End</button>
                     : <button type="button" onClick={() => { setJoined(false); setChatOpen(false); }} className="min-h-[40px] rounded-full bg-red-600 px-3 text-sm font-semibold">Leave</button>}
                 </div>
                 <div className="max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-                  <ClassLive classroomId={room.id} isHost={isHost} signedIn={!!user} materials={shelf} />
+                  <ClassLive classroomId={room.id} isHost={isHost} signedIn={!!user} materials={shelf}
+                    phone={{
+                      openChat: () => { setChatOpen(true); setChatSeen(messages.length); },
+                      unread: !chatOpen && messages.length > chatSeen,
+                      shareLink,
+                      backupUrl: `https://meet.jit.si/anyfreebook-${room.room_code}#userInfo.displayName="${encodeURIComponent(displayName || 'Student')}"`,
+                    }} />
                 </div>
                 <p className="hidden lg:block text-[10px] text-[var(--text-muted)] text-right mt-1">
                   Video trouble?{' '}

@@ -195,6 +195,12 @@ function LoginForm() {
             className="w-full px-4 py-3 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent transition-all placeholder:text-[var(--text-muted)]"
           />
 
+          {mode === 'signin' && (
+            <div className="text-right">
+              <Link href="/forgot-password" className="inline-flex min-h-[32px] items-center text-xs font-medium text-[var(--primary)] hover:underline">Forgot password?</Link>
+            </div>
+          )}
+
           {error && (
             <p className="text-xs text-[var(--danger)] bg-[var(--bg-secondary)] px-3 py-2 rounded-xl">
               {error}

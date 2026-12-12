@@ -154,7 +154,7 @@ export function Navbar() {
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               </Link>
               {user && (
-                <Link href="/profile" aria-label="Your profile" className="accent-gradient rounded-full p-[2px] mr-0.5">
+                <Link href="/profile" aria-label="Your profile" className="accent-gradient mr-0.5 hidden rounded-full p-[2px] sm:block">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface)] text-sm font-bold text-[var(--text)]">
                     {(profile?.display_name || user.email || '?')[0].toUpperCase()}
                   </span>

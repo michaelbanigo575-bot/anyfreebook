@@ -1,4 +1,16 @@
 import { createServiceClient } from '@/lib/supabase/server';
+import { CHAT_ENABLED } from '@/lib/chat/types';
+
+/** The API returns at most 1,000 rows a call, so longer lists are read in pages. */
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown }>, max = 20000): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; from < max; from += 1000) {
+    const batch = ((await page(from, from + 999)).data || []) as T[];
+    rows.push(...batch);
+    if (batch.length < 1000) break;
+  }
+  return rows;
+}
 
 export interface UserMetrics {
   totalUsers: number;
@@ -28,7 +40,7 @@ export async function getUserMetrics(): Promise<UserMetrics> {
     const now = Date.now();
     const dayAgo = new Date(now - 24 * 60 * 60 * 1000).toISOString();
     const weekAgo = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
-    const thirtyDaysAgo = new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const sixtyDaysAgo = `${lastDays(60)[0]}T00:00:00Z`;
 
     const [profilesTotal, profilesToday, profilesWeek, premium, interactions, studyPlans, collections, publicCol, referrals, actionRows, signupRows] = await Promise.all([
       sb.from('profiles').select('id', { count: 'exact', head: true }),
@@ -39,26 +51,21 @@ export async function getUserMetrics(): Promise<UserMetrics> {
       sb.from('study_plans').select('id', { count: 'exact', head: true }).eq('enabled', true),
       sb.from('collections').select('id', { count: 'exact', head: true }),
       sb.from('collections').select('id', { count: 'exact', head: true }).eq('is_public', true),
-      sb.from('referrals').select('id', { count: 'exact', head: true }).eq('status', 'signed_up'),
-      sb.from('book_interactions').select('action').limit(5000),
-      sb.from('profiles').select('created_at').gte('created_at', thirtyDaysAgo).order('created_at', { ascending: true }).limit(5000),
+      sb.from('referrals').select('id', { count: 'exact', head: true }).in('status', ['signed_up', 'rewarded']),
+      allRows<{ action: string }>((a, b) => sb.from('book_interactions').select('action').order('id').range(a, b)),
+      allRows<{ created_at: string }>((a, b) => sb.from('profiles').select('created_at').gte('created_at', sixtyDaysAgo).order('id').range(a, b)),
     ]);
 
     const interactionsByType: Record<string, number> = {};
-    for (const row of (actionRows.data || [])) {
-      const a = (row as { action: string }).action;
+    for (const row of actionRows) {
+      const a = row.action;
       interactionsByType[a] = (interactionsByType[a] ?? 0) + 1;
     }
 
-    // Bucket signups into daily counts for a 30-day sparkline
-    const buckets: Record<string, number> = {};
-    for (let i = 29; i >= 0; i--) {
-      const d = new Date(now - i * 24 * 60 * 60 * 1000);
-      const key = d.toISOString().slice(0, 10);
-      buckets[key] = 0;
-    }
-    for (const row of (signupRows.data || [])) {
-      const day = ((row as { created_at: string }).created_at).slice(0, 10);
+    // Daily signup counts
+    const buckets: Record<string, number> = Object.fromEntries(lastDays(60).map(day => [day, 0]));
+    for (const row of signupRows) {
+      const day = row.created_at.slice(0, 10);
       if (day in buckets) buckets[day]++;
     }
     const signupSeries = Object.entries(buckets).map(([day, count]) => ({ day, count }));
@@ -87,53 +94,49 @@ export async function getUserMetrics(): Promise<UserMetrics> {
   }
 }
 
+export const READ_SOURCES = ['publication', 'feed_post', 'book_search'] as const;
+export type ReadSource = (typeof READ_SOURCES)[number];
+export type ReadDay = { day: string; count: number } & Record<ReadSource, number>;
+
+const READ_CAP = 20000;
+
 export interface ViewMetrics {
-  today: number;
-  yesterday: number;
-  last7Days: number;
-  last30Days: number;
-  dailySeries: { day: string; count: number }[];
+  /** The last 60 days, oldest first, so a period can be compared with the one before it. */
+  days: ReadDay[];
+  /** True when there were more reads than were loaded: the oldest days are then short. */
+  partial: boolean;
   connected: boolean;
 }
 
 export async function getViewMetrics(): Promise<ViewMetrics> {
   try {
     const sb = createServiceClient();
-    const now = Date.now();
-    const todayStr = new Date(now).toISOString().slice(0, 10);
-    const yesterdayStr = new Date(now - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const sevenDaysAgo = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const thirtyDaysAgo = new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const keys = lastDays(60);
+    let failed = false;
+    // newest first: if the cap is ever reached, recent days stay complete
+    const rows = await allRows<{ day: string; source: ReadSource }>(async (a, b) => {
+      const res = await sb.from('view_events').select('day, source').gte('day', keys[0]).order('id', { ascending: false }).range(a, b);
+      if (res.error) failed = true;
+      return res;
+    }, READ_CAP);
 
-    const [todayCount, yesterdayCount, weekCount, monthRows] = await Promise.all([
-      sb.from('view_events').select('id', { count: 'exact', head: true }).eq('day', todayStr),
-      sb.from('view_events').select('id', { count: 'exact', head: true }).eq('day', yesterdayStr),
-      sb.from('view_events').select('id', { count: 'exact', head: true }).gte('day', sevenDaysAgo),
-      sb.from('view_events').select('day').gte('day', thirtyDaysAgo).limit(50000),
-    ]);
-
-    const buckets: Record<string, number> = {};
-    for (let i = 29; i >= 0; i--) {
-      const key = new Date(now - i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-      buckets[key] = 0;
+    const days = new Map<string, ReadDay>(keys.map(day => [day, { day, count: 0, publication: 0, feed_post: 0, book_search: 0 }]));
+    for (const row of rows) {
+      const d = days.get(row.day);
+      if (!d) continue;
+      d.count++;
+      if (READ_SOURCES.includes(row.source)) d[row.source]++;
     }
-    for (const row of (monthRows.data || [])) {
-      const day = (row as { day: string }).day;
-      if (day in buckets) buckets[day]++;
-    }
-    const dailySeries = Object.entries(buckets).map(([day, count]) => ({ day, count }));
-
-    return {
-      today: todayCount.count || 0,
-      yesterday: yesterdayCount.count || 0,
-      last7Days: weekCount.count || 0,
-      last30Days: dailySeries.reduce((a, d) => a + d.count, 0),
-      dailySeries,
-      connected: true,
-    };
+    return { days: [...days.values()], partial: rows.length >= READ_CAP, connected: !failed };
   } catch {
-    return { today: 0, yesterday: 0, last7Days: 0, last30Days: 0, dailySeries: [], connected: false };
+    return { days: [], partial: false, connected: false };
   }
+}
+
+/** Date keys (UTC) for the last n days, oldest first, today included. */
+function lastDays(n: number): string[] {
+  const now = Date.now();
+  return Array.from({ length: n }, (_, i) => new Date(now - (n - 1 - i) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
 }
 
 export async function getRecentSignups(limit = 15): Promise<RecentSignup[]> {
@@ -147,5 +150,30 @@ export async function getRecentSignups(limit = 15): Promise<RecentSignup[]> {
     return (data as RecentSignup[]) || [];
   } catch {
     return [];
+  }
+}
+
+/** Chat reports nobody has dealt with yet. */
+export async function getOpenReports(): Promise<{ count: number; oldest: string | null }> {
+  if (!CHAT_ENABLED) return { count: 0, oldest: null };
+  try {
+    const { data, count } = await createServiceClient()
+      .from('chat_reports').select('created_at', { count: 'exact' }).eq('status', 'open')
+      .order('created_at', { ascending: true }).limit(1);
+    return { count: count || 0, oldest: (data?.[0] as { created_at: string } | undefined)?.created_at || null };
+  } catch {
+    return { count: 0, oldest: null };
+  }
+}
+
+/** Ad views and clicks for the last 7 days. */
+export async function getAdWeek(): Promise<{ views: number; clicks: number } | null> {
+  try {
+    const { data, error } = await createServiceClient().rpc('sponsor_totals');
+    if (error) return null;
+    return ((data || []) as { views_7d: number; clicks_7d: number }[]).reduce(
+      (a, t) => ({ views: a.views + Number(t.views_7d), clicks: a.clicks + Number(t.clicks_7d) }), { views: 0, clicks: 0 });
+  } catch {
+    return null;
   }
 }

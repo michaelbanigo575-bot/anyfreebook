@@ -3,6 +3,7 @@
 import { ReportQueue, type ReportSource } from '@/components/chat/ReportQueue';
 import { TrialAccess, type TrialSource } from '@/components/chat/TrialAccess';
 import { WelcomeMessage, type WelcomeSource } from '@/components/chat/WelcomeMessage';
+import { Tabs } from '../Tabs';
 
 async function send(url: string, init?: RequestInit) {
   const res = await fetch(url, { cache: 'no-store', ...init }).catch(() => null);
@@ -37,10 +38,10 @@ const welcome: WelcomeSource = {
 
 export function ChatReportsClient() {
   return (
-    <>
-      <TrialAccess source={trial} />
-      <WelcomeMessage source={welcome} />
-      <ReportQueue source={live} />
-    </>
+    <Tabs tabs={[
+      { label: 'Reports', panel: <ReportQueue source={live} /> },
+      { label: 'Who can chat', panel: <TrialAccess source={trial} /> },
+      { label: 'Welcome message', panel: <WelcomeMessage source={welcome} /> },
+    ]} />
   );
 }

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { requireAdmin } from '@/lib/admin/guard';
 import { createClient } from '@/lib/supabase/server';
+import { getOpenReports } from '@/lib/admin/metrics';
 import { AdminShell } from './AdminShell';
 
 export const dynamic = 'force-dynamic';
@@ -21,5 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect(user ? '/' : '/login?redirect=/admin');
   }
 
-  return <AdminShell email={admin.email}>{children}</AdminShell>;
+  const reports = await getOpenReports();
+
+  return <AdminShell email={admin.email} openReports={reports.count}>{children}</AdminShell>;
 }

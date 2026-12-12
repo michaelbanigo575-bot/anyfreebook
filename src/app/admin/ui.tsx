@@ -1,12 +1,12 @@
 import React from 'react';
 
-/** Frosted-glass card with subtle border. Default panel of the admin UI. */
-export function Panel({ children, className = '', title, action }: { children: React.ReactNode; className?: string; title?: string; action?: React.ReactNode }) {
+/** Flat card. The admin follows the site theme through the CSS variables. */
+export function Card({ title, action, className = '', children }: { title?: React.ReactNode; action?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
-    <section className={`rounded-2xl bg-slate-900/40 border border-slate-800/70 backdrop-blur ${className}`}>
+    <section className={`rounded-xl bg-[var(--surface)] p-4 ${className}`}>
       {title && (
-        <header className="flex items-center justify-between px-5 py-3 border-b border-slate-800/70">
-          <h2 className="text-sm font-semibold text-white">{title}</h2>
+        <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-[var(--text)]">{title}</h2>
           {action}
         </header>
       )}
@@ -15,58 +15,53 @@ export function Panel({ children, className = '', title, action }: { children: R
   );
 }
 
-/** Colored status pill (ok/warn/error/neutral). */
-export function StatusPill({ status, label }: { status: 'ok' | 'warn' | 'error' | 'neutral'; label: string }) {
-  const styles = {
-    ok: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20',
-    warn: 'bg-amber-500/10 text-amber-300 border-amber-500/20',
-    error: 'bg-rose-500/10 text-rose-300 border-rose-500/20',
-    neutral: 'bg-slate-500/10 text-slate-300 border-slate-500/20',
-  }[status];
-  const dot = { ok: 'bg-emerald-400', warn: 'bg-amber-400', error: 'bg-rose-400', neutral: 'bg-slate-400' }[status];
+export type Tone = 'ok' | 'warn' | 'bad' | 'off';
+const TONE: Record<Tone, string> = { ok: 'bg-[var(--success)]', warn: 'bg-amber-500', bad: 'bg-[var(--danger)]', off: 'bg-[var(--text-muted)]' };
+
+export function Dot({ tone, label }: { tone: Tone; label: string }) {
+  return <span role="img" aria-label={label} title={label} className={`h-2 w-2 flex-none rounded-full ${TONE[tone]}`} />;
+}
+
+export function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${styles}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      {label}
-    </span>
+    <div className="rounded-xl bg-[var(--surface)] p-4">
+      <div className="text-xs text-[var(--text-muted)]">{label}</div>
+      <div className="text-[22px] font-semibold text-[var(--text)]">{value}</div>
+      {sub && <div className="text-xs text-[var(--text-muted)]">{sub}</div>}
+    </div>
   );
 }
 
-/** Large metric tile. */
-export function Stat({ label, value, sub, tone = 'default', icon }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: 'default' | 'good' | 'warn' | 'bad'; icon?: React.ReactNode }) {
-  const toneColor = { default: 'text-white', good: 'text-emerald-300', warn: 'text-amber-300', bad: 'text-rose-300' }[tone];
+/** One line in a list: something on the left, title and small print, something on the right. */
+export function Row({ lead, title, sub, end }: { lead?: React.ReactNode; title: React.ReactNode; sub?: React.ReactNode; end?: React.ReactNode }) {
   return (
-    <Panel className="p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-[11px] uppercase tracking-widest text-slate-500 font-medium">{label}</div>
-          <div className={`mt-1 text-2xl font-bold font-mono ${toneColor}`}>{value}</div>
-          {sub && <div className="mt-1 text-xs text-slate-400">{sub}</div>}
-        </div>
-        {icon && <div className="text-slate-500 flex-shrink-0">{icon}</div>}
+    <div className="flex items-center gap-3 border-t border-[var(--border-subtle)] py-2.5">
+      {lead}
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm text-[var(--text)]">{title}</div>
+        {sub && <div className="truncate text-xs text-[var(--text-muted)]">{sub}</div>}
       </div>
-    </Panel>
+      {end && <div className="flex-none text-xs text-[var(--text-muted)]">{end}</div>}
+    </div>
   );
 }
 
-/** Re-exported from the shared location — kept here so existing admin imports don't break. */
-export { Sparkline } from '@/components/ui/Sparkline';
+export function Avatar({ text }: { text: string }) {
+  return <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[var(--surface-hover)] text-xs font-semibold text-[var(--text)]">{text.slice(0, 1).toUpperCase()}</span>;
+}
+
+export const Empty = ({ children }: { children: React.ReactNode }) => <p className="py-3 text-sm text-[var(--text-muted)]">{children}</p>;
 
 /** Distance from now, in short form. */
 export function relTime(iso: string | number | null | undefined): string {
   if (!iso) return '—';
   const t = typeof iso === 'string' ? Date.parse(iso) : iso;
   if (!t || Number.isNaN(t)) return '—';
-  const diff = Date.now() - t;
-  const abs = Math.abs(diff);
-  const past = diff >= 0;
-  const min = Math.round(abs / 60000);
-  if (min < 1) return past ? 'just now' : 'soon';
-  if (min < 60) return `${min}m ${past ? 'ago' : 'from now'}`;
+  const min = Math.round(Math.abs(Date.now() - t) / 60000);
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min}m ago`;
   const hr = Math.round(min / 60);
-  if (hr < 24) return `${hr}h ${past ? 'ago' : 'from now'}`;
+  if (hr < 24) return `${hr}h ago`;
   const d = Math.round(hr / 24);
-  if (d < 30) return `${d}d ${past ? 'ago' : 'from now'}`;
-  const mo = Math.round(d / 30);
-  return `${mo}mo ${past ? 'ago' : 'from now'}`;
+  return d < 30 ? `${d}d ago` : `${Math.round(d / 30)}mo ago`;
 }

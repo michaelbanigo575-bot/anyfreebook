@@ -151,7 +151,7 @@ function makeBook(title: string, author: string, catIndex: number, opts: Partial
     coverUrl: null,
     // Never claim a book is free here. Whether a genuine free copy exists is
     // decided at request time by resolveBookSource() and rendered from that tier.
-    description: opts.description || `${title} by ${author}. A widely read reference work in ${cat.name.toLowerCase()}. Check the verified free sources listed on this page — many titles in this category are still in copyright.`,
+    description: opts.description || `${title} by ${author}. Listed under ${cat.name}. This page shows where you can read it and whether a free copy is available.`,
     // 0 means "no verified figure". We never invent a rating or a view count:
     // a plausible-looking fake number is worse than an honest blank.
     rating: 0,

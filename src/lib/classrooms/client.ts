@@ -155,6 +155,13 @@ export async function saveRecordingUrl(id: string, url: string): Promise<{ error
   return { error: error?.message ?? null };
 }
 
+/** The host removes a class for good; its chat, materials and recording entries go with it. */
+export async function deleteClassroom(id: string): Promise<{ error: string | null }> {
+  // the database only lets the host delete; no row back means nothing was removed
+  const { data, error } = await createClient().from('classrooms').delete().eq('id', id).select('id');
+  return { error: error?.message ?? (data?.length ? null : 'not deleted') };
+}
+
 /** Attendance: register this browser once per classroom; returns current count. */
 export async function joinAttendance(classroomId: string, sessionKey: string, displayName: string | null): Promise<number> {
   const sb = createClient();

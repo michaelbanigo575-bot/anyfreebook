@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import {
   joinAttendance, sendClassroomMessage, listClassroomMessages, subscribeClassroom,
-  setClassroomStatus, saveRecordingUrl, trackPresence, bumpPeakAttendance, setClassroomMaterial,
+  setClassroomStatus, deleteClassroom, saveRecordingUrl, trackPresence, bumpPeakAttendance, setClassroomMaterial,
   startClassroomSession, endClassroomSession, recordSessionAttendance, recordSessionWatchTime,
   getGuestId,
   type ClassroomMessage,
@@ -19,6 +19,37 @@ import { getSessionKey } from '@/lib/creators/client';
 
 function fmtWhen(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+/** Two taps, so a class is never removed by accident. */
+function DeleteClass({ id, title }: { id: string; title: string }) {
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const remove = async () => {
+    setBusy(true); setFailed(false);
+    const { error } = await deleteClassroom(id);
+    // a full load, so the list of classes is fresh
+    if (!error) window.location.assign('/classrooms');
+    else { setFailed(true); setBusy(false); }
+  };
+  const button = 'min-h-[44px] rounded-full px-4 text-sm font-semibold';
+  return (
+    <div className="mt-4 rounded-2xl border border-red-500/30 p-4">
+      {sure ? (
+        <>
+          <p className="text-sm text-[var(--text)]">Delete “{title}” for good? Its chat, materials and replay go too. This cannot be undone.</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={remove} disabled={busy} className={`${button} bg-red-600 text-white disabled:opacity-60`}>{busy ? 'Deleting…' : 'Yes, delete'}</button>
+            <button type="button" onClick={() => setSure(false)} disabled={busy} className={`${button} text-[var(--text-secondary)]`}>Keep it</button>
+          </div>
+        </>
+      ) : (
+        <button type="button" onClick={() => setSure(true)} className={`${button} text-red-500`}>Delete this class</button>
+      )}
+      {failed && <p role="alert" className="mt-2 text-xs text-red-500">The class was not deleted. Please try again.</p>}
+    </div>
+  );
 }
 
 export function ClassroomClient({ room: initialRoom, inviteToken }: { room: ClassroomWithHost; inviteToken: string | null }) {
@@ -380,6 +411,8 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
               )}
             </div>
           )}
+
+          {isHost && room.status !== 'live' && <DeleteClass id={room.id} title={room.title} />}
 
           {/* Session history — the host's record of who attended, and for how long */}
           {isHost && (

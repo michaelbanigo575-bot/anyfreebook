@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useAuth } from './AuthProvider';
+import { useIsAdmin } from './useIsAdmin';
 
 /** Small dropdown shell: closes on outside click and Escape. */
 function useDropdown() {
@@ -63,6 +64,7 @@ export function MoreMenu({ links }: { links: { label: string; href: string; icon
 export function AccountMenu() {
   const { user, profile, signOut } = useAuth();
   const { open, setOpen, ref } = useDropdown();
+  const isAdmin = useIsAdmin();
   if (!user) return null;
 
   const name = profile?.display_name || user.email || 'Account';
@@ -89,6 +91,7 @@ export function AccountMenu() {
             <p className="text-sm font-semibold text-[var(--text)] truncate">{name}</p>
             {user.email && name !== user.email && <p className="text-xs text-[var(--text-muted)] truncate">{user.email}</p>}
           </div>
+          {isAdmin && <Link href="/admin" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} !font-bold !text-[var(--primary)]`}>Admin dashboard</Link>}
           <Link href="/profile" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>My profile</Link>
           <Link href={isCreator ? '/creators/dashboard' : '/creators'} role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
             {isCreator ? 'Creator dashboard' : 'Become a creator'}

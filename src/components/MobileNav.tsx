@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from './AuthProvider';
+import { useIsAdmin } from './useIsAdmin';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { Icon, type IconName } from '@/components/icons';
 import { NotificationList, useNotifications } from './NotificationsBell';
@@ -95,6 +96,7 @@ export function MobileMenuSheet({ open, onClose, isDark, onToggleTheme, notices 
   const views = pageViews(pathname);
   const chat = useChatUnread();
   const { user, profile } = useAuth();
+  const isAdmin = useIsAdmin();
   const name = profile?.display_name || user?.email?.split('@')[0] || '';
   const round = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text)]';
   return (
@@ -115,6 +117,7 @@ export function MobileMenuSheet({ open, onClose, isDark, onToggleTheme, notices 
           </button>
         )}
       </div>
+      {isAdmin && <Link href="/admin" onClick={onClose} className="accent-gradient mb-3 flex min-h-[48px] items-center justify-center rounded-full text-sm font-bold">Admin dashboard</Link>}
       {showNotices && <div className="mb-3 max-h-72 overflow-y-auto rounded-2xl border border-[var(--border-subtle)]"><NotificationList items={notices.items} onPick={onClose} /></div>}
 
       <Link href="/search" onClick={onClose} className="mb-3 flex min-h-[48px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-4 text-sm text-[var(--text-muted)]">
@@ -133,6 +136,7 @@ export function MobileMenuSheet({ open, onClose, isDark, onToggleTheme, notices 
         <Tile href="/guides" icon="file" label="Free guides" onClick={onClose} />
         <Tile href="/library" icon="bookmark" label="My library" onClick={onClose} />
         <Tile href="/study-plan" icon="layout" label="Study plan" onClick={onClose} />
+        <Tile href="/cbt" icon="monitor" label="CBT practice" onClick={onClose} />
         <Tile href="/ai" icon="sparkles" label="AI tutor" onClick={onClose} />
       </Group>
       <Group title="Learn together">
@@ -171,6 +175,7 @@ export function MobileBottomNav() {
   const pathname = usePathname();
   const { user, profile, signOut } = useAuth();
   const [meOpen, setMeOpen] = useState(false);
+  const isAdmin = useIsAdmin();
   const close = () => setMeOpen(false);
   const name = profile?.display_name || user?.email || 'Account';
 
@@ -227,6 +232,7 @@ export function MobileBottomNav() {
 
       <Sheet open={meOpen && !!user} onClose={close} title={name}>
         {user?.email && name !== user.email && <p className="text-xs text-[var(--text-muted)] -mt-1 mb-2 text-center truncate">{user.email}</p>}
+        {isAdmin && <Row href="/admin" onClick={close}>Admin dashboard</Row>}
         <Row href="/profile" onClick={close}>My profile</Row>
         {CHAT_ENABLED && <Row href="/messages" onClick={close}><span aria-label={unreadLabel(chat)} className="flex items-center gap-2">Messages<Badge count={totalUnread(chat)} /></span></Row>}
         <Row href={profile?.is_creator ? '/creators/dashboard' : '/creators'} onClick={close}>

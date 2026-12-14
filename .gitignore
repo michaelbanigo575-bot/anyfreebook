@@ -57,3 +57,4 @@ _scan.py
 .open-next
 .wrangler
 .dev.vars
+.cbt/

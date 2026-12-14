@@ -58,6 +58,7 @@ export function Navbar() {
     ...(CHAT_ENABLED ? [{ label: 'Messages', href: '/messages' }] : []),
     { label: 'My library', href: '/library' },
     { label: 'Study Plan', href: '/study-plan' },
+    { label: 'CBT practice', href: '/cbt' },
     { label: 'Rewards', href: '/rewards' },
   ];
 

@@ -2,7 +2,7 @@
 export type Section = 'discover' | 'community';
 
 const PREFIXES: Record<Section, string[]> = {
-  discover: ['/explore', '/category', '/book', '/search', '/audiobooks', '/trending', '/new', '/collections', '/collection', '/guides', '/blog', '/sources', '/universities', '/waec-jamb', '/free-textbook-alternatives'],
+  discover: ['/explore', '/category', '/book', '/search', '/audiobooks', '/trending', '/new', '/collections', '/collection', '/guides', '/blog', '/sources', '/universities', '/waec-jamb', '/cbt', '/free-textbook-alternatives'],
   community: ['/messages', '/feed', '/read', '/author', '/creators', '/classrooms', '/class', '/institutions'],
 };
 

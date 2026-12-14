@@ -51,6 +51,7 @@ export const LINK_GROUPS = [
       { label: 'Publish & Earn (Creators)', href: '/creators' },
       { label: 'Study Plan & Reminders', href: '/study-plan' },
       { label: 'Free Textbook Alternatives', href: '/free-textbook-alternatives' },
+      { label: 'CBT Practice Tests', href: '/cbt' },
       { label: 'WAEC & JAMB Resources', href: '/waec-jamb' },
       { label: 'Rewards & Referrals', href: '/rewards' },
     ],

@@ -93,12 +93,15 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema()) }}
       />
 
+      {/* wide screens: headline on the left, holiday card on the right. Out of season the card is
+          not there and the headline takes the whole row. */}
+      <div className="lg:mx-auto lg:flex lg:max-w-[1400px] lg:flex-row-reverse lg:items-center lg:px-8">
       <HomeFestive />
 
       {/* HERO — no overflow-hidden here: the Category dropdown is absolutely
           positioned inside this section and would be clipped by it. The
           decorative blur layer below has its own overflow-hidden. */}
-      <section className="relative pt-5 pb-3 md:pt-7 md:pb-4">
+      <section className="relative pt-5 pb-3 md:pt-7 md:pb-4 lg:min-w-0 lg:flex-1">
         <div className="absolute inset-0 -z-10 overflow-hidden">
           <div className="absolute -top-40 left-1/4 w-[500px] h-[500px] bg-blue-500/8 rounded-full blur-3xl animate-pulse-slow" />
           <div className="absolute -bottom-40 right-1/4 w-[500px] h-[500px] bg-emerald-500/8 rounded-full blur-3xl animate-pulse-slow" style={{ animationDelay: '2s' }} />
@@ -113,7 +116,7 @@ export default async function HomePage() {
             </span>
           </div>
 
-          <h1 className="hidden md:block text-[28px] sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold text-[var(--text)] leading-[1.1] max-w-3xl mx-auto text-balance animate-slide-up">
+          <h1 className="hidden md:block text-[28px] sm:text-4xl md:text-5xl xl:text-6xl font-display font-bold text-[var(--text)] leading-[1.1] max-w-3xl mx-auto text-balance animate-slide-up">
             Every profession.{' '}
             <span className="gradient-text">Every free book.</span>
             {' '}One place.
@@ -134,6 +137,7 @@ export default async function HomePage() {
           <SponsorLine />
         </div>
       </section>
+      </div>
 
       <ContinueReading />
       <ContinueListening />

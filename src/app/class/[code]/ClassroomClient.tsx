@@ -12,6 +12,7 @@ import {
   type ClassroomMessage,
 } from '@/lib/classrooms/client';
 import { createClient } from '@/lib/supabase/client';
+import { warmIce } from '@/lib/rtc/engine';
 import { ClassLive } from '@/components/ClassLive';
 import { ClassroomHistory } from './ClassroomHistory';
 import type { ClassroomWithHost } from '@/lib/classrooms/server';
@@ -86,6 +87,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const isHost = user?.id === room.host_id;
+  useEffect(() => { if (user && room.status !== 'ended') void warmIce(); }, [user, room.status]);
 
   // Host's published works — one tap shows the book/PDF they teach from
   useEffect(() => {

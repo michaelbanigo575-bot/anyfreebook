@@ -13,6 +13,7 @@ import { Badge, groupsUnread, useChatUnread } from './Unread';
 import { MediaBubble, MediaShelf, useMediaTools } from './MediaParts';
 import type { MediaTarget } from '@/lib/chat/media';
 import { notifyMessage } from '@/lib/push/client';
+import { warmIce } from '@/lib/rtc/engine';
 import { useCalls } from './CallParts';
 import { PushSettings } from '@/components/PushSettings';
 import { Icon } from '@/components/icons';
@@ -426,6 +427,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
 
   const waiting = thread.status === 'pending' && !thread.isRequest;
   const calls = useCalls(thread.status === 'active' ? { conversation: thread.id } : undefined, thread.name);
+  useEffect(() => { if (thread.status === 'active') void warmIce(); }, [thread.status]);
   const [callLines, setCallLines] = useState<CallLine[]>([]);
   useEffect(() => {
     let live = true;

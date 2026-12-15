@@ -75,6 +75,23 @@ export function callAdapter(call: string): Adapter {
   };
 }
 
+const AUDIO: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+
+let ice: { at: number; servers: Promise<RTCIceServer[]> } | null = null;
+/**
+ * The connection details for a call. Asked for when a chat or class page opens, so they are
+ * already there when someone taps Call; kept for half an hour.
+ */
+export function warmIce(): Promise<RTCIceServer[]> {
+  if (ice && Date.now() - ice.at < 30 * 60_000) return ice.servers;
+  const stunOnly: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+  const servers = fetch('/api/rtc-ice', { cache: 'no-store' })
+    .then(async r => { const j = r.ok ? await r.json() : null; if (Array.isArray(j?.iceServers)) return j.iceServers as RTCIceServer[]; ice = null; return stunOnly; })
+    .catch(() => { ice = null; return stunOnly; });
+  ice = { at: Date.now(), servers };
+  return servers;
+}
+
 export class CallEngine {
   private sb = createClient();
   private pc: RTCPeerConnection | null = null;
@@ -132,18 +149,30 @@ export class CallEngine {
 
   /** Joins (or re-joins) the call and sets up sound. Returns false when the call cannot be used. */
   private async connect(): Promise<boolean> {
+    // the microphone, camera and connection details are fetched while joining, not one after another
+    const servers = warmIce();
+    this.micTrack?.stop(); this.camTrack?.stop(); this.micTrack = null; this.camTrack = null;
+    const mic = this.listen ? null : this.earlyTrack({ audio: AUDIO }).then(t => {
+      if (t) { this.micTrack = t; t.enabled = this.v.mic; }
+      return t;
+    });
+    const cam = this.listen || !this.wantVideo || this.v.dataSaver ? null : this.earlyTrack({ video: this.videoWanted() }).then(t => {
+      // my own picture shows at once, while the call is still connecting
+      if (t) { this.camTrack = t; this.set({ cam: true }); }
+      return t;
+    });
     const joined = await this.a.join();
     if (this.stopped) return false;
     if (!joined.ok) {
       const code = joined.error || 'unavailable';
+      void mic?.then(t => t?.stop()); void cam?.then(t => t?.stop());
       this.set({ state: code === 'call-removed' ? 'removed' : 'error', error: code });
       return false;
     }
     this.session = joined.session || '';
     this.set({ host: !!joined.host, group: !!joined.group, max: joined.max || 2 });
 
-    let iceServers: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }];
-    try { const r = await fetch('/api/rtc-ice', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (Array.isArray(j.iceServers)) iceServers = j.iceServers; } } catch { /* stun only */ }
+    const iceServers = await servers;
 
     this.pulled.clear(); this.pending.clear(); this.streams.clear(); this.audioTx = null; this.videoTx = null; this.screenTx = null; this.screenTrack?.stop(); this.screenTrack = null; this.set({ sharing: false });
     const pc = new RTCPeerConnection({ iceServers, bundlePolicy: 'max-bundle' });
@@ -162,17 +191,33 @@ export class CallEngine {
     };
 
     if (this.listen) { this.set({ mic: false }); return true; }
-    await this.openMic();
+    await this.openMic(await mic);
     if (this.stopped) return false;
-    if (this.wantVideo && !this.v.dataSaver) await this.setCamera(true);
+    const early = await cam;
+    // not if it was switched off again while connecting
+    if (early && this.camTrack === early) await this.setCamera(true, early);
+    else if (!cam && this.wantVideo && !this.v.dataSaver) await this.setCamera(true);
     return true;
   }
 
-  private async openMic() {
+  /** A microphone or camera opened ahead of the connection; null if refused or no longer wanted. */
+  private async earlyTrack(want: MediaStreamConstraints): Promise<MediaStreamTrack | null> {
+    try {
+      const track = (await navigator.mediaDevices.getUserMedia(want)).getTracks()[0];
+      if (this.stopped) { track.stop(); return null; }
+      return track;
+    } catch { return null; }
+  }
+
+  private videoWanted(): MediaTrackConstraints {
+    return { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 }, facingMode: this.v.facing };
+  }
+
+  private async openMic(ready?: MediaStreamTrack | null) {
     const pc = this.pc!;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      this.micTrack = stream.getAudioTracks()[0];
+      if (ready === null) throw new Error('refused');
+      this.micTrack = ready ?? (await navigator.mediaDevices.getUserMedia({ audio: AUDIO })).getAudioTracks()[0];
       this.micTrack.enabled = this.v.mic;
       this.audioTx = pc.addTransceiver(this.micTrack, { direction: 'sendonly' });
       await this.queue(() => this.publish([{ tx: this.audioTx!, name: 'audio' }]));
@@ -231,7 +276,7 @@ export class CallEngine {
     void this.pushState();
   }
 
-  async setCamera(on: boolean) {
+  async setCamera(on: boolean, ready?: MediaStreamTrack) {
     if (!this.pc || this.stopped) return;
     if (on && this.v.dataSaver) return;
     if (!on) {
@@ -242,8 +287,7 @@ export class CallEngine {
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 }, facingMode: this.v.facing } });
-      this.camTrack = stream.getVideoTracks()[0];
+      this.camTrack = ready ?? (await navigator.mediaDevices.getUserMedia({ video: this.videoWanted() })).getVideoTracks()[0];
       if (this.videoTx) await this.videoTx.sender.replaceTrack(this.camTrack);
       else {
         const pc = this.pc;

@@ -4,13 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Icon, type IconName } from '@/components/icons';
 import { DocumentReader } from '@/components/DocumentReader';
 import { fileSize } from '@/lib/chat/files';
-import { BOARD_URL, Whiteboard } from './Whiteboard';
+import dynamic from 'next/dynamic';
+import { BOARD_URL } from './boardUrl';
 import {
   GROUP_LABEL, addBook, addFile, addLink, groupOf, listMaterials, materialError, removeMaterial,
   type Material, type MaterialGroup,
 } from '@/lib/class/materials';
 
 type Layout = 'material' | 'split' | 'video';
+// the whiteboard is downloaded only when it is opened
+const Whiteboard = dynamic(() => import('./Whiteboard').then(m => m.Whiteboard), { ssr: false, loading: () => <p className="p-8 text-center text-sm text-white/60">Opening the whiteboard…</p> });
+
 export interface Shared { url: string; title: string | null }
 export interface HostBook { id: string; title: string }
 

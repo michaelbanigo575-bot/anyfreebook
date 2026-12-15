@@ -11,7 +11,7 @@ import { pagesToPdf } from '@/lib/class/boardPdf';
  * zoom, and get the whole board when they join late. Nothing is stored while drawing: it travels on
  * the class's live channel (like "follow the teacher"). "Save to materials" keeps it as a PDF.
  */
-export const BOARD_URL = 'board:whiteboard';
+export { BOARD_URL } from './boardUrl';
 
 type Tool = 'move' | 'pen' | 'hl' | 'laser' | 'erase' | 'line' | 'arrow' | 'box' | 'oval' | 'tri' | 'text' | 'img';
 type Bg = 'plain' | 'lined' | 'grid' | 'dots' | 'graph' | 'music' | 'chalk';

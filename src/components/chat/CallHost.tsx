@@ -2,7 +2,7 @@
 
 import { Suspense, createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { CallScreen } from '@/components/chat/CallScreen';
+import dynamic from 'next/dynamic';
 
 type Active = { id: string; video: boolean; title: string };
 const KEY = 'afb_call';
@@ -28,7 +28,16 @@ function AnswerFromLink({ open }: { open: (a: Active) => void }) {
  * (as a small bubble), and a refresh puts you straight back in, because the call is remembered for this tab.
  * Only the red button ends it.
  */
+// The call screen and everything behind it is kept out of every page's download; it is fetched
+// quietly once a signed-in page has settled, so it is ready before anyone taps Call.
+const loadCallScreen = () => import('@/components/chat/CallScreen');
+const CallScreen = dynamic(() => loadCallScreen().then(m => m.CallScreen), {
+  ssr: false,
+  loading: () => <div role="status" className="fixed inset-0 z-[100] flex items-center justify-center bg-black text-sm text-white">Connecting…</div>,
+});
+
 export function CallHost({ children }: { children: ReactNode }) {
+  useEffect(() => { const t = setTimeout(() => void loadCallScreen(), 3000); return () => clearTimeout(t); }, []);
   const [active, setActive] = useState<Active | null>(null);
   const [ended, setEnded] = useState(0);
 

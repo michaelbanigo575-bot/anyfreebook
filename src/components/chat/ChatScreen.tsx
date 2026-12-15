@@ -116,75 +116,113 @@ export function Back({ onClick }: { onClick: () => void }) {
   );
 }
 
-export function Composer({ limit, label, placeholder, onSend, media, draftKey, onTyping }: { limit: number; label: string; placeholder: string; onSend: (body: string) => Promise<boolean>; /** Where files and voice notes go. Left out where the chat cannot carry them (a request). */ media?: { target: MediaTarget; onSent: () => void }; /** Keeps unsent words for this chat on this device. */ draftKey?: string; onTyping?: (stop?: boolean) => void }) {
+type Outgoing = { body: string; replyTo?: number | null };
+/** Chats with a message on its way, so reopening one does not send it twice. */
+const inFlight = new Set<string>();
+const QUEUE_CHANGED = 'afb-queue';
+/** Messages already fetched this visit, so a chat reopens at once. Kept in memory only. */
+const recent = new Map<string, Message[]>();
+
+export function Composer({ limit, label, placeholder, onSend, media, draftKey, onTyping, replyTo, onQueued }: { limit: number; label: string; placeholder: string; onSend: (body: string, replyTo?: number | null) => Promise<boolean>; replyTo?: number | null; /** The message is on screen; clear what belonged to it. */ onQueued?: () => void; /** Where files and voice notes go. Left out where the chat cannot carry them (a request). */ media?: { target: MediaTarget; onSent: () => void }; /** Keeps unsent words for this chat on this device. */ draftKey?: string; onTyping?: (stop?: boolean) => void }) {
   const tools = useMediaTools(media?.target, media?.onSent ?? (() => {}));
   const key = draftKey ? `afb_draft_${draftKey}` : '';
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  // messages written while offline wait here and go out by themselves when the connection is back
-  const [waiting, setWaiting] = useState<string[]>([]);
+  // Every message joins this queue the moment it is sent, so it shows at once; the queue goes out in
+  // order behind it, and survives being offline, leaving the chat or a reload.
+  const [waiting, setWaiting] = useState<Outgoing[]>([]);
   const [failed, setFailed] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
-  const waitingNow = useRef<string[]>([]);
-  useEffect(() => { waitingNow.current = waiting; }, [waiting]);
+  const waitingNow = useRef<Outgoing[]>([]);
+  const sending = useRef(false);
+  const send = useRef(onSend);
+  useEffect(() => { send.current = onSend; }, [onSend]);
+
+  // written straight away, not after a render: the chat may be closed while a message is on its way
+  const setQueue = useCallback((next: Outgoing[]) => {
+    waitingNow.current = next;
+    setWaiting(next);
+    if (!key) return;
+    try { if (next.length) localStorage.setItem(`${key}_out`, JSON.stringify(next)); else localStorage.removeItem(`${key}_out`); } catch { /* private mode */ }
+    window.dispatchEvent(new CustomEvent(QUEUE_CHANGED, { detail: key }));
+  }, [key]);
+  // the saved list is the truth: an earlier copy of this chat may still be sending from it
+  const queued = useCallback((): Outgoing[] => {
+    if (!key) return waitingNow.current;
+    try { return (JSON.parse(localStorage.getItem(`${key}_out`) || '[]') as (Outgoing | string)[]).map(x => (typeof x === 'string' ? { body: x } : x)); } catch { return waitingNow.current; }
+  }, [key]);
+
+  const flush = useCallback(async () => {
+    const lock = key || 'new';
+    if (sending.current || inFlight.has(lock) || !navigator.onLine) return;
+    sending.current = true; inFlight.add(lock); setFailed(false);
+    while (queued().length && navigator.onLine) {
+      const next = queued()[0];
+      if (!(await send.current(next.body, next.replyTo))) { setFailed(true); break; }
+      setQueue(queued().slice(1));
+    }
+    sending.current = false; inFlight.delete(lock);
+  }, [key, setQueue, queued]);
+
+  useEffect(() => {
+    if (!key) return;
+    const sync = (e: Event) => { if ((e as CustomEvent).detail === key) { waitingNow.current = queued(); setWaiting(waitingNow.current); } };
+    window.addEventListener(QUEUE_CHANGED, sync);
+    return () => window.removeEventListener(QUEUE_CHANGED, sync);
+  }, [key, queued]);
 
   useEffect(() => {
     if (!key) return;
     try {
       setText(localStorage.getItem(key) || '');
-      setWaiting(JSON.parse(localStorage.getItem(`${key}_out`) || '[]'));
+      setQueue(queued());
+      void flush();
     } catch { /* nothing saved */ }
-  }, [key]);
+  }, [key, setQueue, queued, flush]);
   useEffect(() => {
     if (!key) return;
     try { if (text) localStorage.setItem(key, text); else localStorage.removeItem(key); } catch { /* private mode */ }
   }, [key, text]);
-  useEffect(() => {
-    if (!key) return;
-    try { if (waiting.length) localStorage.setItem(`${key}_out`, JSON.stringify(waiting)); else localStorage.removeItem(`${key}_out`); } catch { /* private mode */ }
-  }, [key, waiting]);
   // the box grows with the text, up to a few lines
   useEffect(() => {
     const el = box.current; if (!el) return;
     el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
   }, [text]);
 
-  const flush = useCallback(async () => {
-    if (!navigator.onLine) return;
-    for (const body of [...waitingNow.current]) {
-      if (!(await onSend(body))) { setFailed(true); return; }
-      setWaiting(w => w.slice(1));
-    }
-    setFailed(false);
-  }, [onSend]);
   useEffect(() => {
     const on = () => { void flush(); };
     window.addEventListener('online', on);
     return () => window.removeEventListener('online', on);
   }, [flush]);
 
-  const submit = async () => {
+  const submit = () => {
     const body = text;
-    if (busy || !body.trim()) return;
-    if (!navigator.onLine) { setWaiting(w => [...w, body]); setText(''); return; }
-    setBusy(true); setFailed(false);
-    // the words stay in the box if sending fails
-    if (await onSend(body)) { setText(''); navigator.vibrate?.(8); } else setFailed(true);
-    setBusy(false);
+    if (!body.trim()) return;
+    setQueue([...queued(), { body, replyTo }]);
+    setText('');
+    onQueued?.();
+    navigator.vibrate?.(8);
     box.current?.focus();
+    if (!failed) void flush();
+  };
+  // a message the server will not take can be brought back into the box
+  const takeBack = () => {
+    const [first, ...rest] = queued();
+    if (!first) return;
+    setQueue(rest); setFailed(false); setText(t => (t ? `${first.body}\n${t}` : first.body));
   };
   return (
     <form onSubmit={e => { e.preventDefault(); submit(); }} className="px-3 pt-2 bg-[var(--bg)]" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
       {waiting.length > 0 && (
         <div className="mb-2 flex flex-col items-end gap-1" role="status">
-          {waiting.map((w, i) => <p key={i} className="bub bub-out max-w-[80%] px-3 py-1.5 text-left opacity-60" style={{ fontSize: 'var(--chat-text, 15px)' }}>{w}</p>)}
-          <p className="text-[12px] text-[var(--text-muted)]">🕓 You’re offline. {waiting.length === 1 ? 'This sends' : 'These send'} when you’re back.</p>
+          {waiting.map((w, i) => <p key={i} className="bub bub-out max-w-[80%] whitespace-pre-wrap break-words px-3 py-1.5 text-left opacity-70" style={{ fontSize: 'var(--chat-text, 15px)' }}>{w.body}</p>)}
+          {!failed && <p className="text-[12px] text-[var(--text-muted)]">🕓 {typeof navigator !== 'undefined' && !navigator.onLine ? `You’re offline. ${waiting.length === 1 ? 'This sends' : 'These send'} when you’re back.` : 'Sending…'}</p>}
         </div>
       )}
       {failed && (
         <p role="alert" className="mb-2 flex items-center justify-end gap-2 text-[13px] text-red-600">
           Didn’t send.
-          <button type="button" onClick={() => (waiting.length ? void flush() : void submit())} className="min-h-[36px] rounded-full border border-red-600/40 px-3 font-semibold">Retry</button>
+          <button type="button" onClick={takeBack} className="min-h-[36px] px-2 font-semibold text-[var(--text-muted)]">Edit</button>
+          <button type="button" onClick={() => void flush()} className="min-h-[36px] rounded-full border border-red-600/40 px-3 font-semibold">Retry</button>
         </p>
       )}
       {tools.panel}
@@ -196,9 +234,9 @@ export function Composer({ limit, label, placeholder, onSend, media, draftKey, o
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); } }}
           className="flex-1 min-h-[44px] max-h-32 resize-none rounded-[22px] border-0 bg-[var(--bg-secondary)] px-4 py-2.5 text-[16px] text-[var(--text)] placeholder:text-[var(--text-muted)]"
         />
-        <button type="submit" disabled={busy || !text.trim()} aria-label={busy ? 'Sending' : 'Send'}
+        <button type="submit" disabled={!text.trim()} aria-label="Send"
           className="send-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-white disabled:opacity-40">
-          {busy ? <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Icon name="send" size={18} />}
+          <Icon name="send" size={18} />
         </button>
       </div>
       {limit === REQUEST_LIMIT && <p className="mt-1 text-right text-[11px] text-[var(--text-muted)]">{text.length}/{limit}</p>}
@@ -257,7 +295,7 @@ function ReportDialog({ name, onClose, onSubmit }: { name: string; onClose: () =
 }
 
 function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api: ChatApi; suspended: boolean; thread: Thread; onBack: () => void; onChanged: (closed?: boolean) => Promise<void>; say: (text: string) => void }) {
-  const [log, setLog] = useState<Message[] | null>(null);
+  const [log, setLog] = useState<Message[] | null>(() => recent.get(thread.id) ?? null);
   const [menu, setMenu] = useState(false);
   const [dialog, setDialog] = useState<'block' | 'report' | null>(null);
   const [error, setError] = useState('');
@@ -312,14 +350,21 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
   const react = (m: Message, emoji: string | null) => {
     if (!api.react) return;
     if (emoji === '❤️') { setBurst(m.id); setTimeout(() => setBurst(null), 700); }
-    void api.react(m.id, emoji).then(load).catch(e => setError(chatErrorText(e)));
+    // shown before the server answers; the reload that follows puts it right if it was refused
+    setLog(current => current && current.map(x => {
+      if (x.id !== m.id) return x;
+      const rest = (x.reactions || []).map(r => (r.mine ? { ...r, mine: false, total: r.total - 1 } : r)).filter(r => r.total > 0);
+      const same = rest.find(r => r.emoji === emoji);
+      return { ...x, reactions: !emoji ? rest : same ? rest.map(r => (r === same ? { ...r, mine: true, total: r.total + 1 } : r)) : [...rest, { emoji, mine: true, total: 1 }] };
+    }));
+    void api.react(m.id, emoji).then(load).catch(e => { setError(chatErrorText(e)); void load(); });
   };
 
   const load = useCallback(async () => {
     const mine = ++latest.current;
     try {
       const next = await api.messages(thread.id);
-      if (mine === latest.current) setLog(next);
+      if (mine === latest.current) { setLog(next); recent.set(thread.id, next); }
     } catch (e) {
       // a failed refresh keeps the messages already on screen
       if (mine === latest.current) { setError(chatErrorText(e)); setLog(current => current ?? []); }
@@ -334,7 +379,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
   };
 
   useEffect(() => {
-    setLog(null); setError(''); lastSeen.current = 0; shownAtOpen.current = Infinity;
+    setLog(recent.get(thread.id) ?? null); setError(''); lastSeen.current = 0; shownAtOpen.current = Infinity;
     load();
   }, [thread.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -352,6 +397,9 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
     document.addEventListener('visibilitychange', mark);
     return () => document.removeEventListener('visibilitychange', mark);
   }, [thread.id, thread.isRequest, thread.unread]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // a new message is fetched as soon as it is announced, without waiting for the chat list
+  useEffect(() => api.subscribe(() => { if (document.visibilityState === 'visible') void load(); }, () => {}), [api, load]);
 
   // New messages found by the inbox check are loaded into the open chat
   useEffect(() => {
@@ -496,7 +544,15 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
         )}
         <Composer draftKey={thread.id} onTyping={ping} limit={MESSAGE_LIMIT} label={`Message ${thread.name}`} placeholder="Write a message"
           media={thread.status === 'active' ? { target: { conversation: thread.id }, onSent: () => { void load(); notifyMessage('message', thread.id); } } : undefined}
-          onSend={async body => { const sent = await act(() => api.send(thread.id, body, replying?.id ?? null)); if (sent) { setReplying(null); await load(); notifyMessage('message', thread.id); } return sent; }} />
+          replyTo={replying?.id ?? null} onQueued={() => { setReplying(null); requestAnimationFrame(toBottom); }}
+          onSend={async (body, replyTo) => {
+            setError('');
+            try { await api.send(thread.id, body, replyTo ?? null); } catch (e) { setError(chatErrorText(e)); return false; }
+            await load();
+            notifyMessage('message', thread.id);
+            void onChanged();
+            return true;
+          }} />
         </>
       )}
 

@@ -355,7 +355,8 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
           )}
           <Composer draftKey={`g_${group.id}`} onTyping={ping} limit={MESSAGE_LIMIT} label={`Message ${group.name}`} placeholder="Write to the group"
             media={{ target: { group: group.id }, onSent: () => { void load(); notifyMessage('group', group.id); } }}
-            onSend={async body => { const sent = await act(() => api.send(group.id, body, replying?.id ?? null)); if (sent) { setReplying(null); notifyMessage('group', group.id); } return sent; }} />
+            replyTo={replying?.id ?? null} onQueued={() => setReplying(null)}
+            onSend={async (body, replyTo) => { const sent = await act(() => api.send(group.id, body, replyTo ?? null)); if (sent) notifyMessage('group', group.id); return sent; }} />
         </>
       )}
       </div>

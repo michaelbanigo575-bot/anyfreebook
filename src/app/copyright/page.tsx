@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { LegalPage, List, Mail, Section } from '@/components/LegalPage';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/copyright' },
   title: 'Copyright Policy — ANYFREEBOOK',
   description: 'How to report copyright infringement on ANYFREEBOOK and how to respond.',
 };

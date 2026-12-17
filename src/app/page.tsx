@@ -26,6 +26,8 @@ import { SOURCE_REGISTRY } from '@/lib/api/sources';
 // those APIs.
 export const revalidate = 300;
 
+export const metadata = { alternates: { canonical: '/' } };
+
 /**
  * Hard ceiling on how long the homepage may wait for third-party APIs.
  *
@@ -95,7 +97,7 @@ export default async function HomePage() {
 
       {/* wide screens: headline on the left, holiday card on the right. Out of season the card is
           not there and the headline takes the whole row. */}
-      <div className="lg:mx-auto lg:flex lg:max-w-[1400px] lg:flex-row-reverse lg:items-center lg:px-8">
+      <div className="flex flex-col lg:mx-auto lg:max-w-[1400px] lg:flex-row-reverse lg:items-center lg:px-8">
       <HomeFestive />
 
       {/* HERO — no overflow-hidden here: the Category dropdown is absolutely
@@ -206,7 +208,7 @@ export default async function HomePage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             <StatBlock number={CATALOGUE.liveBooksShort} label="Free Books & Papers" />
             <StatBlock number={CATALOGUE.gutenbergTitles} label="Gutenberg Titles" />
-            <StatBlock number="7" label="Live Sources" />
+            <StatBlock number={String(SOURCE_REGISTRY.length)} label="Live Sources" />
             <StatBlock number="∞" label="Formats" />
           </div>
         </div>

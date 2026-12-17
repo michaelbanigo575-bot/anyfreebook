@@ -3,6 +3,7 @@ import { siteFaqSchema, breadcrumbSchema } from '@/lib/schema';
 import { CATALOGUE, CATALOGUE_SENTENCE } from '@/lib/catalogueStats';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/faq' },
   title: 'Frequently Asked Questions — ANYFREEBOOK',
   description: 'How ANYFREEBOOK works: free books, the 40% author payout program, live classrooms, translation, and how content is sourced legally.',
   openGraph: {

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { LegalPage, List, Mail, Section } from '@/components/LegalPage';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/community-rules' },
   title: 'Community Rules — ANYFREEBOOK',
   description: 'How to behave in posts, comments, classrooms, messages, groups and Study Rooms.',
 };

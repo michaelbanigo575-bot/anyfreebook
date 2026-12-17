@@ -3,6 +3,7 @@ import { StatBlock } from '@/components/StatBlock';
 import { CATALOGUE } from '@/lib/catalogueStats';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/about' },
   title: 'About ANYFREEBOOK — Our Mission',
   description: 'ANYFREEBOOK is a free book aggregator that pulls live results from open-access sources. Learn about our mission to make knowledge accessible to everyone.',
 };

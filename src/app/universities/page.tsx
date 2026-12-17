@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/universities' },
   title: 'Free Textbooks for Universities & Students — ANYFREEBOOK',
   description: 'Create a free ANYFREEBOOK institution for your school, university or library: invite members, assign reading plans, publish under your name and run live classes.',
   openGraph: {

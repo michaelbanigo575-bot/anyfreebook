@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { LegalPage, List, Mail, Section } from '@/components/LegalPage';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/privacy' },
   title: 'Privacy Policy — ANYFREEBOOK',
   description: 'What ANYFREEBOOK collects, why, who can see it and your choices.',
 };

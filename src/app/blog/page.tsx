@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { BLOG_POSTS } from '@/lib/blogPosts';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/blog' },
   title: 'Blog — Free Book Guides, Reviews & Reading Lists',
   description: 'Discover the best free books with our curated guides, reviews, and reading lists. New articles every week.',
   openGraph: {

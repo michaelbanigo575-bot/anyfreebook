@@ -19,6 +19,7 @@ export async function generateMetadata(props: { params: Promise<{ handle: string
   const data = await getAuthorByHandle(params.handle);
   if (!data) return {};
   return {
+    alternates: { canonical: `/author/${params.handle}` },
     title: `${data.author.display_name || params.handle} — Author on ANYFREEBOOK`,
     description: data.author.creator_bio || `Read works by ${data.author.display_name || params.handle} on ANYFREEBOOK.`,
   };

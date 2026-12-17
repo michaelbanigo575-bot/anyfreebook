@@ -5,6 +5,7 @@ import { SOURCE_REGISTRY } from '@/lib/api/sources';
 import { ApiPlayground } from './ApiPlayground';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/developers/api' },
   title: 'API Reference — ANYFREEBOOK',
   description:
     'The full reference for the ANYFREEBOOK public API v1: endpoints, parameters, response shapes, the legal tier system, error codes and authentication.',

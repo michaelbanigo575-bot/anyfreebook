@@ -7,6 +7,7 @@ import { CREATOR_TIERS } from '@/lib/creators/types';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/creators' },
   title: 'Creator Program — Get paid to publish on ANYFREEBOOK',
   description: 'Publish your books, stories and guides on ANYFREEBOOK, reach readers who come here for free books, and earn a share of ad revenue every time people read your work.',
 };

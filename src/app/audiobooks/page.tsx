@@ -9,6 +9,7 @@ import { SponsorStrip } from '@/components/Sponsors';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/audiobooks' },
   title: 'Free Audiobooks — Public-Domain Audio from LibriVox & Archive',
   description: 'Listen to free public-domain audiobooks from LibriVox and the Internet Archive. Bestsellers, classics, and textbooks in MP3 format. No sign-up required.',
   openGraph: {

@@ -2,7 +2,7 @@
   "id": "/",
   "name": "ANYFREEBOOK — Free Books for Every Profession",
   "short_name": "ANYFREEBOOK",
-  "description": "7 million+ free books and papers from 50+ fields, searched live across 7 open-access sources. Search, read, listen and teach — every title verified legal and free.",
+  "description": "7 million+ free books and papers from 50+ fields, searched live across 12 open-access sources. Search, read, listen and teach — every title verified legal and free.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",
@@ -19,7 +19,7 @@
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "/pwa-screenshot-wide.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Search free books across 7 open-access sources" },
+    { "src": "/pwa-screenshot-wide.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Search free books across 12 open-access sources" },
     { "src": "/pwa-screenshot-narrow.png", "sizes": "540x720", "type": "image/png", "form_factor": "narrow", "label": "Browse free books by profession" }
   ],
   "shortcuts": [

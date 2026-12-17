@@ -33,6 +33,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   const audioClaim = book.contentType === 'AUDIOBOOK' ? claim.replace('Download', 'Audiobook') : claim;
 
   return {
+    alternates: { canonical: `/book/${params.slug}` },
     title: `${book.title} by ${book.author} — ${audioClaim}`,
     description: tier === 'download'
       ? `Read or download "${book.title}" by ${book.author} for free in ${book.formats.join(', ')} format. ${book.description}`

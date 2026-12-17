@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { LegalPage, List, Mail, Section } from '@/components/LegalPage';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/terms' },
   title: 'Terms of Service — ANYFREEBOOK',
   description: 'The terms for using ANYFREEBOOK.',
 };

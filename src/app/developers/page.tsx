@@ -5,6 +5,7 @@ import { cardClass, primaryButtonClass } from '@/lib/ui';
 import { SOURCE_REGISTRY } from '@/lib/api/sources';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/developers' },
   title: 'Free Books API for Developers — ANYFREEBOOK',
   description:
     'A free, no-signup HTTP API over seven open-access book sources. Every result carries a legal tier, so you know whether a title is actually free to download before you link to it.',

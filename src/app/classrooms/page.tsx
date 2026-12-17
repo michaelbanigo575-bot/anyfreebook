@@ -5,6 +5,7 @@ import { getUpcomingClassrooms, getPastClassrooms } from '@/lib/classrooms/serve
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/classrooms' },
   title: 'Live Classrooms — Learn with ANYFREEBOOK Authors',
   description: 'Join free live classes hosted by authors and lecturers — live video, screen sharing and chat, straight from the books you read.',
 };

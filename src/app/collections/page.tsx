@@ -4,6 +4,7 @@ import { CollectionGrid } from '@/components/CollectionGrid';
 import { getCollections } from '@/lib/data';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/collections' },
   title: 'Curated Collections — Free Book Lists | ANYFREEBOOK',
   description: 'Hand-picked free book collections: programming classics, medical school essentials, philosophy starter packs, and more.',
   openGraph: {

@@ -13,6 +13,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   if (!collection) return {};
 
   return {
+    alternates: { canonical: `/collection/${params.slug}` },
     title: `${collection.title} — Free Books | ANYFREEBOOK`,
     description: collection.description,
     openGraph: {

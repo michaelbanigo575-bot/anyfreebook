@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/free-textbook-alternatives' },
   title: 'Free Textbook Alternatives — Save $1,200+/Year | ANYFREEBOOK',
   description: 'Find free alternatives to expensive textbooks. Search 7 million+ free books from Open Library, Project Gutenberg & Google Books. No sign-up required.',
   keywords: ['free textbook alternatives', 'free college textbooks', 'open textbook', 'free PDF textbooks', 'textbook savings', 'OER textbooks'],

@@ -4,6 +4,7 @@ import { getNewBooks } from '@/lib/data';
 import { ExploreTabs } from '@/components/ExploreTabs';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/new' },
   title: 'New Arrivals — Latest Free Books | ANYFREEBOOK',
   description: 'Discover the latest free books just added to ANYFREEBOOK. Fresh titles across every profession and genre.',
   openGraph: {

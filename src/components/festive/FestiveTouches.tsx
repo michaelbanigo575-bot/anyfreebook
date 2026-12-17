@@ -9,7 +9,7 @@ export function HomeFestive() {
   const { show } = useFestive();
   if (!show) return null;
   // on a wide screen it sits beside the headline (see app/page.tsx), so the words show without scrolling
-  return <div className="content-wrapper pt-3 lg:m-0 lg:w-[26rem] lg:shrink-0 lg:p-0 xl:w-[30rem]"><div className="max-w-2xl mx-auto"><FestiveHero /></div></div>;
+  return <div className="content-wrapper order-2 pt-3 lg:order-none lg:m-0 lg:w-[26rem] lg:shrink-0 lg:p-0 xl:w-[30rem]"><div className="max-w-2xl mx-auto"><FestiveHero /></div></div>;
 }
 
 /** A Santa hat and three small lights on the header's book icon. Takes no extra room. */

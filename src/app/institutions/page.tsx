@@ -6,6 +6,7 @@ import { cardClass } from '@/lib/ui';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/institutions' },
   title: 'Institutions — Schools, Universities & Libraries on ANYFREEBOOK',
   description: 'Schools, universities, libraries, and NGOs using ANYFREEBOOK to manage classes, assign free reading, and publish under their own name — completely free.',
 };

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/contact' },
   title: 'Contact ANYFREEBOOK',
   description: 'How to reach ANYFREEBOOK about privacy, copyright and legal questions.',
 };

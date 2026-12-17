@@ -81,6 +81,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   const name = category.name.toLowerCase();
 
   return {
+    alternates: { canonical: `/category/${params.slug}` },
     title:
       olTotal > 0
         ? `Free ${category.name} Books — ${n}+ Titles`

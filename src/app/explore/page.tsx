@@ -6,6 +6,7 @@ import { SponsorStrip } from '@/components/Sponsors';
 import { ExploreTabs } from '@/components/ExploreTabs';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/explore' },
   title: `Explore All Categories — ${CATALOGUE.categories} Categories`,
   description: `Browse free books by category. Search ${CATALOGUE.liveBooks} free books and papers across ${CATALOGUE.categories} categories including technology, medicine, engineering, business, law, and more.`,
   openGraph: {

@@ -7,6 +7,7 @@ import { FollowButton } from '@/components/FollowButton';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/creators/discover' },
   title: 'Discover works published by ANYFREEBOOK authors',
   description: 'Read original books, stories, guides and poetry published directly by independent authors on ANYFREEBOOK.',
 };

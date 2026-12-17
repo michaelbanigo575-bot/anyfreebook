@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/waec-jamb' },
   title: 'Free WAEC & JAMB Past Questions — Study Resources',
   description: 'Free, legitimate resources for WAEC and JAMB past questions, syllabi, and exam prep — curated links to official and trusted Nigerian exam-prep sources.',
 };

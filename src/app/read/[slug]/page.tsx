@@ -49,6 +49,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   if (!data) return {};
   const { pub, author } = data;
   return {
+    alternates: { canonical: `/read/${params.slug}` },
     title: `${pub.title}${author?.display_name ? ' — ' + author.display_name : ''}`,
     description: pub.description || pub.subtitle || `Read "${pub.title}" free on ANYFREEBOOK.`,
     openGraph: {

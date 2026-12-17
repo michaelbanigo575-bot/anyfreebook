@@ -191,18 +191,11 @@ function SearchResults() {
           </p>
 
           {!loading && failedSources.length > 0 && (
-            <div
-              role="status"
-              className="mb-6 rounded-[var(--radius-lg)] border border-amber-500/40 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-900 dark:text-amber-200"
-            >
-              <p className="font-semibold">
-                Partial results — {failedSources.length} source{failedSources.length === 1 ? '' : 's'} did not answer.
-              </p>
-              <p className="mt-1 text-amber-800/90 dark:text-amber-200/80">
-                {failedSources.join(', ')} did not respond for this search, so the list below is incomplete.
-                Try again in a moment, or pick a single source above.
-              </p>
-            </div>
+            // one quiet line: the results are shown, and the slow sources can be asked again
+            <p role="status" className="-mt-2 mb-5 flex flex-wrap items-center gap-x-2 text-xs text-[var(--text-muted)]">
+              <span>{failedSources.join(', ')} {failedSources.length === 1 ? 'is' : 'are'} slow right now, so some results may be missing.</span>
+              <button type="button" onClick={() => void doSearch(query, activeSource)} className="min-h-[32px] font-semibold text-[var(--primary)] hover:underline">Try again</button>
+            </p>
           )}
         </>
       )}

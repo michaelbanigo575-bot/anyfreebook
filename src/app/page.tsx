@@ -147,19 +147,15 @@ export default async function HomePage() {
       {/* Popular picks come early on phones: books before features */}
       <DiscoverGrid books={allTrending} />
 
-      {/* NEW ON ANYFREEBOOK — feature showcase */}
+      {/* LEARN, TEACH AND EARN — four doors, not eight. The last tile gives way to a sponsor when there is one. */}
       <section className="content-wrapper py-5">
-        <SectionHeader title="New on ANYFREEBOOK" icon="🚀" />
+        <SectionHeader title="Learn, teach and earn" icon="🎓" />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             { icon: '🎓', title: 'Live Classrooms', desc: 'Join free live classes from authors — video, screen share & chat', href: '/classrooms', badge: 'NEW' },
-            { icon: '🤖', title: 'AI Study Aids', desc: 'On-demand AI summary & self-test quiz for any author-published work', href: '/creators/discover', badge: 'NEW' },
             { icon: '💸', title: 'Publish & Earn', desc: 'Publish your books & notes free — earn from every verified read', href: '/creators', badge: null },
-            { icon: '📰', title: 'The Feed', desc: 'New books, live classes & updates from authors you read', href: '/feed', badge: 'NEW' },
-            { icon: '📖', title: 'Serialized Books', desc: 'Follow stories chapter by chapter as authors release them', href: '/creators/discover', badge: 'NEW' },
-            { icon: '🎧', title: 'Free Audiobooks', desc: 'Public-domain audio from LibriVox & the Internet Archive', href: '/audiobooks', badge: null },
             { icon: '📝', title: 'WAEC & JAMB Prep', desc: 'Curated official exam-prep resources for Nigerian students', href: '/waec-jamb', badge: 'NEW' },
-            { icon: '🌙', title: 'Reader Comfort', desc: 'Fonts, sepia & dark themes, text size — reading your way', href: '/creators/discover', badge: 'NEW' },
+            { icon: '🤖', title: 'AI Study Aids', desc: 'On-demand AI summary & self-test quiz for any author-published work', href: '/creators/discover', badge: 'NEW' },
           ].map((f, i, all) => {
             const tile = (
             <a key={f.title} href={f.href} className={`relative ${cardClass({ padding: 'p-4' })}`}>
@@ -185,19 +181,19 @@ export default async function HomePage() {
       <SponsorShelf />
 
       {/* RECENTLY ADDED */}
-      <section className="content-wrapper py-5">
+      <section className="content-wrapper py-5" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 420px' }}>
         <SectionHeader title="Just added" icon="✨" action={{ label: 'See all', href: '/new' }} />
         <BookGrid books={newBooks} layout="carousel" />
       </section>
 
       {/* AUDIOBOOKS */}
-      <section className="content-wrapper py-5">
+      <section className="content-wrapper py-5" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 420px' }}>
         <SectionHeader title="Free audiobooks" icon="🎧" action={{ label: 'Browse all', href: '/audiobooks' }} />
         <BookGrid books={audiobooks} layout="shelf" />
       </section>
 
       {/* CURATED COLLECTIONS */}
-      <section className="content-wrapper py-5">
+      <section className="content-wrapper py-5" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 420px' }}>
         <SectionHeader title="Curated collections" icon="📚" />
         <CollectionGrid collections={collections} />
       </section>
@@ -215,7 +211,7 @@ export default async function HomePage() {
       </section>
 
       {/* FAQ for SEO */}
-      <section className="content-wrapper py-7">
+      <section className="content-wrapper py-7" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 420px' }}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify({

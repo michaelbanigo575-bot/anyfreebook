@@ -4,20 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { fetchComments, postComment, deleteComment, type Comment } from '@/lib/creators/social';
-import { useNow } from '@/lib/useNow';
-
-/** `now` comes from useNow(); null on the first render keeps SSR and hydration identical. */
-function relTime(iso: string, now: number | null): string {
-  if (now === null) return '';
-  const diff = now - Date.parse(iso);
-  const m = Math.round(diff / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m}m ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h}h ago`;
-  const d = Math.round(h / 24);
-  return `${d}d ago`;
-}
+import { Time } from '@/components/Time';
 
 export function CommentsSection({ publicationId }: { publicationId: string }) {
   const router = useRouter();
@@ -30,7 +17,6 @@ export function CommentsSection({ publicationId }: { publicationId: string }) {
   const [postError, setPostError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const now = useNow();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -142,7 +128,7 @@ export function CommentsSection({ publicationId }: { publicationId: string }) {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold text-[var(--text)]">{c.authorName}</span>
-                  <span className="text-[11px] text-[var(--text-muted)]">{relTime(c.created_at, now)}</span>
+                  <span className="text-[11px] text-[var(--text-muted)]"><Time iso={c.created_at} mode="post" /></span>
                   {user?.id === c.user_id && (
                     confirmDeleteId === c.id ? (
                       <span className="ml-auto flex items-center gap-2">

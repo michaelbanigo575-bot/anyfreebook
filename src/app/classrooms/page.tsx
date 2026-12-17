@@ -1,3 +1,4 @@
+import { Time } from '@/components/Time';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getUpcomingClassrooms, getPastClassrooms } from '@/lib/classrooms/server';
@@ -10,9 +11,6 @@ export const metadata: Metadata = {
   description: 'Join free live classes hosted by authors and lecturers — live video, screen sharing and chat, straight from the books you read.',
 };
 
-function fmtWhen(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-}
 
 export default async function ClassroomsPage() {
   const [upcoming, past] = await Promise.all([getUpcomingClassrooms(20), getPastClassrooms(9)]);
@@ -41,7 +39,7 @@ export default async function ClassroomsPage() {
                   <div className="min-w-0">
                     <h3 className="font-bold text-[var(--text)] truncate">{c.title}</h3>
                     <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                      {c.host?.display_name ||'Author'} · started {fmtWhen(c.started_at || c.scheduled_at)} · 👥 {c.peak_attendance}
+                      {c.host?.display_name ||'Author'} · started <Time iso={c.started_at || c.scheduled_at} mode="when" /> · 👥 {c.peak_attendance}
                     </p>
                   </div>
                   <span className="flex-shrink-0 px-4 py-2 rounded-full bg-red-500 text-white text-xs font-bold">Join now →</span>
@@ -67,7 +65,7 @@ export default async function ClassroomsPage() {
               <Link key={c.id} href={`/class/${c.room_code}`} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 hover:border-[var(--primary)] hover:shadow-md transition-all">
                 <h3 className="font-bold text-[var(--text)] line-clamp-2">{c.title}</h3>
                 <p className="text-xs text-[var(--text-muted)] mt-1">{c.host?.display_name || 'Author'}</p>
-                <p className="text-xs font-semibold text-[var(--primary)] mt-2">🗓 {fmtWhen(c.scheduled_at)} · {c.duration_min} min</p>
+                <p className="text-xs font-semibold text-[var(--primary)] mt-2">🗓 <Time iso={c.scheduled_at} mode="when" /> · {c.duration_min} min</p>
                 {c.publication && <p className="text-[11px] text-[var(--text-muted)] mt-1">📖 {c.publication.title}</p>}
               </Link>
             ))}

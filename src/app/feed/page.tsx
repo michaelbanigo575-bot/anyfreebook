@@ -10,6 +10,7 @@ import { placeholderGradient } from '@/lib/covers';
 import { FeedPubActions } from '@/components/FeedPubActions';
 import { FeedSnap } from '@/components/FeedSnap';
 import { FollowButton } from '@/components/FollowButton';
+import { Time } from '@/components/Time';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,19 +20,6 @@ export const metadata: Metadata = {
   description: 'Live classrooms, newly published books and materials, articles and video updates from ANYFREEBOOK creators — the pulse of the platform.',
 };
 
-function timeAgo(iso: string | null): string {
-  if (!iso) return '';
-  const diff = Date.now() - new Date(iso).getTime();
-  const min = Math.floor(diff / 60000);
-  if (min < 60) return `${min}m ago`;
-  const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}h ago`;
-  return `${Math.floor(hr / 24)}d ago`;
-}
-
-function fmtWhen(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-}
 
 function youtubeEmbed(url: string): string | null {
   const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
@@ -130,7 +118,7 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
             {soon.map(c => (
               <Link key={c.id} href={`/class/${c.room_code}`} className="flex items-center justify-between gap-3 text-sm hover:text-[var(--primary)] transition-colors">
                 <span className="truncate text-[var(--text)]">{c.title}</span>
-                <span className="flex-shrink-0 text-xs font-semibold text-[var(--primary)]">{fmtWhen(c.scheduled_at)}</span>
+                <span className="flex-shrink-0 text-xs font-semibold text-[var(--primary)]"><Time iso={c.scheduled_at} mode="when" /></span>
               </Link>
             ))}
           </div>
@@ -165,7 +153,7 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
                       ) : (
                         <span className="block truncate text-sm font-semibold text-[var(--text)]">{pub.author?.display_name || 'Author'}</span>
                       )}
-                      <div className="text-xs text-[var(--text-muted)]">{(PUB_TYPE_LABEL[pub.publication_type || ''] || 'Publication').replace(/^[^A-Za-z]+/, '')} · {timeAgo(pub.published_at)}</div>
+                      <div className="text-xs text-[var(--text-muted)]">{(PUB_TYPE_LABEL[pub.publication_type || ''] || 'Publication').replace(/^[^A-Za-z]+/, '')} · <Time iso={pub.published_at} mode="post" /></div>
                     </div>
                     {pub.author_id && <FollowButton authorId={pub.author_id} initialFollowers={0} size="sm" />}
                   </div>
@@ -211,7 +199,7 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
                     ) : (
                       <span className="text-sm font-semibold text-[var(--text)]">{post.author?.display_name || 'Author'}</span>
                     )}
-                    <div className="text-[11px] text-[var(--text-muted)]">{timeAgo(post.published_at)} · {post.category}</div>
+                    <div className="text-[11px] text-[var(--text-muted)]"><Time iso={post.published_at} mode="post" /> · {post.category}</div>
                   </div>
                   <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)] font-bold uppercase flex-shrink-0">
                     {post.post_type}

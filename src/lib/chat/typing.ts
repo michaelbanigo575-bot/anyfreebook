@@ -56,5 +56,5 @@ export function lastSeenText(iso: string): string {
   const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 86400000);
   if (days === 0) return `last seen today at ${time}`;
   if (days === 1) return `last seen yesterday at ${time}`;
-  return `last seen ${t.toLocaleDateString()}`;
+  return `last seen ${t.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })} at ${time}`;
 }

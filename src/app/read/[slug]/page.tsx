@@ -17,6 +17,7 @@ import { DocumentReader } from '@/components/DocumentReader';
 import { primaryButtonClass } from '@/lib/ui';
 import { SponsorStrip } from '@/components/Sponsors';
 import { KeepYourPlace } from '@/components/KeepYourPlace';
+import { Time } from '@/components/Time';
 
 export const dynamic = 'force-dynamic';
 
@@ -133,6 +134,7 @@ export default async function ReadPublicationPage(
                 <div className="text-[11px] text-[var(--text-muted)]">
                   {fmt(pub.view_count)} reads · {fmt(pub.read_count)} verified reads
                 </div>
+                {pub.published_at && <div className="text-[11px] text-[var(--text-muted)]">Published <Time iso={pub.published_at} mode="stamp" />{pub.updated_at && pub.updated_at !== pub.published_at && <> · updated <Time iso={pub.updated_at} mode="stamp" /></>}</div>}
               </div>
             </>
           ) : (
@@ -149,6 +151,7 @@ export default async function ReadPublicationPage(
                 <div className="text-[11px] text-[var(--text-muted)]">
                   {fmt(author?.follower_count || 0)} readers · {fmt(pub.view_count)} reads · {fmt(pub.read_count)} verified reads
                 </div>
+                {pub.published_at && <div className="text-[11px] text-[var(--text-muted)]">Published <Time iso={pub.published_at} mode="stamp" />{pub.updated_at && pub.updated_at !== pub.published_at && <> · updated <Time iso={pub.updated_at} mode="stamp" /></>}</div>}
                 {liveClass && (
                   <Link href={`/class/${liveClass.room_code}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-red-500 text-[10px] font-bold hover:bg-red-600 transition-colors">
                     <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> LIVE — teaching now →

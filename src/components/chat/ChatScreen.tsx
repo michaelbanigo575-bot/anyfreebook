@@ -18,6 +18,7 @@ import { useCalls } from './CallParts';
 import { PushSettings } from '@/components/PushSettings';
 import { Icon } from '@/components/icons';
 import { lastSeenText, useTyping } from '@/lib/chat/typing';
+import { chatTime, dayLabel, exactTime, listTime, sameDay } from '@/lib/time';
 import { ChatSearch, LinkCard, MessageSheet, ReactionPills, useBubbleGestures } from './MessageActions';
 
 /** How chats look on this device: text size, wallpaper and bubble colour. Kept in this browser only. */
@@ -60,7 +61,7 @@ function DmBubble({ m, name, quoted, first, last, fresh, burst, read, onTap, onH
             : m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div>
             : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
           {!m.mediaId && !(m as { deleted?: boolean }).deleted && <LinkCard body={m.body} mine={m.mine} />}
-          <p className="bub-meta text-right text-[11px]">{m.edited && !m.deleted ? 'edited · ' : ''}{when(m.at)}{m.mine && <span className={`tick ${read ? 'read' : ''}`} aria-label={read ? 'Read' : 'Sent'}>{read ? ' ✓✓' : ' ✓'}</span>}</p>
+          <p className="bub-meta text-right text-[11px]"><span title={exactTime(m.at)}>{m.edited && !m.deleted ? 'edited · ' : ''}{chatTime(m.at)}</span>{m.mine && <span className={`tick ${read ? 'read' : ''}`} aria-label={read ? 'Read' : 'Sent'}>{read ? ' ✓✓' : ' ✓'}</span>}</p>
           {burst && <span aria-hidden className="heart-burst">❤️</span>}
         </div>
       </div>
@@ -100,12 +101,11 @@ export function Avatar({ name, src, size = 'w-11 h-11' }: { name: string; src?: 
   );
 }
 
-export function when(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toDateString() === new Date().toDateString()
-    ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+export function when(iso: string): string { return listTime(iso); }
+
+/** The thin label between messages sent on different days. */
+export function DayDivider({ iso }: { iso: string }) {
+  return <div role="separator" className="my-3 flex justify-center"><span className="rounded-full bg-[var(--bg-secondary)] px-3 py-1 text-[11px] font-semibold text-[var(--text-secondary)]">{dayLabel(iso)}</span></div>;
 }
 
 /** Back arrow for phones, where an open chat covers the whole screen. */
@@ -503,6 +503,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
           return (
             <Fragment key={m.id}>
             {before.map(callLine)}
+            {(i === 0 || !sameDay(log[i - 1].at, m.at)) && <DayDivider iso={m.at} />}
             <DmBubble m={m} name={thread.name} quoted={m.replyTo != null ? log.find(x => x.id === m.replyTo) : undefined}
               first={first} last={last} fresh={fresh} burst={burst === m.id} read={peer?.readId != null && peer.readId >= m.id}
               onTap={() => setPicked(m)} onSwipe={() => !m.deleted && setReplying(m)} onJump={jump}

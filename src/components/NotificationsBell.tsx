@@ -4,8 +4,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/components/AuthProvider';
-import { useNow } from '@/lib/useNow';
 import { Badge } from '@/components/chat/Unread';
+import { Time } from '@/components/Time';
 
 interface Notification {
   id: string;
@@ -17,18 +17,6 @@ interface Notification {
 }
 
 const TYPE_ICON: Record<string, string> = { live_class: '🔴', new_publication: '📖', new_post: '📰', welcome: '👋' };
-
-/** `now` comes from useNow() so the first client render matches the server HTML. */
-function timeAgo(iso: string, now: number | null): string {
-  if (now === null) return '';
-  const diff = now - new Date(iso).getTime();
-  const min = Math.floor(diff / 60000);
-  if (min < 1) return 'now';
-  if (min < 60) return `${min}m`;
-  const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}h`;
-  return `${Math.floor(hr / 24)}d`;
-}
 
 export function useNotifications() {
   const { user } = useAuth();
@@ -82,7 +70,6 @@ export function useNotifications() {
 }
 
 export function NotificationList({ items, onPick }: { items: Notification[]; onPick: () => void }) {
-  const now = useNow();
   if (items.length === 0) return <p className="text-xs text-[var(--text-muted)] text-center py-5">Nothing yet — follow authors to hear when they publish or go live.</p>;
   return (
     <>
@@ -91,7 +78,7 @@ export function NotificationList({ items, onPick }: { items: Notification[]; onP
           <span className="text-lg flex-shrink-0">{TYPE_ICON[n.type] || '🔔'}</span>
           <span className="flex-1 min-w-0">
             <span className="block text-[13px] text-[var(--text)] leading-snug">{n.title}</span>
-            <span className="block text-[10px] text-[var(--text-muted)] mt-0.5">{timeAgo(n.created_at, now)} ago</span>
+            <span className="block text-[10px] text-[var(--text-muted)] mt-0.5"><Time iso={n.created_at} mode="post" /></span>
           </span>
         </Link>
       ))}

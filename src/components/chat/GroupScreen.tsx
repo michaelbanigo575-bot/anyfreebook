@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { FocusPopup } from '@/components/ShareSheet';
 import { MESSAGE_LIMIT, REPORT_REASONS, chatErrorText, type ReportReason } from '@/lib/chat/types';
@@ -17,7 +17,8 @@ import { useTyping } from '@/lib/chat/typing';
 import { useAuth } from '@/components/AuthProvider';
 import { useCalls } from './CallParts';
 import { notifyMessage } from '@/lib/push/client';
-import { Avatar, Back, Composer, MessagesSwitch, SuspendedNotice, card, outline, primary, when, useChatLook, lookStyle } from './ChatScreen';
+import { Avatar, Back, Composer, DayDivider, MessagesSwitch, SuspendedNotice, card, outline, primary, when, useChatLook, lookStyle } from './ChatScreen';
+import { chatTime, exactTime, sameDay } from '@/lib/time';
 
 /** One group bubble: tap for options, double-tap for a heart, swipe right to reply. */
 function GroupBubble({ m, quoted, showName, last, fresh, tone, onTap, onHeart, onSwipe, onJump, onToggle }: {
@@ -41,7 +42,7 @@ function GroupBubble({ m, quoted, showName, last, fresh, tone, onTap, onHeart, o
           {/* plain text only: links are never turned into something you can tap by accident */}
           {m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
           {!m.mediaId && !(m as { deleted?: boolean }).deleted && <LinkCard body={m.body} mine={m.mine} />}
-          <p className="bub-meta text-right text-[11px]">{m.edited ? 'edited · ' : ''}{when(m.at)}</p>
+          <p className="bub-meta text-right text-[11px]"><span title={exactTime(m.at)}>{m.edited ? 'edited · ' : ''}{chatTime(m.at)}</span></p>
         </div>
       </div>
       <ReactionPills reactions={m.reactions} mine={m.mine} onToggle={onToggle} />
@@ -316,15 +317,19 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
         {log?.filter(m => m.id > (group.clearedBefore || 0)).map((m, i, log) => {
           const quoted = m.replyTo !== null ? byId.get(m.replyTo) : undefined;
           // Snapchat-style: a coloured name starts each run, a thin line in that colour runs beside it.
-          const showName = log[i - 1]?.senderId !== m.senderId;
+          const newDay = i === 0 || !sameDay(log[i - 1].at, m.at);
+          const showName = newDay || log[i - 1]?.senderId !== m.senderId;
           const last = log[i + 1]?.senderId !== m.senderId;
           const tone = m.mine ? 'var(--primary)' : memberColour(m.senderId);
           return (
-            <GroupBubble key={m.id} m={m} quoted={quoted} showName={showName} last={last} tone={tone}
+            <Fragment key={m.id}>
+            {newDay && <DayDivider iso={m.at} />}
+            <GroupBubble m={m} quoted={quoted} showName={showName} last={last} tone={tone}
               fresh={i >= log.length - 1 && newestSeen.current !== 0}
               onTap={() => setPicked(m)} onSwipe={() => !blockedFromPosting && !suspended && setReplying(m)} onJump={jump}
               onHeart={() => { if (!suspended && !pausedUntil) act(() => api.react(group.id, m.id, m.reactions.find(x => x.mine)?.emoji === '❤️' ? null : '❤️')); }}
               onToggle={r => { if (r.mine || (!suspended && !pausedUntil)) act(() => api.react(group.id, m.id, r.mine ? null : r.emoji)); }} />
+            </Fragment>
           );
         })}
       </div>

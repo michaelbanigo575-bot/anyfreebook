@@ -1,5 +1,6 @@
 'use client';
 
+import { SignInBenefits } from '@/components/SignInGate';
 import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -25,7 +26,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, signUp, signIn, signInWithGoogle } = useAuth();
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup'>(searchParams.get('mode') === 'signup' ? 'signup' : 'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -123,6 +124,7 @@ function LoginForm() {
           <p className="text-sm text-[var(--text-muted)] mt-1">
             {mode === 'signup' ? 'Sync your library across every device' : 'Sign in to sync your library across devices'}
           </p>
+          {mode === 'signup' && <SignInBenefits className="mx-auto mt-4 max-w-xs" />}
           {referralCode && mode === 'signup' && (
             <p className="text-xs text-[var(--success)] mt-2 font-medium">
               🎁 You were referred by a friend — you&apos;ll both get bonus points!

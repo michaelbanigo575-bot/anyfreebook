@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { createClient } from '@/lib/supabase/client';
+import { SignInGate } from '@/components/SignInGate';
 
 interface UserCollection {
   id: string;
@@ -97,16 +98,7 @@ export default function MyCollectionsPage() {
 
   if (!authLoading && !user) {
     return (
-      <div className="content-wrapper py-10 text-center max-w-md mx-auto">
-        <p className="text-5xl mb-4">📋</p>
-        <h1 className="text-xl font-bold text-[var(--text)] mb-2">Sign in to create reading lists</h1>
-        <p className="text-sm text-[var(--text-muted)] mb-6">
-          Reading lists sync across your devices and can be shared with anyone via a link.
-        </p>
-        <a href="/login" className="inline-flex px-6 py-2.5 rounded-full accent-gradient text-sm font-semibold">
-          Sign In
-        </a>
-      </div>
+      <SignInGate icon="📋" title="Create reading lists" intro="Lists sync across your devices and can be shared with anyone by link." redirect="/my-collections" />
     );
   }
 

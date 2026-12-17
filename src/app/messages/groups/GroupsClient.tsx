@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { GroupScreen, type GroupView } from '@/components/chat/GroupScreen';
 import { supabaseGroupApi } from '@/lib/chat/supabaseGroupApi';
+import { SignInGate } from '@/components/SignInGate';
 
 const address = (v: GroupView) => {
   const base = '/messages/groups';
@@ -45,11 +46,7 @@ export function GroupsClient() {
   if (loading) return <p className="py-8 text-center text-[var(--text-muted)]">Loading…</p>;
   if (!user) {
     return (
-      <div className="content-wrapper py-8 max-w-md mx-auto text-center">
-        <h1 className="text-2xl font-display font-bold text-[var(--text)]">Groups</h1>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">Sign in to join group chats.</p>
-        <Link href={`/login?redirect=${encodeURIComponent(here)}`} className="inline-flex items-center min-h-[46px] mt-4 px-6 rounded-xl accent-gradient text-sm font-semibold">Sign in</Link>
-      </div>
+      <SignInGate icon="👥" title="Join group chats" intro="Study groups and class chats need a free account." redirect={here || '/messages/groups'} />
     );
   }
   return (

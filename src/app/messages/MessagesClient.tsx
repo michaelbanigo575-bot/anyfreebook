@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { ChatScreen, type ChatView } from '@/components/chat/ChatScreen';
 import { supabaseChatApi } from '@/lib/chat/supabaseApi';
+import { SignInGate } from '@/components/SignInGate';
 
 /** Keeps what is open in the address, so the phone's back button closes a chat. */
 function Live({ userId }: { userId: string }) {
@@ -29,11 +30,7 @@ export function MessagesClient() {
   if (loading) return <p className="py-8 text-center text-[var(--text-muted)]">Loading…</p>;
   if (!user) {
     return (
-      <div className="content-wrapper py-8 max-w-md mx-auto text-center">
-        <h1 className="text-2xl font-display font-bold text-[var(--text)]">Messages</h1>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">Sign in to chat with authors and readers.</p>
-        <Link href="/login?redirect=/messages" className="inline-flex items-center min-h-[46px] mt-4 px-6 rounded-xl accent-gradient text-sm font-semibold">Sign in</Link>
-      </div>
+      <SignInGate icon="💬" title="Chat with authors and readers" intro="Messages are private and need a free account." redirect="/messages" />
     );
   }
   return (

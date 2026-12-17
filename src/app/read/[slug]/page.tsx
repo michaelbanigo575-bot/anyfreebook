@@ -16,6 +16,7 @@ import { AiStudyAids } from '@/components/AiStudyAids';
 import { DocumentReader } from '@/components/DocumentReader';
 import { primaryButtonClass } from '@/lib/ui';
 import { SponsorStrip } from '@/components/Sponsors';
+import { KeepYourPlace } from '@/components/KeepYourPlace';
 
 export const dynamic = 'force-dynamic';
 
@@ -100,6 +101,7 @@ export default async function ReadPublicationPage(
     <article className="content-wrapper py-5 max-w-3xl mx-auto">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
       <ReadTracker slug={pub.slug} title={pub.title} />
+      <KeepYourPlace />
 
       <nav className="flex items-center gap-2 text-sm text-[var(--text-muted)] mb-6">
         <Link href="/" className="hover:text-[var(--text)]">Home</Link>

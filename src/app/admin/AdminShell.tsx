@@ -22,6 +22,7 @@ export function AdminShell({ email, openReports, children }: { email: string; op
   const title = NAV.find(i => i.href === pathname)?.label || (pathname === '/admin/reddit' ? 'Reddit' : 'Admin');
 
   const signOut = async () => {
+    await fetch('/api/admin/code', { method: 'DELETE' }).catch(() => {});
     await createClient().auth.signOut();
     router.push('/');
     router.refresh();

@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthProvider';
 import { createClient } from '@/lib/supabase/client';
-import { storageSet } from '@/lib/safeStorage';
+import { storageGet, storageSet } from '@/lib/safeStorage';
+import { SignUpSheet } from './SignUpSheet';
 
 interface Interactions {
   liked: Set<string>;
@@ -49,6 +50,7 @@ export function BookInteractionButtons({ bookId, likeCount, bookTitle, bookAutho
   const [interactions, setInteractions] = useState<Interactions>({ liked: new Set(), wishlisted: new Set(), favorited: new Set() });
   const [animating, setAnimating] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [offerAccount, setOfferAccount] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -89,7 +91,14 @@ export function BookInteractionButtons({ bookId, likeCount, bookTitle, bookAutho
     };
     if (next[type].has(bookId)) next[type].delete(bookId); else next[type].add(bookId);
     setInteractions(next);
-    if (!user) saveLocalInteractions(next);
+    if (!user) {
+      saveLocalInteractions(next);
+      // saved on this device only: offer, once per visit, to keep it on every device
+      if (!isActive && type !== 'liked' && !storageGet('afb-save-offer', 'session')) {
+        storageSet('afb-save-offer', '1', 'session');
+        setOfferAccount(true);
+      }
+    }
 
     if (user) {
       setError(null);
@@ -184,6 +193,9 @@ export function BookInteractionButtons({ bookId, likeCount, bookTitle, bookAutho
       {error && (
         <span role="alert" className="text-xs text-red-500">{error}</span>
       )}
+
+      <SignUpSheet open={offerAccount} onClose={() => setOfferAccount(false)}
+        title="Saved on this phone" body="Create a free account to keep your saved books on every device, with your reading place." />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { createClient } from '@/lib/supabase/client';
 import { readingHistory, type ReadingItem } from '@/lib/continueReading';
 import { placeholderGradient } from '@/lib/covers';
+import { SignInGate } from '@/components/SignInGate';
 
 interface Shelf { href: string; title: string; note: string; percent?: number }
 type Tab = 'reading' | 'saved';
@@ -94,10 +95,7 @@ export default function LibraryPage() {
         : empty('What you read on this device shows up here.'))}
 
       {tab === 'saved' && !loading && !user && (
-        <div className="text-center py-8">
-          <p className="text-[var(--text-secondary)]">Sign in to see the books you saved.</p>
-          <Link href="/login?redirect=/library" className="inline-flex items-center min-h-[44px] mt-4 px-6 rounded-full accent-gradient text-sm font-semibold">Sign in</Link>
-        </div>
+        <SignInGate icon="📚" title="Your saved books" intro="Books you save show up here, on every device." redirect="/library" />
       )}
       {tab ==='saved' && user && saved === null && <p className="py-8 text-center text-[var(--text-muted)]">Loading your shelf…</p>}
       {tab === 'saved' && user && saved !== null && (

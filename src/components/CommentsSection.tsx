@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { fetchComments, postComment, deleteComment, type Comment } from '@/lib/creators/social';
 import { Time } from '@/components/Time';
+import { ReportMenu } from '@/components/ReportMenu';
+import { createClient } from '@/lib/supabase/client';
 
 export function CommentsSection({ publicationId }: { publicationId: string }) {
   const router = useRouter();
@@ -23,7 +25,22 @@ export function CommentsSection({ publicationId }: { publicationId: string }) {
     setLoadError(null);
     try {
       const c = await fetchComments(publicationId);
-      setComments(c);
+      // Leave out people this reader blocked and comments they reported
+      let hide = c;
+      try {
+        const sb = createClient();
+        const { data: { user: me } } = await sb.auth.getUser();
+        if (me) {
+          const [b, r] = await Promise.all([
+            sb.from('chat_blocks').select('blocked_id').eq('blocker_id', me.id),
+            sb.from('content_reports').select('ref_id').eq('reporter_id', me.id).eq('kind', 'comment'),
+          ]);
+          const blocked = new Set((b.data || []).map((x: { blocked_id: string }) => x.blocked_id));
+          const reported = new Set((r.data || []).map((x: { ref_id: string }) => x.ref_id));
+          hide = c.filter(x => !blocked.has(x.user_id) && !reported.has(x.id));
+        }
+      } catch { /* show everything if the lookup fails */ }
+      setComments(hide);
     } catch {
       setLoadError('Could not load comments.');
     } finally {
@@ -129,6 +146,9 @@ export function CommentsSection({ publicationId }: { publicationId: string }) {
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold text-[var(--text)]">{c.authorName}</span>
                   <span className="text-[11px] text-[var(--text-muted)]"><Time iso={c.created_at} mode="post" /></span>
+                  {user && user.id !== c.user_id && (
+                    <span className="ml-auto"><ReportMenu kind="comment" id={c.id} ownerId={c.user_id} ownerName={c.authorName} onHidden={() => setComments(list => list.filter(x => x.id !== c.id))} /></span>
+                  )}
                   {user?.id === c.user_id && (
                     confirmDeleteId === c.id ? (
                       <span className="ml-auto flex items-center gap-2">

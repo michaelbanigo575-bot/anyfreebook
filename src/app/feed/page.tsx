@@ -11,6 +11,8 @@ import { FeedPubActions } from '@/components/FeedPubActions';
 import { FeedSnap } from '@/components/FeedSnap';
 import { FollowButton } from '@/components/FollowButton';
 import { Time } from '@/components/Time';
+import { ReportMenu } from '@/components/ReportMenu';
+import { getHiddenForMe } from '@/lib/moderation';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,12 +51,18 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
     getUnifiedFeed(tab === 'following' ? 300 : limit),
     tab === 'following' ? getFollowedAuthorIds() : Promise.resolve(null),
   ]);
-  const { live, soon } = feed;
+  // Leave out what this person has blocked or reported
+  const hidden = await getHiddenForMe();
+  const live = feed.live.filter(c => !hidden.blocked.has(c.host_id) && !hidden.reported.has(`class:${c.id}`));
+  const soon = feed.soon.filter(c => !hidden.blocked.has(c.host_id) && !hidden.reported.has(`class:${c.id}`));
+  const visible = feed.items.filter(i => i.kind === 'publication'
+    ? !hidden.blocked.has(i.publication.author_id) && !hidden.reported.has(`publication:${i.publication.id}`)
+    : !hidden.blocked.has(i.post.author_id) && !hidden.reported.has(`post:${i.post.id}`));
   const items = tab === 'live' ? []
     : tab === 'following'
-      ? feed.items.filter(i => followed?.includes(i.kind === 'publication' ? i.publication.author_id : i.post.author_id))
-      : tab === 'community' ? feed.items.filter(i => i.kind === 'post')
-      : feed.items;
+      ? visible.filter(i => followed?.includes(i.kind === 'publication' ? i.publication.author_id : i.post.author_id))
+      : tab === 'community' ? visible.filter(i => i.kind === 'post')
+      : visible;
   const mayHaveMore = tab === 'foryou' && limit < 300 && feed.items.length >= limit;
 
   // Authors seen in the feed, for the desktop column
@@ -156,6 +164,7 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
                       <div className="text-xs text-[var(--text-muted)]">{(PUB_TYPE_LABEL[pub.publication_type || ''] || 'Publication').replace(/^[^A-Za-z]+/, '')} · <Time iso={pub.published_at} mode="post" /></div>
                     </div>
                     {pub.author_id && <FollowButton authorId={pub.author_id} initialFollowers={0} size="sm" />}
+                    {pub.author_id && <ReportMenu kind="publication" id={pub.id} ownerId={pub.author_id} ownerName={pub.author?.display_name || 'this author'} />}
                   </div>
                   <Link href={`/read/${pub.slug}`} className="flex-1 min-h-0 flex flex-col items-center text-center lg:flex-none lg:flex-row lg:items-start lg:text-left gap-3 lg:gap-4 p-4">
                     <span className={`relative flex-1 min-h-0 aspect-[2/3] lg:flex-none lg:aspect-auto lg:w-24 lg:h-36 overflow-hidden rounded-r-lg rounded-l-sm bg-gradient-to-br ${placeholderGradient(pub.title)} shadow-book`}>
@@ -204,6 +213,7 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
                   <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)] font-bold uppercase flex-shrink-0">
                     {post.post_type}
                   </span>
+                  <ReportMenu kind="post" id={post.id} ownerId={post.author_id} ownerName={post.author?.display_name || 'this author'} />
                 </div>
 
                 <h2 className="px-4 text-lg font-bold text-[var(--text)] leading-snug">{post.title}</h2>

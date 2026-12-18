@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { getClassroomByCode } from '@/lib/classrooms/server';
 import { ClassroomClient } from './ClassroomClient';
+import { ReportMenu } from '@/components/ReportMenu';
+import { getHiddenForMe } from '@/lib/moderation';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +26,8 @@ export default async function ClassroomPage(
   const params = await props.params;
   const room = await getClassroomByCode(params.code);
   if (!room) notFound();
+  const hidden = await getHiddenForMe();
+  if (hidden.blocked.has(room.host_id) || hidden.reported.has(`class:${room.id}`)) notFound();
 
   // Private rooms require the invite token in the URL (hosts always pass)
   let inviteToken = searchParams.t ?? null;
@@ -50,5 +54,12 @@ export default async function ClassroomPage(
     );
   }
 
-  return <ClassroomClient room={room} inviteToken={inviteToken} />;
+  return (
+    <>
+      <div className="content-wrapper flex justify-end">
+        <ReportMenu kind="class" id={room.id} ownerId={room.host_id} ownerName={room.host?.display_name || 'the host'} />
+      </div>
+      <ClassroomClient room={room} inviteToken={inviteToken} />
+    </>
+  );
 }

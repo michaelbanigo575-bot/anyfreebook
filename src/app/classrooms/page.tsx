@@ -2,6 +2,7 @@ import { Time } from '@/components/Time';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getUpcomingClassrooms, getPastClassrooms } from '@/lib/classrooms/server';
+import { getHiddenForMe } from '@/lib/moderation';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,10 @@ export const metadata: Metadata = {
 
 
 export default async function ClassroomsPage() {
-  const [upcoming, past] = await Promise.all([getUpcomingClassrooms(20), getPastClassrooms(9)]);
+  const [allUpcoming, allPast, hidden] = await Promise.all([getUpcomingClassrooms(20), getPastClassrooms(9), getHiddenForMe()]);
+  const shown = (c: { id: string; host_id: string }) => !hidden.blocked.has(c.host_id) && !hidden.reported.has(`class:${c.id}`);
+  const upcoming = allUpcoming.filter(shown);
+  const past = allPast.filter(shown);
   const live = upcoming.filter(c => c.status === 'live');
   const scheduled = upcoming.filter(c => c.status === 'scheduled');
 

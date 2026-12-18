@@ -392,12 +392,11 @@ export default function SettingsPage() {
                 <button onClick={clearLocalData} className="w-full text-left px-4 py-3 rounded-xl border border-[var(--border-subtle)] text-sm text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] transition-colors">
                   Clear local data
                 </button>
-                <button disabled className="w-full text-left px-4 py-3 rounded-xl border border-red-200 dark:border-red-900 text-sm text-red-600 dark:text-red-400 opacity-60 cursor-not-allowed">
-                  Delete account <ComingSoon />
-                </button>
+                <a href="/delete-account" className="block w-full text-left px-4 py-3 rounded-xl border border-red-200 dark:border-red-900 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors">
+                  Delete account
+                </a>
               </div>
               {notice && <p className="text-xs text-[var(--text-muted)]">{notice}</p>}
-              <Note>Account deletion is not available yet, so the button is disabled.</Note>
             </SettingsSection>
           )}
 

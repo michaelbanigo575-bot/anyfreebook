@@ -17,7 +17,7 @@ export default function PrivacyPage() {
           <li><strong>Reading and activity:</strong> saved books, collections, reading progress, study plans, follows, likes, comments, referrals, notifications and views of published works.</li>
           <li><strong>What you share:</strong> publications, files, posts, classroom messages and attendance, and institution membership.</li>
           <li><strong>Messages and groups:</strong> messages, message requests, group membership and roles, reactions, blocks, time-outs, study notes, questions, answers, sessions and files you share in groups (kept in private file storage that only current members can open). Profile photos, banners and institution logos you upload are public. We also record your answer to the 18-or-over question and which rules you agreed to.</li>
-          <li><strong>Safety:</strong> reports, a copy of the content reported, suspensions, group closures and administrators’ notes.</li>
+          <li><strong>Safety:</strong> reports of posts, comments, works, classes and chats (with a copy of the content reported and who reported it), the people you block, suspensions, group closures and administrators’ notes.</li>
           <li><strong>Creator payments:</strong> payout details you give us.</li>
           <li><strong>Technical:</strong> error reports (including the page address and browser type), and information such as your IP address that our systems and providers process to deliver the site and limit abuse.</li>
         </List>
@@ -55,7 +55,7 @@ export default function PrivacyPage() {
         <p>We keep account data and content while your account is open or as long as needed for the purposes above. There is currently no automatic expiry for messages. A message or study item you delete may be hidden rather than erased, so that safety reports can be checked. When an account is deleted, its chats and messages are removed from the working database, but copies saved with safety reports, moderation records, and data we must keep for legal, security or payment reasons can remain. Backups are replaced over time.</p>
       </Section>
       <Section title="Your choices and rights">
-        <p>You can edit your profile and much of your content, block people, leave groups and turn off message requests. <strong>Export my data</strong> in Settings downloads only the data this site stores on that device, not your whole account.</p>
+        <p>You can edit your profile and much of your content, report and block people, leave groups and turn off message requests. <strong>You can delete your account yourself</strong> in Settings → Account, or at <Link href="/delete-account" className="text-[var(--primary)] hover:underline">/delete-account</Link>, which removes your profile, library, chats, posts and creator data (see above for what can remain). <strong>Export my data</strong> in Settings downloads only the data this site stores on that device, not your whole account.</p>
         <p>To ask for a copy of your account data, a correction, deletion of your account or data, or to object to or limit a use, email <Mail to="privacy@anyfreebook.com" />. We may need to confirm it is you, and some data may have to be kept as explained above. Depending on where you live, you may also complain to your data protection authority.</p>
       </Section>
       <Section title="Children">

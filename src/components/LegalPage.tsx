@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-export const POLICY_DATE = '27 November 2026';
+export const POLICY_DATE = '18 December 2026';
 
 const POLICIES = [
   { href: '/terms', label: 'Terms of Service' },

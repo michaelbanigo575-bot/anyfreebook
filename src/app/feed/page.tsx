@@ -18,6 +18,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/feed' },
+  robots: { index: false, follow: true },
   title: 'Feed — Live Classes, New Books & Updates from ANYFREEBOOK Authors',
   description: 'Live classrooms, newly published books and materials, articles and video updates from ANYFREEBOOK creators — the pulse of the platform.',
 };

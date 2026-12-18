@@ -1,5 +1,4 @@
 import { MetadataRoute } from 'next';
-import { getAllBooks, getAllCategories } from '@/lib/data';
 import { BLOG_POSTS } from '@/lib/blogPosts';
 import { createServiceClient } from '@/lib/supabase/server';
 import { GUIDES } from '@/lib/guides';
@@ -30,13 +29,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     { url: baseUrl, lastModified: now, changeFrequency: 'daily', priority: 1.0 },
     { url: `${baseUrl}/explore`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${baseUrl}/trending`, lastModified: now, changeFrequency: 'hourly', priority: 0.9 },
     { url: `${baseUrl}/audiobooks`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}/blog`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}/faq`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${baseUrl}/creators`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${baseUrl}/classrooms`, lastModified: now, changeFrequency: 'daily', priority: 0.7 },
     { url: `${baseUrl}/about`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
+    { url: `${baseUrl}/cbt`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${baseUrl}/waec-jamb`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/universities`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${baseUrl}/free-textbook-alternatives`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${baseUrl}/sources`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${baseUrl}/changelog`, lastModified: now, changeFrequency: 'weekly', priority: 0.6 },
     ...['privacy', 'terms', 'community-rules', 'copyright'].map(page => ({ url: `${baseUrl}/${page}`, changeFrequency: 'yearly' as const, priority: 0.2 })),
@@ -49,23 +51,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
-  // NOTE: no lastModified on category/book entries. These come from the static
-  // catalog in data.ts and only change when we deploy, so there is no truthful
-  // per-page timestamp to publish. Emitting `now` on every crawl told crawlers
-  // all ~280 pages changed on every request, which is exactly the signal that
-  // makes a sitemap get ignored.
-  const categoryPages: MetadataRoute.Sitemap = getAllCategories().map(cat => ({
-    url: `${baseUrl}/category/${cat.slug}`,
-    changeFrequency: 'weekly' as const,
-    priority: 0.9,
-  }));
-
-  const bookPages: MetadataRoute.Sitemap = getAllBooks().map(book => ({
-    url: `${baseUrl}/book/${book.slug}`,
-    changeFrequency: 'monthly' as const,
-    priority: 0.7,
-  }));
-
   const blogPages: MetadataRoute.Sitemap = BLOG_POSTS.map(post => ({
     url: `${baseUrl}/blog/${post.slug}`,
     lastModified: new Date(post.date),
@@ -75,5 +60,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const workPages = await getPublishedWorkPages(baseUrl);
 
-  return [...staticPages, ...categoryPages, ...bookPages, ...blogPages, ...workPages];
+  // Book and category pages are left out on purpose: they carry noindex (see their metadata).
+  return [...staticPages, ...blogPages, ...workPages];
 }

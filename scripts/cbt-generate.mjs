@@ -10,7 +10,7 @@ const gemini = process.env.GEMINI_API_KEY || dev.GEMINI_API_KEY || env('.env.loc
 const url = dev.NEXT_PUBLIC_SUPABASE_URL, key = dev.SUPABASE_SERVICE_ROLE_KEY;
 const arg = n => process.argv.find(a => a.startsWith(`--${n}=`))?.split('=')[1];
 const dry = process.argv.includes('--dry');
-const fal = process.env.FAL_KEY || dev.FAL_KEY;
+const fal = process.argv.includes('--gemini') ? undefined : process.env.FAL_KEY || dev.FAL_KEY; // --gemini: use Google AI even when a fal key exists
 if (!fal && !gemini) throw new Error('No FAL_KEY or GEMINI_API_KEY');
 if (!dry && !(url?.includes(TEST_REF) && key)) throw new Error('.env.development.local must point at the TEST project');
 

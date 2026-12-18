@@ -82,6 +82,8 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
 
   return {
     alternates: { canonical: `/category/${params.slug}` },
+    // Lists streamed from other sites, so Google is told to skip these pages.
+    robots: { index: false, follow: true },
     title:
       olTotal > 0
         ? `Free ${category.name} Books — ${n}+ Titles`

@@ -34,6 +34,8 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
 
   return {
     alternates: { canonical: `/book/${params.slug}` },
+    // Same wording on every book page and the data comes from other sites, so Google is told to skip it.
+    robots: { index: false, follow: true },
     title: `${book.title} by ${book.author} — ${audioClaim}`,
     description: tier === 'download'
       ? `Read or download "${book.title}" by ${book.author} for free in ${book.formats.join(', ')} format. ${book.description}`

@@ -5,6 +5,7 @@ import { ExploreTabs } from '@/components/ExploreTabs';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/trending' },
+  robots: { index: false, follow: true },
   title: 'Trending Free Books — Most Popular This Week',
   description: 'See the most popular free books being read right now. Trending across all categories — technology, medicine, business, science, and more.',
   openGraph: {

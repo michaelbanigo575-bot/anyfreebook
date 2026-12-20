@@ -66,6 +66,8 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
   const [joined, setJoined] = useState(false);   // user explicitly entered the video room
   // on phones the live class fills the screen, and the chat slides up over it
   const [chatOpen, setChatOpen] = useState(false);
+  const [immersive, setImmersive] = useState(false);   // phones: bars hidden, the book or board gets the whole page
+  useEffect(() => { if (!joined) setImmersive(false); }, [joined]);
   const [chatSeen, setChatSeen] = useState(0);
   const roomMode = joined && room.status === 'live';
   // a refresh, or coming back to the tab after the phone dropped it, puts you straight back in the class
@@ -305,23 +307,29 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
         <div className="lg:col-span-2">
           {room.status === 'live' && (
             joined ? (
-              <div className="max-lg:fixed max-lg:inset-0 max-lg:z-[85] max-lg:flex max-lg:flex-col max-lg:bg-black max-lg:[--class-stage:calc(100dvh_-_260px)]" style={{ height: undefined }}>
-                <div className="flex items-center gap-2 px-3 py-2 text-white lg:hidden" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
+              <div className={`max-lg:fixed max-lg:inset-0 max-lg:z-[85] max-lg:flex max-lg:flex-col max-lg:bg-black ${immersive ? 'max-lg:[--class-stage:calc(100dvh_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom))]' : 'max-lg:[--class-stage:calc(100dvh_-_44px_-_56px_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom))]'}`} style={{ height: undefined }}>
+                {!immersive && (
+                <div className="flex items-center gap-2 bg-black px-2 text-white lg:hidden" style={{ height: 'calc(44px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
                   <span className="flex items-center gap-1 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold uppercase"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />Live</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{room.title}</p>
                     <p className="text-[11px] text-white/60">{watching} watching</p>
                   </div>
                   {isHost
-                    ? <button type="button" onClick={endClass} disabled={busy} className="min-h-[40px] rounded-full bg-red-600 px-3 text-sm font-semibold">End</button>
-                    : <button type="button" onClick={() => { setJoined(false); setChatOpen(false); }} className="min-h-[40px] rounded-full bg-red-600 px-3 text-sm font-semibold">Leave</button>}
+                    ? <button type="button" onClick={endClass} disabled={busy} className="min-h-[44px] rounded-full bg-red-600 px-3 text-sm font-semibold">End</button>
+                    : <button type="button" onClick={() => { setJoined(false); setChatOpen(false); }} className="min-h-[44px] rounded-full bg-red-600 px-3 text-sm font-semibold">Leave</button>}
                 </div>
-                <div className="max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+                )}
+                <div className="max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-hidden" style={immersive ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}>
                   <ClassLive classroomId={room.id} isHost={isHost} signedIn={!!user} materials={shelf}
                     phone={{
                       openChat: () => { setChatOpen(true); setChatSeen(messages.length); },
                       unread: !chatOpen && messages.length > chatSeen,
                       shareLink,
+                      canChat: !!user,
+                      loginHref: `/login?redirect=/class/${room.room_code}${inviteToken ? `%3Ft%3D${inviteToken}` : ''}`,
+                      draft, setDraft, send, immersive, setImmersive,
+                      recent: messages.slice(-3).map(m => ({ id: m.id, name: m.display_name, body: m.body })),
                       backupUrl: `https://meet.jit.si/anyfreebook-${room.room_code}#userInfo.displayName="${encodeURIComponent(displayName || 'Student')}"`,
                     }} />
                 </div>

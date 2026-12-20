@@ -4,10 +4,10 @@ import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { createFeedPost } from '@/lib/creators/feed';
-import { uploadPublicationFile } from '@/lib/creators/client';
+import { uploadPublicationFile, uploadTutorialVideo } from '@/lib/creators/client';
 import { SignInGate } from '@/components/SignInGate';
 
-const CATEGORIES = ['General', 'Announcement', 'Technology', 'Education', 'Politics', 'Inspiration', 'Spiritual'];
+const CATEGORIES = ['General', 'Announcement', 'Technology', 'Education', 'Mathematics', 'Science', 'Languages', 'Business', 'Health', 'Skills', 'Politics', 'Inspiration', 'Spiritual'];
 
 export default function NewFeedPostPage() {
   const router = useRouter();
@@ -23,6 +23,8 @@ export default function NewFeedPostPage() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
 
   if (!loading && !user) {
     return (
@@ -51,11 +53,21 @@ export default function NewFeedPostPage() {
     if (url) setFileUrl(url);
   };
 
+  const handleVideo = async (f: File | null) => {
+    if (!f) return;
+    setError(null);
+    setUploadingVideo(true);
+    const { error, url } = await uploadTutorialVideo(f);
+    setUploadingVideo(false);
+    if (error) { setError(error); return; }
+    if (url) setVideoUrl(url);
+  };
+
   const submit = async () => {
     setError(null);
     if (!title.trim()) { setError('Give your post a title.'); return; }
     if (postType === 'article' && !body.trim()) { setError('Write something for your article.'); return; }
-    if (postType === 'video' && !videoUrl.trim()) { setError('Paste a video link.'); return; }
+    if (postType === 'video' && !videoUrl.trim()) { setError('Upload a video or paste a video link.'); return; }
     if (postType === 'file' && !fileUrl.trim()) { setError('Upload or link a file.'); return; }
 
     setSaving(true);
@@ -106,12 +118,19 @@ export default function NewFeedPostPage() {
         )}
 
         {postType === 'video' && (
-          <input
-            value={videoUrl}
-            onChange={e => setVideoUrl(e.target.value)}
-            placeholder="YouTube or video link"
-            className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
-          />
+          <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-secondary)]/50 p-4 space-y-3">
+            <input ref={videoRef} type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" className="hidden" onChange={e => handleVideo(e.target.files?.[0] ?? null)} />
+            <button type="button" onClick={() => videoRef.current?.click()} disabled={uploadingVideo} className="min-h-[44px] px-4 rounded-full accent-gradient text-sm font-semibold disabled:opacity-60">
+              {uploadingVideo ? 'Uploading video…' : videoUrl.includes('/tutorial-videos/') ? '✓ Video uploaded: replace' : '🎬 Upload a video (MP4, WebM or MOV, up to 50 MB)'}
+            </button>
+            <input
+              value={videoUrl}
+              onChange={e => setVideoUrl(e.target.value)}
+              placeholder="…or paste a YouTube or Vimeo link"
+              className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+            />
+            <p className="text-xs text-[var(--text-muted)]">Pick a subject above so it shows in Learn.</p>
+          </div>
         )}
 
         {postType === 'file' && (

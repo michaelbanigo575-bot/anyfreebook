@@ -13,8 +13,10 @@ const MODES: [string, string, string][] = [['full', 'Full', 'The whole ceremony'
  * Honours inside a live class: polls what was conferred, plays it according to the teacher's setting,
  * and offers the picker (students) or the setting (teacher). Silent if the database is not ready.
  */
-export function ClassHonours({ classroomId, isHost, open, onClose, onReady }: {
+export function ClassHonours({ classroomId, isHost, open, onClose, onReady, tray = false }: {
   classroomId: string; isHost: boolean; open: boolean; onClose: () => void; onReady: (ready: boolean) => void;
+  /** Phones: students pick from a slim tray above the comment bar, so the class carries on behind it. */
+  tray?: boolean;
 }) {
   const [list, setList] = useState<Honour[]>([]);
   const [mode, setMode] = useState('full');
@@ -89,7 +91,32 @@ export function ClassHonours({ classroomId, isHost, open, onClose, onReady }: {
     <>
       {playing && <HonourShow key={playing.key} item={playing} calm={mode === 'calm'} />}
       {mode === 'later' && queue.length > 0 && <p className="pointer-events-none absolute right-2 top-12 z-40 rounded-full border border-[#C9A45C]/50 bg-[#0B1224] px-3 py-1 text-xs text-[#F4EBD6]">{queue.length} held for the break</p>}
-      {open && (
+      {open && tray && !isHost && (
+        <div className="fixed inset-x-2 z-[97] rounded-2xl border border-[#C9A45C]/30 bg-[#0B1224] p-2 text-[#F4EBD6] shadow-2xl" role="dialog" aria-label="Confer an honour" style={{ bottom: 'calc(64px + env(safe-area-inset-bottom))' }}>
+          <div className="flex items-center gap-1">
+            <div role="tablist" className="flex flex-1 border-b border-white/10">
+              {TIERS.map((n, i) => <button key={n} type="button" role="tab" aria-selected={tier === i + 1} onClick={() => setTier(i + 1)} className={`min-h-[44px] flex-1 border-b-2 text-xs font-semibold ${tier === i + 1 ? 'border-[#C9A45C] text-[#E7C77A]' : 'border-transparent text-[#F4EBD6]/55'}`}>{n}</button>)}
+            </div>
+            <button type="button" onClick={onClose} aria-label="Close honours" className="flex h-11 w-11 items-center justify-center rounded-full text-lg hover:bg-white/10">✕</button>
+          </div>
+          <div className="flex gap-2 overflow-x-auto py-2">
+            {list.filter(h => h.tier === tier).map(h => (
+              <button key={h.id} type="button" aria-pressed={picked?.id === h.id} onClick={() => { setPicked(h); setNote(''); }}
+                className={`flex min-h-[76px] w-[84px] flex-shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 ${picked?.id === h.id ? 'border-[#C9A45C] bg-[#C9A45C]/15' : 'border-white/10'}`}>
+                <Emblem id={h.id} className="h-9 w-9 text-[#E7C77A]" />
+                <span className="font-serif text-[11px] leading-tight">{h.title}</span>
+                <span className="text-[10px] tabular-nums text-[#F4EBD6]/60">{fmtA(h.units)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <Link href="/a" target="_blank" className="min-w-0 flex-1 truncate text-xs text-[#C9A45C] underline">{wallet ? `${fmtA(wallet.balance)} to give` : 'My A'}</Link>
+            <button type="button" onClick={() => void confer()} disabled={!picked || busy} className="min-h-[44px] flex-[2] rounded-xl bg-[#C9A45C] font-serif text-sm text-[#0B1224] disabled:opacity-40">{busy ? 'Conferring…' : picked ? `Confer ${picked.title}` : 'Choose an honour'}</button>
+          </div>
+          {note && <p role="alert" className="mt-1 text-center text-xs text-amber-200">{note}</p>}
+        </div>
+      )}
+      {open && !(tray && !isHost) && (
         <div className="fixed inset-0 z-[97] flex items-end justify-center bg-black/65 sm:items-center" role="dialog" aria-modal="true" aria-label="Honours" onClick={onClose}>
           <div className="max-h-[82dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[#C9A45C]/30 bg-[#0B1224] p-4 text-[#F4EBD6] sm:rounded-3xl" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }} onClick={e => e.stopPropagation()}>
             <div className="mb-3 flex items-baseline justify-between gap-2">

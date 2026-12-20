@@ -6,7 +6,8 @@ import { createClient } from '@/lib/supabase/client';
 import { CallEngine, type View } from '@/lib/rtc/engine';
 import { classAdapter } from '@/lib/rtc/classAdapter';
 import { ClassRecorder, MAX_RECORD_SECONDS, recorderMime } from '@/lib/rtc/recorder';
-import { Sound, Spotlight, Tile, canShareScreen } from '@/components/chat/CallScreen';
+import { Sound, Spotlight, Tile, Video, canShareScreen } from '@/components/chat/CallScreen';
+import { usePhone } from '@/lib/hooks/usePhone';
 import { ClassHonours } from '@/components/a/ClassHonours';
 import { ClassMaterials, type HostBook, type Shared } from '@/components/class/ClassMaterials';
 
@@ -22,13 +23,31 @@ const MESSAGES: Record<string, string> = {
   unavailable: 'You cannot watch this class.',
 };
 
+/** The lecturer's picture in the small tile: the initial shows until the first frame arrives, so there is no black box. */
+function MiniVideo({ stream, mirror, contain, fallback }: { stream: MediaStream; mirror: boolean; contain: boolean; fallback: React.ReactNode }) {
+  const [on, setOn] = useState(false);
+  return (
+    <>
+      {!on && fallback}
+      <Video stream={stream} mirror={mirror} onPlaying={() => setOn(true)} className={`absolute inset-0 h-full w-full ${contain ? 'bg-black object-contain' : 'object-cover'} ${on ? '' : 'opacity-0'}`} />
+    </>
+  );
+}
+
 /** The live class: a stage (host and invited speakers) that everyone else watches. Replaces the old one-way broadcast. */
 export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
   classroomId: string; isHost: boolean; signedIn: boolean;
   /** The class's shelf, and what is shown to everyone (classrooms.material_url). */
   materials: { shared: Shared | null; onShare: (item: Shared | null) => Promise<void>; books: HostBook[] };
   /** What the phone's bottom bar needs from the page around it. */
-  phone?: { openChat: () => void; unread: boolean; shareLink: string; backupUrl: string };
+  phone?: {
+    openChat: () => void; unread: boolean; shareLink: string; backupUrl: string;
+    /** The comment bar on the phone: the same chat as the side panel. */
+    canChat: boolean; loginHref: string; draft: string; setDraft: (t: string) => void; send: () => void;
+    recent: { id: string; name: string; body: string }[];
+    /** Full screen: the top and bottom bars hide so the book or board gets the whole page. */
+    immersive: boolean; setImmersive: (on: boolean) => void;
+  };
 }) {
   const [v, setV] = useState<View | null>(null);
   const engine = useRef<CallEngine | null>(null);
@@ -45,6 +64,19 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
   const [honoursReady, setHonoursReady] = useState(false);
   const [more, setMore] = useState(false);
   const [copied, setCopied] = useState(false);
+  const isPhone = usePhone() && !!phone;
+  const [handsOpen, setHandsOpen] = useState(false);
+  // phones: the newest chat lines float over the class for a few seconds, then fade; the backlog is never shown
+  const [floating, setFloating] = useState<{ id: string; name: string; body: string }[]>([]);
+  const lastChat = useRef<string | null>(null);
+  useEffect(() => {
+    const r = phone?.recent ?? []; const last = r[r.length - 1];
+    if (!last || last.id === lastChat.current) return;
+    const first = lastChat.current === null; lastChat.current = last.id;
+    if (first) return;
+    setFloating(f => [...f.filter(x => x.id !== last.id), last].slice(-3));
+    setTimeout(() => setFloating(f => f.filter(x => x.id !== last.id)), 7000);
+  }, [phone?.recent]);
   // after a refresh the browser may hold the sound back until someone taps
   const [quiet, setQuiet] = useState(false);
   useEffect(() => {
@@ -152,6 +184,142 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
   const row = (name: IconName, label: string, click: () => void, stay = false) => (
     <button type="button" onClick={() => { click(); if (!stay) setMore(false); }} className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm hover:bg-white/10"><Icon name={name} size={20} />{label}</button>
   );
+
+  if (isPhone && phone) {
+    const ready = !!v && v.state !== 'connecting';
+    const hostP = people.find(p => p.isHost) ?? people[0];
+    const shot = Object.values(v?.screen ?? {})[0];
+    const stream = shot ?? (hostP ? (hostP.isMe ? mine : v?.video[hostP.id]) : undefined);
+    const initial = <span className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-white">{(hostP?.name.trim()[0] || '?').toUpperCase()}</span>;
+    const mini = stream ? <MiniVideo key={stream.id} stream={stream} mirror={!shot && !!hostP?.isMe} contain={!!shot} fallback={initial} /> : initial;
+    const lift = phone.immersive ? '8px' : 'calc(56px + env(safe-area-inset-bottom) + 8px)';
+    const gold = 'border-[#E8C46A] bg-[#2a2110] !text-[#F4D58D] shadow-[0_0_10px_rgba(232,196,106,.55)]';
+    const ibtn = (name: IconName, label: string, click: () => void, o: { on?: boolean; dot?: boolean; count?: number; tone?: string } = {}) => (
+      <button type="button" onClick={click} aria-label={label} aria-pressed={o.on} className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center">
+        <span className={`flex h-[34px] w-[34px] items-center justify-center rounded-full border text-white transition-transform active:scale-90 ${o.tone ?? (o.on ? 'border-[#fff3a0] bg-[#FFE600] !text-black shadow-[0_0_0_3px_rgba(255,230,0,.28)]' : 'border-white/25 bg-[#121216]/80')}`}><Icon name={name} size={17} /></span>
+        {o.count ? <span className="absolute right-0 top-0.5 min-w-[16px] rounded-full bg-[#FE2C55] px-1 text-center text-[10px] font-semibold leading-4 text-white ring-1 ring-black">{o.count}</span>
+          : o.dot ? <span aria-label="New messages" className="absolute right-1 top-1.5 h-2.5 w-2.5 rounded-full bg-[#FE2C55] ring-1 ring-black" /> : null}
+      </button>
+    );
+    const raisedList = (
+      <ul className="space-y-1">
+        {hands.map(h => (
+          <li key={h.user_id} className="flex items-center gap-2 rounded-lg bg-[#2C2C2E] px-2 py-1.5 text-sm">
+            <Icon name="hand" size={14} />
+            <span className="min-w-0 flex-1 truncate">{h.name}{h.invited ? ' · invited' : ''}</span>
+            {!h.invited && <button type="button" onClick={() => void act(h.user_id, 'invite')} className="min-h-[44px] rounded-lg bg-emerald-600 px-3 font-semibold">Invite</button>}
+            <button type="button" onClick={() => void act(h.user_id, h.invited ? 'uninvite' : 'lower_hand')} className="min-h-[44px] rounded-lg bg-white/10 px-3">{h.invited ? 'Cancel' : 'Dismiss'}</button>
+            <button type="button" onClick={() => void act(h.user_id, 'ban')} className="min-h-[44px] rounded-lg px-2 text-red-400">Ban</button>
+          </li>
+        ))}
+      </ul>
+    );
+    return (
+      <div className="relative h-full overflow-hidden bg-black text-white" aria-label="Live class">
+        {signedIn && <ClassHonours classroomId={classroomId} isHost={isHost} open={honours} onClose={() => setHonours(false)} onReady={setHonoursReady} tray />}
+
+        {over ? (
+          <p className="px-4 py-10 text-center text-sm">{v!.state === 'ended' ? 'The class has ended.' : MESSAGES[v!.error] || 'You cannot watch this class.'}</p>
+        ) : (
+          <ClassMaterials phone miniVideo={mini} classroomId={classroomId} isHost={isHost} shared={materials.shared} onShare={materials.onShare} books={materials.books} openSignal={shelfSignal} video={
+            <>
+              {v && <div className="pb-2"><Spotlight v={v} /></div>}
+              <div className="grid gap-2 pb-2" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${people.length <= 1 ? 240 : 140}px, 1fr))` }}>
+                {people.map(p => <Tile key={p.id} p={p} v={v!} me={mine} menu={menu} setMenu={setMenu} act={(id, a) => void engine.current?.moderate(id, a)} live={v!.state === 'live'} />)}
+              </div>
+            </>
+          } />
+        )}
+        {sounds.map(([id, s]) => <Sound key={id} stream={s} />)}
+
+        <div className="pointer-events-none absolute right-12 z-20 flex flex-col items-end gap-1 text-[11px]" style={{ bottom: phone.immersive ? '6px' : 'calc(56px + env(safe-area-inset-bottom) + 6px)' }} role="status">
+          {(!v || v.state === 'connecting') && <span className="rounded-full bg-black/70 px-2 py-0.5">Connecting…</span>}
+          {v?.state === 'reconnecting' && <span className="rounded-full bg-black/70 px-2 py-0.5">Reconnecting…</span>}
+          {(v?.recording || recSecs !== null) && <span className="flex items-center gap-1 rounded-full bg-[#E5484D] px-2 py-0.5 font-bold"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />Recording{recSecs !== null ? ` ${Math.floor(recSecs / 60)}:${String(recSecs % 60).padStart(2, '0')}` : ''}</span>}
+          {v?.dataSaver && <span className="flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-emerald-300"><Icon name="leaf" size={11} />{v.autoSaver ? 'Weak signal: sound only' : 'Data saver'}</span>}
+        </div>
+
+        {floating.length > 0 && (
+          <div className="pointer-events-none absolute left-2 z-20 flex max-w-[68%] flex-col gap-1" style={{ bottom: lift }} aria-hidden>
+            {floating.map(m => <p key={m.id} className="w-fit max-w-full truncate rounded-2xl bg-black/70 px-3 py-1 text-[12px]"><b className="text-white/70">{m.name}</b> {m.body}</p>)}
+          </div>
+        )}
+
+        {!over && ready && (
+          <>
+            <div className="absolute right-0 top-12 z-30 flex flex-col">
+              {(v!.onStage || isHost) && ibtn(v!.mic ? 'mic' : 'micOff', v!.mic ? 'Mute microphone' : 'Unmute microphone', () => engine.current?.setMic(!v!.mic), { on: !v!.mic })}
+              {(v!.onStage || isHost) && ibtn(v!.cam ? 'video' : 'videoOff', v!.cam ? 'Turn camera off' : 'Turn camera on', () => void engine.current?.setCamera(!v!.cam), { on: v!.cam })}
+              {ibtn('folder', isHost ? 'Show a book or the whiteboard' : 'Books and whiteboard', () => setShelfSignal(n => n + 1))}
+              {isHost && ibtn('hand', 'Raised hands', () => setHandsOpen(o => !o), { count: hands.length, on: handsOpen })}
+              {!isHost && !v!.onStage && signedIn && ibtn('hand', hand ? 'Lower hand' : 'Raise hand to ask to speak', () => void raise(!hand), { on: hand })}
+              {!isHost && v!.onStage && ibtn('close', 'Step down from the stage', () => void engine.current?.unspeak())}
+              {ibtn('comment', 'Open class chat', phone.openChat, { dot: phone.unread })}
+              {ibtn(phone.immersive ? 'minimise' : 'expand', phone.immersive ? 'Show the bars again' : 'Full screen', () => { setHonours(false); phone.setImmersive(!phone.immersive); }, { on: phone.immersive })}
+              {ibtn('layout', 'More options', () => setMore(true), { on: more })}
+            </div>
+
+            <div className="absolute inset-x-2 z-30 space-y-2" style={{ bottom: lift }}>
+              {v!.invited && !v!.onStage && !isHost && (
+                <div className="flex items-center gap-2 rounded-xl bg-[#2a2515] px-3 py-2 text-sm ring-1 ring-[#FFE600]/40">
+                  <span className="flex-1">The host invited you to speak.</span>
+                  <button type="button" onClick={async () => { setNote(''); const ok = await engine.current?.speak(false); if (!ok) setNote('The stage is full or the invitation ended.'); setHand(false); }} className="min-h-[44px] rounded-lg bg-white px-4 font-semibold text-black">Join stage</button>
+                </div>
+              )}
+              {note && <p className="rounded-xl bg-black/80 px-3 py-2 text-sm text-amber-200" role="status">{note}</p>}
+              {saving && isHost && <p className="rounded-xl bg-black/80 px-3 py-2 text-sm text-emerald-200" role="status">{saving}</p>}
+              {quiet && (
+                <button type="button" className="accent-gradient min-h-[48px] w-full rounded-xl text-sm font-semibold"
+                  onClick={() => { setQuiet(false); document.querySelectorAll<HTMLAudioElement>('audio[data-call]').forEach(a => void a.play().catch(() => setQuiet(true))); }}>
+                  🔊 Tap to turn on sound
+                </button>
+              )}
+            </div>
+          </>
+        )}
+
+        {!phone.immersive && <div className="absolute inset-x-0 bottom-0 z-30 flex items-center gap-1 bg-black px-2" style={{ height: 'calc(56px + env(safe-area-inset-bottom))', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          {!isHost && honoursReady && ibtn('sparkles', 'Confer an honour', () => setHonours(o => !o), { tone: gold })}
+          {phone.canChat ? (
+            <>
+              <input value={phone.draft} onChange={e => phone.setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') phone.send(); }} placeholder="Add a comment…" maxLength={500} aria-label="Add a comment"
+                className="min-h-[44px] min-w-0 flex-1 rounded-full bg-[#1F1F22] px-4 text-[16px] text-white outline-none placeholder:text-white/45 focus:ring-1 focus:ring-[var(--primary)]" />
+              {phone.draft.trim() && ibtn('send', 'Send comment', phone.send, { on: true })}
+            </>
+          ) : (
+            <a href={phone.loginHref} className="flex min-h-[44px] flex-1 items-center justify-center rounded-full bg-[#1F1F22] px-4 text-sm font-semibold text-[var(--primary)]">Sign in to comment</a>
+          )}
+        </div>}
+
+        {isHost && handsOpen && (
+          <div className="fixed inset-x-0 bottom-0 z-[96] max-h-[50dvh] overflow-y-auto rounded-t-2xl bg-[#161618] p-3" role="dialog" aria-label="Raised hands" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+            <div className="mb-2 flex items-center">
+              <h3 className="flex-1 text-sm font-bold">Raised hands</h3>
+              <button type="button" onClick={() => setHandsOpen(false)} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10"><Icon name="close" size={18} /></button>
+            </div>
+            {hands.length ? raisedList : <p className="py-3 text-center text-sm text-white/60">No raised hands right now.</p>}
+          </div>
+        )}
+
+        {more && (
+          <div className="fixed inset-0 z-[96] flex items-end bg-black/60" role="dialog" aria-modal="true" aria-label="More class options" onClick={() => setMore(false)}>
+            <div className="w-full space-y-1 rounded-t-2xl bg-[#161618] p-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }} onClick={e => e.stopPropagation()}>
+              <div className="mx-auto mb-2 h-1 w-8 rounded-full bg-[#3A3A3C]" />
+              {honoursReady && isHost && row('sparkles', 'Honours in class', () => setHonours(true))}
+              {row('folder', 'Class materials', () => setShelfSignal(n => n + 1))}
+              {row('leaf', v?.dataSaver ? 'Data saver: on' : 'Data saver: off', () => engine.current?.setDataSaver(!v?.dataSaver))}
+              {(v?.onStage || isHost) && v?.cam && row('flip', 'Switch camera', () => void engine.current?.flipCamera())}
+              {(v?.onStage || isHost) && canShareScreen() && row('monitor', v?.sharing ? 'Stop sharing your screen' : 'Share your screen', () => void engine.current?.setScreen(!v?.sharing))}
+              {isHost && v?.onStage && row('mic', recSecs === null ? 'Record the class' : 'Stop recording', () => void (recSecs === null ? startRec() : stopRec()))}
+              {row('link', copied ? 'Link copied' : 'Copy class link', () => { void navigator.clipboard.writeText(phone.shareLink).then(() => setCopied(true)); }, true)}
+              <a href={phone.backupUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"><Icon name="external" size={20} />Video trouble? Open the backup room</a>
+              {!signedIn && <p className="px-3 pt-1 text-xs text-white/60">You are watching as a guest. Sign in to raise your hand.</p>}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="relative overflow-hidden rounded-2xl bg-black text-white max-lg:min-h-full" aria-label="Live class">

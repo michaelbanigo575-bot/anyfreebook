@@ -196,6 +196,21 @@ export async function uploadPublicationFile(file: File, alsoAllow: string[] = []
   return { error: null, url: uploadedUrl };
 }
 
+export const TUTORIAL_VIDEO_MAX = 50 * 1024 * 1024;
+/** A tutorial or lecture video, stored in the tutorial-videos bucket. Returns its public link. */
+export async function uploadTutorialVideo(file: File): Promise<{ error: string | null; url?: string }> {
+  const sb = createClient();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return { error: 'Not signed in' };
+  if (!['video/mp4', 'video/webm', 'video/quicktime'].includes(file.type)) return { error: 'Use an MP4, WebM or MOV video.' };
+  if (file.size > TUTORIAL_VIDEO_MAX) return { error: 'This video is over 50 MB. Shorten or compress it, or paste a YouTube link instead.' };
+  const safeName = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-').slice(-80);
+  const path = `${user.id}/${Date.now()}-${safeName}`;
+  const { error } = await sb.storage.from('tutorial-videos').upload(path, file, { cacheControl: '31536000', upsert: false });
+  if (error) return { error: error.message };
+  return { error: null, url: sb.storage.from('tutorial-videos').getPublicUrl(path).data.publicUrl };
+}
+
 const OFFICE_MIME_TO_FORMAT: Record<string, string> = {
   'application/msword': 'doc',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',

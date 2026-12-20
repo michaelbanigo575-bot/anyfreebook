@@ -10,6 +10,7 @@ import { placeholderGradient } from '@/lib/covers';
 import { FeedPubActions } from '@/components/FeedPubActions';
 import { FeedSnap } from '@/components/FeedSnap';
 import { FollowButton } from '@/components/FollowButton';
+import { TutorialVideo } from '@/components/learn/TutorialVideo';
 import { Time } from '@/components/Time';
 import { ReportMenu } from '@/components/ReportMenu';
 import { getHiddenForMe } from '@/lib/moderation';
@@ -24,10 +25,8 @@ export const metadata: Metadata = {
 };
 
 
-function youtubeEmbed(url: string): string | null {
-  const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
-  return m ? `https://www.youtube.com/embed/${m[1]}` : null;
-}
+// Learn tab: the subjects a tutorial or lecture video can be filed under
+const SUBJECTS = ['Education', 'Mathematics', 'Science', 'Languages', 'Business', 'Technology', 'Health', 'Skills'];
 
 const PUB_TYPE_LABEL: Record<string, string> = {
   lecture_note: '📚 Lecture note', article: '📰 Article', journal: '🔬 Journal',
@@ -35,7 +34,7 @@ const PUB_TYPE_LABEL: Record<string, string> = {
   story: '📖 Story', guide: '🧭 Guide',
 };
 
-type Tab = 'foryou' | 'following' | 'community' | 'live';
+type Tab = 'foryou' | 'following' | 'community' | 'live' | 'learn';
 
 const SIDE_LINKS = [
   { href: '/feed', label: 'Home' }, { href: '/explore', label: 'Explore' }, { href: '/audiobooks', label: 'Audiobooks' },
@@ -43,11 +42,12 @@ const SIDE_LINKS = [
   { href: '/creators', label: 'Publish' }, { href: '/a', label: 'My A (soon)' }, { href: '/settings', label: 'Settings' },
 ];
 
-export default async function FeedPage(props: { searchParams?: Promise<{ limit?: string; tab?: string }> }) {
+export default async function FeedPage(props: { searchParams?: Promise<{ limit?: string; tab?: string; subject?: string }> }) {
   const searchParams = await props.searchParams;
   // Pagination: ?limit grows by 30 as the reader nears the end (capped at 300)
   const limit = Math.min(300, Math.max(30, parseInt(searchParams?.limit || '30', 10) || 30));
-  const tab: Tab = searchParams?.tab === 'following' ? 'following' : searchParams?.tab === 'live' ? 'live' : searchParams?.tab === 'community' ? 'community' : 'foryou';
+  const tab: Tab = searchParams?.tab === 'following' ? 'following' : searchParams?.tab === 'live' ? 'live' : searchParams?.tab === 'community' ? 'community' : searchParams?.tab === 'learn' ? 'learn' : 'foryou';
+  const subject = SUBJECTS.includes(searchParams?.subject || '') ? searchParams!.subject! : '';
   const [feed, followed] = await Promise.all([
     getUnifiedFeed(tab === 'following' ? 300 : limit),
     tab === 'following' ? getFollowedAuthorIds() : Promise.resolve(null),
@@ -63,8 +63,9 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
     : tab === 'following'
       ? visible.filter(i => followed?.includes(i.kind === 'publication' ? i.publication.author_id : i.post.author_id))
       : tab === 'community' ? visible.filter(i => i.kind === 'post')
+      : tab === 'learn' ? visible.filter(i => i.kind === 'post' && i.post.post_type === 'video' && (!subject || i.post.category === subject))
       : visible;
-  const mayHaveMore = tab === 'foryou' && limit < 300 && feed.items.length >= limit;
+  const mayHaveMore = (tab === 'foryou' || tab === 'learn') && limit < 300 && feed.items.length >= limit;
 
   // Authors seen in the feed, for the desktop column
   const authors = Array.from(new Map(
@@ -91,8 +92,23 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
             <Link href="/feed/new" className="inline-flex items-center min-h-[40px] px-4 rounded-xl border border-[var(--primary)] text-[var(--primary)] text-sm font-semibold">Write a post</Link>
           </div>
 
+      {tab === 'learn' && (
+        <div className="mb-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="hidden sm:block text-sm text-[var(--text-muted)]">Tutorials and lecture videos from our authors.</p>
+            <Link href="/feed/new" className="ml-auto flex-shrink-0 inline-flex items-center min-h-[44px] px-4 rounded-xl border border-[var(--primary)] text-[var(--primary)] text-sm font-semibold">+ Post a tutorial</Link>
+          </div>
+          <div className="scrollbar-none mt-2 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Subject">
+            {['', ...SUBJECTS].map(s => (
+              <Link key={s || 'all'} href={s ? `/feed?tab=learn&subject=${s}` : '/feed?tab=learn'} aria-current={subject === s ? 'true' : undefined}
+                className={`flex-shrink-0 inline-flex items-center min-h-[40px] px-4 rounded-full text-sm font-semibold ${subject === s ? 'accent-gradient' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>{s || 'All'}</Link>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* 🔴 Live public classrooms — pinned, TikTok-Live style */}
-      {tab !== 'following' && live.length > 0 && (
+      {tab !== 'following' && tab !== 'learn' && live.length > 0 && (
         <div className="space-y-3 mb-4">
           {live.map(c => (
             <Link key={c.id} href={`/class/${c.room_code}`} className="block rounded-2xl overflow-hidden border-2 border-red-500/50 bg-gradient-to-r from-red-500/10 to-transparent hover:shadow-lg transition-all">
@@ -117,7 +133,7 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
       )}
 
       {/* Upcoming classes strip */}
-      {tab !== 'following' && soon.length > 0 && (
+      {tab !== 'following' && tab !== 'learn' && soon.length > 0 && (
         <div className="mb-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">🗓 Classes starting soon</h2>
@@ -139,10 +155,10 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
       ) : items.length === 0 ? (
         <div className="text-center py-8">
           <p className="text-lg font-medium text-[var(--text-secondary)]">
-            {tab !== 'following' ? 'Nothing in the feed yet' : followed === null ? 'Sign in to see the authors you follow' : 'Nothing from authors you follow yet'}
+            {tab === 'learn' ? 'No tutorials here yet' : tab !== 'following' ? 'Nothing in the feed yet' : followed === null ? 'Sign in to see the authors you follow' : 'Nothing from authors you follow yet'}
           </p>
           <Link href={tab === 'following' ? (followed === null ? '/login?redirect=/feed' : '/feed') : '/feed/new'} className="inline-flex items-center min-h-[44px] mt-5 px-6 rounded-xl accent-gradient text-sm font-semibold">
-            {tab !== 'following' ? 'Create a post' : followed === null ? 'Sign in' : 'Find authors in For you'}
+            {tab === 'learn' ? 'Post the first tutorial' : tab !== 'following' ? 'Create a post' : followed === null ? 'Sign in' : 'Find authors in For you'}
           </Link>
         </div>
       ) : (
@@ -194,7 +210,31 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
             }
 
             const post = item.post;
-            const embed = post.video_url ? youtubeEmbed(post.video_url) : null;
+            if (tab === 'learn' && post.video_url) {
+              const yt = post.video_url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/)?.[1];
+              const poster = post.cover_url || (yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : null);
+              const mine = post.video_url.includes('/tutorial-videos/');
+              return (
+                <article key={`post-${post.id}`} className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-black lg:mx-auto lg:aspect-[9/14] lg:max-w-sm max-lg:aspect-auto">
+                  <TutorialVideo src={post.video_url} poster={poster} title={post.title} linkOut={!mine} />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent px-3 pb-5 pt-24 pr-16">
+                    <p className="text-base font-bold text-white">{post.author?.creator_handle ? `@${post.author.creator_handle}` : post.author?.display_name || 'Author'}</p>
+                    <h2 className="mt-1 line-clamp-2 text-base font-semibold leading-snug text-white">{post.title}</h2>
+                    {post.body && <p className="mt-1 line-clamp-2 text-xs text-white/80">{post.body}</p>}
+                    <span className="mt-2 inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur">{post.category}</span>
+                  </div>
+                  <div className="absolute bottom-6 right-1 z-10 flex flex-col items-center gap-1 text-[11px] font-semibold text-white">
+                    {post.author?.creator_handle
+                      ? <Link href={`/author/${post.author.creator_handle}`} aria-label={`${post.author.display_name || 'Author'}'s page`} className="accent-gradient mb-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-white text-base font-bold">{(post.author.display_name || 'A').slice(0, 1).toUpperCase()}</Link>
+                      : <span className="accent-gradient mb-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-white text-base font-bold">{(post.author?.display_name || 'A').slice(0, 1).toUpperCase()}</span>}
+                    <span className="flex h-12 flex-col items-center justify-center drop-shadow"><Icon name="heart" size={26} />{post.like_count}</span>
+                    <span className="flex h-12 flex-col items-center justify-center drop-shadow"><Icon name="comment" size={26} />{post.comment_count}</span>
+                    <ShareButton path="/feed?tab=learn" title={post.title} className="flex min-h-[44px] min-w-[44px] items-center justify-center"><Icon name="share" size={26} /></ShareButton>
+                    <ReportMenu kind="post" id={post.id} ownerId={post.author_id} ownerName={post.author?.display_name || 'this author'} />
+                  </div>
+                </article>
+              );
+            }
             return (
               <article key={`post-${post.id}`} className="premium-card flex flex-col rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
                 <div className="p-4 flex items-center gap-3">
@@ -223,15 +263,30 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
                   <p className="px-4 mt-2 text-sm text-[var(--text-secondary)] leading-relaxed line-clamp-4 lg:flex-none">{post.body}</p>
                 )}
 
-                {post.cover_url && !embed && (
+                {post.cover_url && !post.video_url && (
                   <Image src={post.cover_url} alt={post.title} width={672} height={320} className="w-full mt-3 flex-1 min-h-0 lg:flex-none max-h-80 object-cover" />
                 )}
 
-                {embed && (
-                  <div className="mt-3 aspect-video">
-                    <iframe src={embed} title={post.title} className="w-full h-full" allowFullScreen />
-                  </div>
+                {post.video_url?.includes('/tutorial-videos/') && (
+                  // uploaded to us: plays right here, and nothing downloads until the learner taps play
+                  <video src={post.video_url} poster={post.cover_url || undefined} controls preload="none" playsInline className="mt-3 aspect-video w-full bg-black" aria-label={post.title} />
                 )}
+                {post.video_url && !post.video_url.includes('/tutorial-videos/') && (() => {
+                  // a preview card, not a player: light on data, and one tap opens the video where it lives
+                  const yt = post.video_url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/)?.[1];
+                  const thumb = post.cover_url || (yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : null);
+                  const host = (() => { try { return new URL(post.video_url!).hostname.replace(/^www\./, ''); } catch { return 'video'; } })();
+                  return (
+                    <a href={post.video_url} target="_blank" rel="noopener noreferrer" aria-label={`Watch: ${post.title}`} className="group relative mt-3 block aspect-video overflow-hidden bg-gradient-to-br from-[#1a1a2e] to-[#050F26]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {thumb && <img src={thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors group-hover:bg-black/10">
+                        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-2xl text-black shadow-lg">▶</span>
+                      </span>
+                      <span className="absolute bottom-2 left-2 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white">Watch on {host}</span>
+                    </a>
+                  );
+                })()}
 
                 {post.file_url && (
                   <div className="px-4 mt-3">

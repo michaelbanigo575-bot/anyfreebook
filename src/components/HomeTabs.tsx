@@ -4,9 +4,9 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 
-const TABS = [['discover', 'Discover', '/'], ['community', 'Community', '/feed?tab=community'], ['foryou', 'For you', '/feed'], ['following', 'Following', '/feed?tab=following'], ['live', 'Live', '/feed?tab=live']] as const;
+const TABS = [['discover', 'Discover', '/'], ['community', 'Community', '/feed?tab=community'], ['foryou', 'For you', '/feed'], ['learn', 'Learn', '/feed?tab=learn'], ['following', 'Following', '/feed?tab=following'], ['live', 'Live', '/feed?tab=live']] as const;
 
-/** The five home views in one row: on phones only on the home pages, on computers everywhere. */
+/** The six home views in one row: on phones only on the home pages, on computers everywhere. */
 export function HomeTabs() {
   return <Suspense fallback={<Row on="" />}><Current /></Suspense>;
 }
@@ -14,7 +14,7 @@ export function HomeTabs() {
 function Current() {
   const pathname = usePathname();
   const tab = useSearchParams().get('tab');
-  const on = pathname === '/' ? 'discover' : pathname === '/feed' ? (tab === 'following' || tab === 'live' || tab === 'community' ? tab : 'foryou') : '';
+  const on = pathname === '/' ? 'discover' : pathname === '/feed' ? (tab === 'following' || tab === 'live' || tab === 'community' || tab === 'learn' ? tab : 'foryou') : '';
   return <Row on={on} />;
 }
 

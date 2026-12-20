@@ -20,10 +20,10 @@ const MESSAGES: Record<string, string> = {
   unavailable: 'This call is not available.',
 };
 
-export function Video({ stream, mirror, className = '' }: { stream: MediaStream; mirror?: boolean; className?: string }) {
+export function Video({ stream, mirror, className = '', onPlaying }: { stream: MediaStream; mirror?: boolean; className?: string; onPlaying?: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => { const el = ref.current; if (!el) return; if (el.srcObject !== stream) el.srcObject = stream; void el.play().catch(() => undefined); }, [stream]);
-  return <video ref={ref} autoPlay playsInline muted className={`${className} ${mirror ? '-scale-x-100' : ''}`} />;
+  return <video ref={ref} autoPlay playsInline muted onPlaying={onPlaying} className={`${className} ${mirror ? '-scale-x-100' : ''}`} />;
 }
 
 export function Sound({ stream }: { stream: MediaStream }) {

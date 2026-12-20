@@ -18,9 +18,9 @@ const Whiteboard = dynamic(() => import('./Whiteboard').then(m => m.Whiteboard),
 export interface Shared { url: string; title: string | null }
 export interface HostBook { id: string; title: string }
 
-const ICON: Record<MaterialGroup, IconName> = { pdf: 'file', slides: 'slides', doc: 'file', image: 'image', book: 'book', link: 'link' };
+const ICON: Record<MaterialGroup, IconName> = { pdf: 'file', slides: 'slides', sheet: 'file', doc: 'file', image: 'image', book: 'book', link: 'link' };
 const TINT: Record<MaterialGroup, string> = {
-  pdf: 'bg-[#E5484D]/15 text-[#FF6B6E]', slides: 'bg-[#F76B15]/15 text-[#FF9F5A]', doc: 'bg-[#1A6DF5]/15 text-[#6EA0FF]',
+  pdf: 'bg-[#E5484D]/15 text-[#FF6B6E]', sheet: 'bg-[#12A594]/15 text-[#3DD6C3]', slides: 'bg-[#F76B15]/15 text-[#FF9F5A]', doc: 'bg-[#1A6DF5]/15 text-[#6EA0FF]',
   image: 'bg-[#8E4EC6]/15 text-[#B98AE6]', book: 'bg-[#FFE600]/15 text-[#FFE600]', link: 'bg-[#30A46C]/15 text-[#4CC38A]',
 };
 const chip = 'min-h-[32px] rounded-full px-3 text-xs font-semibold whitespace-nowrap';
@@ -31,7 +31,7 @@ const chip = 'min-h-[32px] rounded-full px-3 text-xs font-semibold whitespace-no
  * Students follow along, or switch "Following teacher" off to open other items themselves.
  * `video` is the class's video area: shown small over the material, beside it, or alone.
  */
-export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [], video, live = true, openSignal = 0 }: {
+export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [], video, live = true, openSignal = 0, phone = false, miniVideo }: {
   classroomId: string; isHost: boolean;
   shared: Shared | null; onShare: (item: Shared | null) => Promise<void>;
   books?: HostBook[]; video: ReactNode;
@@ -39,6 +39,10 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
   live?: boolean;
   /** Goes up each time the "Present" or "Materials" button elsewhere is tapped. */
   openSignal?: number;
+  /** Phone live class: the material fills the screen and the lecture becomes a small tile you can drag. */
+  phone?: boolean;
+  /** The picture inside that tile. */
+  miniVideo?: ReactNode;
 }) {
   const [items, setItems] = useState<Material[]>([]);
   const [follow, setFollow] = useState(true);
@@ -52,12 +56,15 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
   const [linkTitle, setLinkTitle] = useState('');
   const [linkText, setLinkText] = useState('');
   const picker = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [pop, setPop] = useState(false);
 
   const load = useCallback(async () => {
     try { setItems(await listMaterials(classroomId)); } catch (e) { setError(materialError(e)); }
   }, [classroomId]);
   useEffect(() => { void load(); }, [load, shared?.url]);
-  useEffect(() => { if (openSignal) setDrawer(true); }, [openSignal]);
+  // on a phone the shelf button opens a small list over the page; elsewhere it opens the full drawer
+  useEffect(() => { if (!openSignal) return; if (phone) setPop(p => !p); else setDrawer(true); }, [openSignal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // in class the host drives and students follow, unless they switched it off
   const following = live && (isHost || follow);
@@ -73,7 +80,7 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
     } else {
       setFollow(false); setOwn(item);
     }
-    if (m) { setDrawer(false); if (layout === 'video') setLayout('material'); }
+    if (m) { setDrawer(false); setPop(false); if (layout === 'video') setLayout('material'); }
   };
 
   const run = async (label: string, job: () => Promise<void>) => {
@@ -87,6 +94,142 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
   const stage = current && layout !== 'video';
   const isBoard = current?.url === BOARD_URL;
   const currentGroup = current ? groupOf({ kind: items.find(m => m.url === current.url)?.kind ?? 'file', url: current.url }) : null;
+
+  const drawerNode = drawer && (
+        <div className="fixed inset-0 z-[96] flex items-end bg-black/60 md:items-center md:justify-center" role="dialog" aria-modal="true" aria-label="Class materials">
+          <button type="button" aria-label="Close" className="absolute inset-0" onClick={() => setDrawer(false)} />
+          <div className="relative max-h-[80vh] w-full overflow-y-auto rounded-t-2xl bg-[#161618] p-4 text-white md:max-w-md md:rounded-2xl">
+            <div className="mx-auto mb-3 h-1 w-8 rounded-full bg-[#3A3A3C] md:hidden" />
+            <div className="mb-3 flex items-center gap-2">
+              <h3 className="flex-1 text-base font-bold">{live && isHost ? 'Show your class' : 'Class materials'}</h3>
+              <span className="text-xs text-white/60">{items.length} item{items.length === 1 ? '' : 's'}</span>
+              <button type="button" onClick={() => setDrawer(false)} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/10"><Icon name="close" size={18} /></button>
+            </div>
+
+            {groups.length > 1 && (
+              <div className="mb-2 flex gap-1.5 overflow-x-auto">
+                {(['all', ...groups] as const).map(g => (
+                  <button key={g} type="button" onClick={() => setFilter(g)} className={`${chip} ${filter === g ? 'accent-gradient' : 'bg-[#2C2C2E]'}`}>{g === 'all' ? 'All' : GROUP_LABEL[g]}</button>
+                ))}
+              </div>
+            )}
+
+            {live && isHost && (
+              <button type="button" onClick={() => void pick({ url: BOARD_URL, title: 'Whiteboard' })}
+                className="mb-2 flex w-full items-center gap-3 rounded-xl bg-white/5 px-2 py-2.5 text-left hover:bg-white/10">
+                <span className="accent-gradient flex h-10 w-8 flex-shrink-0 items-center justify-center rounded-md"><Icon name="layout" size={16} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">Whiteboard</span>
+                  <span className="block text-xs text-white/55">{shared?.url === BOARD_URL ? 'Sharing now' : 'Draw live for the class · tap to show'}</span>
+                </span>
+              </button>
+            )}
+            <ul className="space-y-1">
+              {list.map(m => {
+                const g = groupOf(m); const showing = live && shared?.url === m.url;
+                return (
+                  <li key={m.id} className="flex items-center gap-3 rounded-xl px-1 py-2 hover:bg-white/5">
+                    <button type="button" onClick={() => void pick(m)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                      <span className={`flex h-10 w-8 flex-shrink-0 items-center justify-center rounded-md ${TINT[g]}`}><Icon name={ICON[g]} size={16} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm">{m.title}</span>
+                        <span className="block text-xs text-white/55">{showing ? 'Sharing now' : `${GROUP_LABEL[g]}${m.size ? ` · ${fileSize(m.size)}` : ''}${live && isHost ? ' · tap to show' : ''}`}</span>
+                      </span>
+                      {showing && <span className="h-2 w-2 flex-shrink-0 rounded-full bg-[#E5484D]" aria-hidden />}
+                    </button>
+                    {isHost && <button type="button" onClick={() => void run('Removing…', () => removeMaterial(m.id))} aria-label={`Remove ${m.title}`} className="flex h-9 w-9 items-center justify-center rounded-full text-white/60 hover:bg-white/10"><Icon name="close" size={15} /></button>}
+                  </li>
+                );
+              })}
+            </ul>
+            {items.length === 0 && <p className="py-4 text-center text-sm text-white/60">{isHost ? 'Add PDFs, slides, books or links. Students see them during and after class.' : 'The teacher has not added materials yet.'}</p>}
+
+            {isHost && (
+              <div className="mt-3 border-t border-white/10 pt-3">
+                <input ref={picker} type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp" className="hidden"
+                  onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(`Uploading ${f.name}…`, async () => { const m = await addFile(classroomId, f); if (live && isHost) { await onShare({ url: m.url, title: m.title }); if (layout === 'video') setLayout('material'); setDrawer(false); } }); }} />
+                <div className="grid grid-cols-3 gap-2">
+                  <button type="button" disabled={!!busy} onClick={() => picker.current?.click()} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#2C2C2E] text-sm"><Icon name="file" size={15} />Upload</button>
+                  <button type="button" disabled={!!busy || books.length === 0} onClick={() => setAdding(adding === 'book' ? '' : 'book')} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#2C2C2E] text-sm disabled:opacity-40"><Icon name="book" size={15} />Book</button>
+                  <button type="button" disabled={!!busy} onClick={() => setAdding(adding === 'link' ? '' : 'link')} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#2C2C2E] text-sm"><Icon name="link" size={15} />Link</button>
+                </div>
+                {adding === 'book' && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {books.map(b => (
+                      <button key={b.id} type="button" disabled={!!busy} onClick={() => void run('Adding…', () => addBook(classroomId, b.id))}
+                        className={`${chip} max-w-full truncate bg-[#2C2C2E]`}>{b.title}</button>
+                    ))}
+                  </div>
+                )}
+                {adding === 'link' && (
+                  <form className="mt-2 space-y-2" onSubmit={e => { e.preventDefault(); void run('Adding…', () => addLink(classroomId, linkTitle, linkText.trim())); }}>
+                    <input value={linkTitle} onChange={e => setLinkTitle(e.target.value)} placeholder="Title (optional)" maxLength={150} className="min-h-[44px] w-full rounded-xl bg-black px-3 text-[16px]" />
+                    <input value={linkText} onChange={e => setLinkText(e.target.value)} required placeholder="https://… (PDF, Google Slides, Drive)" className="min-h-[44px] w-full rounded-xl bg-black px-3 text-[16px]" />
+                    <button type="submit" disabled={!!busy} className="accent-gradient min-h-[44px] w-full rounded-xl font-semibold">Add link</button>
+                  </form>
+                )}
+                {busy && <p role="status" className="mt-2 text-xs text-white/70">{busy}</p>}
+                <p className="mt-2 text-[11px] text-white/50">PDF, Word, PowerPoint, Excel or pictures up to 20 MB. In a live class an upload is shown to everyone at once; tap Stop showing to take it down, your published books, or links. Up to 50 items per class.</p>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+
+  if (phone) {
+    const sorted = [...items].sort((a, b) => Number(groupOf(b) === 'book') - Number(groupOf(a) === 'book'));
+    const row = 'flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm hover:bg-white/10';
+    return (
+      <div ref={box} className="relative overflow-hidden bg-black" style={{ height: 'var(--class-stage, 100dvh)' }}>
+        {current ? (
+          <div className="h-full w-full overflow-hidden bg-white text-black">
+            {isBoard
+              ? <Whiteboard classroomId={classroomId} isHost={isHost} height="var(--class-stage, 100dvh)" />
+              : <DocumentReader key={current.url} url={current.url} title={current.title || 'Class material'}
+                  height="var(--class-stage, 100dvh)" live={following ? { classroomId, isHost } : undefined} />}
+          </div>
+        ) : (
+          <div className="h-full overflow-y-auto px-2 pt-2">
+            {video}
+            {live && !shared && <p className="px-3 py-4 text-center text-xs text-white/60">{isHost ? 'Tap the shelf to show a book or the whiteboard.' : 'The teacher has not shown a book yet. Tap the shelf to open one yourself.'}</p>}
+          </div>
+        )}
+
+        {current && miniVideo && <MovableTile area={box} label="Lecturer. Drag to move, tap to resize">{miniVideo}</MovableTile>}
+
+        <div className="pointer-events-none absolute left-2 top-2 z-10 flex max-w-[65%] flex-col items-start gap-1.5">
+          {live && !isHost && shared && (
+            <button type="button" onClick={() => setFollow(f => !f)} aria-pressed={follow}
+              className={`pointer-events-auto relative rounded-full px-3 py-1 text-[11px] font-semibold before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-[''] ${follow ? 'accent-gradient' : 'bg-[#2C2C2E] text-white'}`}>
+              {follow ? 'Following teacher' : 'Back to teacher'}
+            </button>
+          )}
+        </div>
+
+        {error && <p role="alert" className="absolute inset-x-2 bottom-2 z-10 rounded-xl bg-black/80 px-3 py-2 text-sm text-[#FF6B6E]">{error}</p>}
+
+        {pop && (
+          <>
+            <button type="button" aria-label="Close shelf" className="absolute inset-0 z-20 cursor-default" onClick={() => setPop(false)} />
+            <div role="menu" aria-label="Class shelf" className="absolute right-12 top-2 z-30 max-h-[75%] w-64 overflow-y-auto rounded-2xl border border-white/10 bg-[#161618] p-1.5 text-white shadow-2xl">
+              <button type="button" role="menuitem" onClick={() => void pick({ url: BOARD_URL, title: 'Whiteboard' })} className={row}>
+                <Icon name="layout" size={18} /><span className="flex-1">Whiteboard</span>{shared?.url === BOARD_URL && <span className="h-2 w-2 rounded-full bg-[#E5484D]" aria-hidden />}
+              </button>
+              {sorted.map(m => { const g = groupOf(m); return (
+                <button key={m.id} type="button" role="menuitem" onClick={() => void pick(m)} className={row}>
+                  <Icon name={ICON[g]} size={18} /><span className="min-w-0 flex-1 truncate">{m.title}</span>{live && shared?.url === m.url && <span className="h-2 w-2 flex-shrink-0 rounded-full bg-[#E5484D]" aria-hidden />}
+                </button>
+              ); })}
+              {items.length === 0 && <p className="px-3 py-2 text-xs text-white/55">{isHost ? 'No books or files yet. Add some below.' : 'No books or files yet.'}</p>}
+              {live && isHost && shared && <button type="button" role="menuitem" disabled={!!busy} onClick={() => { setPop(false); void pick(null); }} className={`${row} text-[#FF6B6E]`}><Icon name="close" size={18} />Stop showing</button>}
+              {isHost && <button type="button" role="menuitem" onClick={() => { setPop(false); setDrawer(true); }} className={`${row} text-white/70`}><Icon name="plus" size={18} />Add or remove files</button>}
+            </div>
+          </>
+        )}
+        {drawerNode}
+      </div>
+    );
+  }
 
   return (
     <div className="relative">
@@ -138,86 +281,59 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
       {error && <p role="alert" className="px-3 pt-2 text-sm text-[#FF6B6E]">{error}</p>}
       {busy && !drawer && <p role="status" className="px-3 pt-2 text-xs text-white/70">{busy}</p>}
 
-      {drawer && (
-        <div className="fixed inset-0 z-[96] flex items-end bg-black/60 md:items-center md:justify-center" role="dialog" aria-modal="true" aria-label="Class materials">
-          <button type="button" aria-label="Close" className="absolute inset-0" onClick={() => setDrawer(false)} />
-          <div className="relative max-h-[80vh] w-full overflow-y-auto rounded-t-2xl bg-[#161618] p-4 text-white md:max-w-md md:rounded-2xl">
-            <div className="mx-auto mb-3 h-1 w-8 rounded-full bg-[#3A3A3C] md:hidden" />
-            <div className="mb-3 flex items-center gap-2">
-              <h3 className="flex-1 text-base font-bold">{live && isHost ? 'Show your class' : 'Class materials'}</h3>
-              <span className="text-xs text-white/60">{items.length} item{items.length === 1 ? '' : 's'}</span>
-              <button type="button" onClick={() => setDrawer(false)} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/10"><Icon name="close" size={18} /></button>
-            </div>
+      {drawerNode}
+    </div>
+  );
+}
 
-            {groups.length > 1 && (
-              <div className="mb-2 flex gap-1.5 overflow-x-auto">
-                {(['all', ...groups] as const).map(g => (
-                  <button key={g} type="button" onClick={() => setFilter(g)} className={`${chip} ${filter === g ? 'accent-gradient' : 'bg-[#2C2C2E]'}`}>{g === 'all' ? 'All' : GROUP_LABEL[g]}</button>
-                ))}
-              </div>
-            )}
+const TILE_KEY = 'afb-class-tile';
 
-            {live && isHost && (
-              <button type="button" onClick={() => void pick({ url: BOARD_URL, title: 'Whiteboard' })}
-                className="mb-2 flex w-full items-center gap-3 rounded-xl bg-white/5 px-2 py-2.5 text-left hover:bg-white/10">
-                <span className="accent-gradient flex h-10 w-8 flex-shrink-0 items-center justify-center rounded-md"><Icon name="layout" size={16} /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">Whiteboard</span>
-                  <span className="block text-xs text-white/55">{shared?.url === BOARD_URL ? 'Sharing now' : 'Draw live for the class · tap to show'}</span>
-                </span>
-              </button>
-            )}
-            <ul className="space-y-1">
-              {list.map(m => {
-                const g = groupOf(m); const showing = live && shared?.url === m.url;
-                return (
-                  <li key={m.id} className="flex items-center gap-3 rounded-xl px-1 py-2 hover:bg-white/5">
-                    <button type="button" onClick={() => void pick(m)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                      <span className={`flex h-10 w-8 flex-shrink-0 items-center justify-center rounded-md ${TINT[g]}`}><Icon name={ICON[g]} size={16} /></span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm">{m.title}</span>
-                        <span className="block text-xs text-white/55">{showing ? 'Sharing now' : `${GROUP_LABEL[g]}${m.size ? ` · ${fileSize(m.size)}` : ''}${live && isHost ? ' · tap to show' : ''}`}</span>
-                      </span>
-                      {showing && <span className="h-2 w-2 flex-shrink-0 rounded-full bg-[#E5484D]" aria-hidden />}
-                    </button>
-                    {isHost && <button type="button" onClick={() => void run('Removing…', () => removeMaterial(m.id))} aria-label={`Remove ${m.title}`} className="flex h-9 w-9 items-center justify-center rounded-full text-white/60 hover:bg-white/10"><Icon name="close" size={15} /></button>}
-                  </li>
-                );
-              })}
-            </ul>
-            {items.length === 0 && <p className="py-4 text-center text-sm text-white/60">{isHost ? 'Add PDFs, slides, books or links. Students see them during and after class.' : 'The teacher has not added materials yet.'}</p>}
+/** The lecturer's picture while a book or the whiteboard is on screen: drag it out of the way, tap it to make it bigger or smaller. */
+function MovableTile({ area, label, children }: { area: React.RefObject<HTMLDivElement | null>; label: string; children: ReactNode }) {
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [big, setBig] = useState(false);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const drag = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean } | null>(null);
+  const w = big ? 168 : 92, h = big ? 224 : 124;
 
-            {isHost && (
-              <div className="mt-3 border-t border-white/10 pt-3">
-                <input ref={picker} type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.webp" className="hidden"
-                  onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(`Uploading ${f.name}…`, () => addFile(classroomId, f)); }} />
-                <div className="grid grid-cols-3 gap-2">
-                  <button type="button" disabled={!!busy} onClick={() => picker.current?.click()} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#2C2C2E] text-sm"><Icon name="file" size={15} />Upload</button>
-                  <button type="button" disabled={!!busy || books.length === 0} onClick={() => setAdding(adding === 'book' ? '' : 'book')} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#2C2C2E] text-sm disabled:opacity-40"><Icon name="book" size={15} />Book</button>
-                  <button type="button" disabled={!!busy} onClick={() => setAdding(adding === 'link' ? '' : 'link')} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#2C2C2E] text-sm"><Icon name="link" size={15} />Link</button>
-                </div>
-                {adding === 'book' && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {books.map(b => (
-                      <button key={b.id} type="button" disabled={!!busy} onClick={() => void run('Adding…', () => addBook(classroomId, b.id))}
-                        className={`${chip} max-w-full truncate bg-[#2C2C2E]`}>{b.title}</button>
-                    ))}
-                  </div>
-                )}
-                {adding === 'link' && (
-                  <form className="mt-2 space-y-2" onSubmit={e => { e.preventDefault(); void run('Adding…', () => addLink(classroomId, linkTitle, linkText.trim())); }}>
-                    <input value={linkTitle} onChange={e => setLinkTitle(e.target.value)} placeholder="Title (optional)" maxLength={150} className="min-h-[44px] w-full rounded-xl bg-black px-3 text-[16px]" />
-                    <input value={linkText} onChange={e => setLinkText(e.target.value)} required placeholder="https://… (PDF, Google Slides, Drive)" className="min-h-[44px] w-full rounded-xl bg-black px-3 text-[16px]" />
-                    <button type="submit" disabled={!!busy} className="accent-gradient min-h-[44px] w-full rounded-xl font-semibold">Add link</button>
-                  </form>
-                )}
-                {busy && <p role="status" className="mt-2 text-xs text-white/70">{busy}</p>}
-                <p className="mt-2 text-[11px] text-white/50">PDF, Word, PowerPoint or pictures up to 20 MB, your published books, or links. Up to 50 items per class.</p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+  useEffect(() => {
+    const el = area.current; if (!el) return;
+    const read = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    read();
+    const ro = new ResizeObserver(read); ro.observe(el);
+    try { const raw = localStorage.getItem(TILE_KEY); if (raw) { const p = JSON.parse(raw); if (typeof p?.x === 'number' && typeof p?.y === 'number') setPos(p); } } catch { /* private mode */ }
+    return () => ro.disconnect();
+  }, [area]);
+
+  const clamp = (x: number, y: number) => ({ x: Math.max(4, Math.min(size.w - w - 4, x)), y: Math.max(4, Math.min(size.h - h - 4, y)) });
+  const at = size.w ? clamp(pos?.x ?? size.w - w - 52, pos?.y ?? 8) : { x: 0, y: 0 };
+
+  const down = (e: React.PointerEvent) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { dx: e.clientX - at.x, dy: e.clientY - at.y, sx: e.clientX, sy: e.clientY, moved: false };
+  };
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current; if (!d) return;
+    if (Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) > 6) d.moved = true;
+    if (d.moved) setPos(clamp(e.clientX - d.dx, e.clientY - d.dy));
+  };
+  const up = () => {
+    const d = drag.current; drag.current = null; if (!d) return;
+    if (!d.moved) { setBig(b => !b); return; }
+    try { localStorage.setItem(TILE_KEY, JSON.stringify(at)); } catch { /* private mode */ }
+  };
+  const key = (e: React.KeyboardEvent) => {
+    const step = 16; const d: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setBig(b => !b); }
+    else if (d[e.key]) { e.preventDefault(); const p = clamp(at.x + d[e.key][0], at.y + d[e.key][1]); setPos(p); try { localStorage.setItem(TILE_KEY, JSON.stringify(p)); } catch { /* private mode */ } }
+  };
+
+  return (
+    <div role="button" tabIndex={0} aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}
+      className="absolute z-20 touch-none select-none overflow-hidden rounded-2xl bg-[#1d2430] shadow-2xl ring-2 ring-white/80 outline-none focus-visible:ring-[var(--primary)]"
+      style={{ left: at.x, top: at.y, width: w, height: h, visibility: size.w ? 'visible' : 'hidden' }}>
+      {children}
+      <span aria-hidden className="pointer-events-none absolute left-1/2 top-1 h-1 w-6 -translate-x-1/2 rounded-full bg-white/70" />
     </div>
   );
 }

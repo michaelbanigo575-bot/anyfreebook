@@ -11,17 +11,18 @@ export interface Material {
   size: number | null;
 }
 
-export type MaterialGroup = 'pdf' | 'slides' | 'doc' | 'image' | 'book' | 'link';
+export type MaterialGroup = 'pdf' | 'slides' | 'sheet' | 'doc' | 'image' | 'book' | 'link';
 export function groupOf(m: Pick<Material, 'kind' | 'url'>): MaterialGroup {
   if (m.kind === 'book') return 'book';
   const ext = m.url.split('?')[0].split('#')[0].split('.').pop()?.toLowerCase() || '';
   if (ext === 'pdf') return 'pdf';
   if (ext === 'ppt' || ext === 'pptx') return 'slides';
+  if (ext === 'xls' || ext === 'xlsx') return 'sheet';
   if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) return 'image';
   if (m.kind === 'link') return 'link';
   return 'doc';
 }
-export const GROUP_LABEL: Record<MaterialGroup, string> = { pdf: 'PDF', slides: 'Slides', doc: 'Document', image: 'Image', book: 'Book', link: 'Link' };
+export const GROUP_LABEL: Record<MaterialGroup, string> = { pdf: 'PDF', slides: 'Slides', sheet: 'Spreadsheet', doc: 'Document', image: 'Image', book: 'Book', link: 'Link' };
 
 const ERRORS: Record<string, string> = {
   'not-host': 'Only the host can change class materials.',
@@ -46,11 +47,12 @@ export async function listMaterials(classroomId: string): Promise<Material[]> {
 }
 
 /** Uploads like the old "Upload document" button did, then puts the file on the shelf. */
-export async function addFile(classroomId: string, file: File) {
+export async function addFile(classroomId: string, file: File): Promise<{ url: string; title: string }> {
   // a teacher may also show photos and diagrams
-  const { error, url } = await uploadPublicationFile(file, ['image/jpeg', 'image/png', 'image/webp']);
+  const { error, url } = await uploadPublicationFile(file, ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
   if (error || !url) throw new Error(error || 'Upload failed. Try again.');
   fail((await createClient().rpc('class_material_add', { p_classroom: classroomId, p_kind: 'file', p_title: file.name, p_url: url, p_size: file.size })).error);
+  return { url, title: file.name };
 }
 
 export async function addLink(classroomId: string, title: string, url: string) {

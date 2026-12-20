@@ -10,6 +10,7 @@ import { Sound, Spotlight, Tile, Video, canShareScreen } from '@/components/chat
 import { usePhone } from '@/lib/hooks/usePhone';
 import { pop } from '@/lib/sound';
 import { ClassHonours } from '@/components/a/ClassHonours';
+import { ClassPeople } from '@/components/class/ClassPeople';
 import { ClassMaterials, type HostBook, type Shared } from '@/components/class/ClassMaterials';
 
 type Hand = { user_id: string; name: string; waiting_since: string | null; invited: boolean };
@@ -69,6 +70,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
   const [copied, setCopied] = useState(false);
   const isPhone = usePhone() && !!phone;
   const [handsOpen, setHandsOpen] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(false);
   // hearts: anyone in class can send one; everybody sees it float up (sent live, nothing is stored)
   const [hearts, setHearts] = useState<{ id: number; x: number; c: string }[]>([]);
   const heartCh = useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null);
@@ -310,6 +312,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
               {(v!.onStage || isHost) && ibtn(v!.cam ? 'video' : 'videoOff', v!.cam ? 'Turn camera off' : 'Turn camera on', () => void engine.current?.setCamera(!v!.cam), { on: v!.cam })}
               {ibtn('folder', isHost ? 'Show a book or the whiteboard' : 'Books and whiteboard', () => setShelfSignal(n => n + 1))}
               {isHost && ibtn('hand', 'Raised hands', () => setHandsOpen(o => !o), { count: hands.length, on: handsOpen })}
+              {isHost && ibtn('users', 'Everyone in the class', () => setPeopleOpen(o => !o), { on: peopleOpen })}
               {!isHost && !v!.onStage && signedIn && ibtn('hand', hand ? 'Lower hand' : 'Raise hand to ask to speak', () => void raise(!hand), { on: hand })}
               {!isHost && v!.onStage && ibtn('close', 'Step down from the stage', () => void engine.current?.unspeak())}
               {ibtn('heart', 'Send a heart', sendHeart, { tone: 'border-[#FE2C55]/70 bg-[#2a1018] !text-[#FF6B88]' })}
@@ -357,6 +360,12 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
               <button type="button" onClick={() => setHandsOpen(false)} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10"><Icon name="close" size={18} /></button>
             </div>
             {hands.length ? raisedList : <p className="py-3 text-center text-sm text-white/60">No raised hands right now.</p>}
+          </div>
+        )}
+
+        {isHost && peopleOpen && (
+          <div className="fixed inset-x-0 bottom-0 z-[96] max-h-[70dvh] overflow-y-auto rounded-t-2xl bg-[#161618] p-3" role="dialog" aria-label="People" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+            <ClassPeople classroomId={classroomId} onClose={() => setPeopleOpen(false)} />
           </div>
         )}
 
@@ -466,6 +475,12 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
             {ctl('leaf', v.dataSaver ? 'Turn data saver off' : 'Turn data saver on', v.dataSaver, () => engine.current?.setDataSaver(!v.dataSaver))}
           </div>
           {!signedIn && <p className="text-center text-xs text-white/60">You are watching as a guest. Sign in to raise your hand.</p>}
+          {isHost && (
+            <div className="rounded-xl bg-[#161618] p-2">
+              <button type="button" onClick={() => setPeopleOpen(o => !o)} aria-expanded={peopleOpen} className="flex min-h-[40px] w-full items-center gap-2 px-1 text-left text-sm font-semibold"><Icon name="users" size={16} />Everyone in the class<span className="flex-1" /><span className="text-xs text-white/60">{peopleOpen ? 'Hide' : 'Show'}</span></button>
+              {peopleOpen && <div className="pt-2"><ClassPeople classroomId={classroomId} /></div>}
+            </div>
+          )}
           {isHost && hands.length > 0 && (
             <div className="rounded-xl bg-[#161618] p-2" aria-label="Raised hands">
               <p className="px-1 pb-1 text-xs font-semibold text-white/70">Raised hands</p>

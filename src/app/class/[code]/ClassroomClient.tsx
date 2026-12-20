@@ -15,6 +15,7 @@ import { createClient } from '@/lib/supabase/client';
 import { warmIce } from '@/lib/rtc/engine';
 import { ClassLive } from '@/components/ClassLive';
 import { closeSession } from '@/lib/rtc/classSession';
+import { ReadyCheck } from '@/components/class/ReadyCheck';
 import { ClassroomHistory } from './ClassroomHistory';
 import type { ClassroomWithHost } from '@/lib/classrooms/server';
 import { getSessionKey } from '@/lib/creators/client';
@@ -208,7 +209,9 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
     if (error) setDraft(body);
   };
 
+  const [ready, setReady] = useState(false);   // the host's camera and microphone check before going live
   const startClass = async () => {
+    setReady(false);
     setBusy(true);
     const { error } = await setClassroomStatus(room.id, 'live', room.room_code);
     setBusy(false);
@@ -247,6 +250,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
 
   return (
     <div className="content-wrapper py-6 max-w-6xl mx-auto">
+      {ready && isHost && <ReadyCheck title={room.title} busy={busy} onGo={() => void startClass()} onCancel={() => setReady(false)} />}
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div className="min-w-0">
@@ -287,7 +291,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
             🔗 Copy link
           </button>
           {isHost && room.status === 'scheduled' && (
-            <button onClick={startClass} disabled={busy} className="px-4 py-2 rounded-xl bg-red-500 text-white text-xs font-bold hover:bg-red-600 disabled:opacity-60">
+            <button onClick={() => setReady(true)} disabled={busy} className="px-4 py-2 rounded-xl bg-red-500 text-white text-xs font-bold hover:bg-red-600 disabled:opacity-60">
               ● Start class
             </button>
           )}
@@ -376,7 +380,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
               {isHost ? (
                 <>
                   <button
-                    onClick={startClass}
+                    onClick={() => setReady(true)}
                     disabled={busy}
                     className="mt-6 px-8 py-3.5 rounded-xl bg-red-500 text-white text-base font-bold hover:bg-red-600 hover:shadow-lg transition-all disabled:opacity-60"
                   >

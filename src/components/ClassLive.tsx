@@ -226,6 +226,8 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
     const stream = shot ?? (hostP ? (hostP.isMe ? mine : v?.video[hostP.id]) : undefined);
     const initial = <span className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-white">{(hostP?.name.trim()[0] || '?').toUpperCase()}</span>;
     const mini = stream ? <MiniVideo key={stream.id} stream={stream} mirror={!shot && !!hostP?.isMe} contain={!!shot} fallback={initial} /> : initial;
+    const bigInitial = <span className="absolute inset-0 flex items-center justify-center text-6xl font-bold text-white/80">{(hostP?.name.trim()[0] || '?').toUpperCase()}</span>;
+    const others = people.filter(p => p.id !== hostP?.id);
     const lift = phone.immersive ? '8px' : 'calc(56px + env(safe-area-inset-bottom) + 8px)';
     const gold = 'border-[#E8C46A] bg-[#2a2110] !text-[#F4D58D] shadow-[0_0_10px_rgba(232,196,106,.55)]';
     const ibtn = (name: IconName, label: string, click: () => void, o: { on?: boolean; dot?: boolean; count?: number; tone?: string } = {}) => (
@@ -265,10 +267,16 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
         ) : (
           <ClassMaterials phone miniVideo={mini} classroomId={classroomId} isHost={isHost} shared={materials.shared} onShare={materials.onShare} books={materials.books} openSignal={shelfSignal} video={
             <>
-              {v && <div className="pb-2"><Spotlight v={v} /></div>}
-              <div className="grid gap-2 pb-2" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${people.length <= 1 ? 240 : 140}px, 1fr))` }}>
-                {people.map(p => <Tile key={p.id} p={p} v={v!} me={mine} menu={menu} setMenu={setMenu} act={(id, a) => void engine.current?.moderate(id, a)} live={v!.state === 'live'} />)}
+              {/* before anything is shown the lecturer fills the screen; other people on stage wait in a thin column */}
+              <div className="absolute inset-0 bg-black">
+                {stream ? <MiniVideo key={stream.id} stream={stream} mirror={!shot && !!hostP?.isMe} contain={!!shot} fallback={bigInitial} /> : bigInitial}
               </div>
+              {hostP && <span className="pointer-events-none absolute bottom-[4.25rem] left-2 z-10 max-w-[60%] truncate rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>{hostP.isMe ? 'You' : hostP.name}{hostP.isHost ? ' · host' : ''}</span>}
+              {others.length > 0 && (
+                <div className="absolute left-2 top-10 z-10 flex max-h-[62%] w-24 flex-col gap-2 overflow-y-auto">
+                  {others.map(p => <Tile key={p.id} p={p} v={v!} me={mine} menu={menu} setMenu={setMenu} act={(id, a) => void engine.current?.moderate(id, a)} live={v!.state === 'live'} />)}
+                </div>
+              )}
             </>
           } />
         )}

@@ -189,9 +189,9 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
                   height="var(--class-stage, 100dvh)" live={following ? { classroomId, isHost } : undefined} />}
           </div>
         ) : (
-          <div className="h-full overflow-y-auto px-2 pt-2">
+          <div className="absolute inset-0">
             {video}
-            {live && !shared && <p className="px-3 py-4 text-center text-xs text-white/60">{isHost ? 'Tap the shelf to show a book or the whiteboard.' : 'The teacher has not shown a book yet. Tap the shelf to open one yourself.'}</p>}
+            {live && !shared && <p className="pointer-events-none absolute inset-x-0 top-2 z-10 mx-auto w-fit max-w-[70%] rounded-full bg-black/60 px-3 py-1 text-center text-[11px] text-white/80">{isHost ? 'Tap the shelf to show a book or the whiteboard.' : 'The teacher has not shown a book yet. Tap the shelf to open one yourself.'}</p>}
           </div>
         )}
 

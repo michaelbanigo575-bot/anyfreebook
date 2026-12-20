@@ -267,24 +267,13 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
                   <Image src={post.cover_url} alt={post.title} width={672} height={320} className="w-full mt-3 flex-1 min-h-0 lg:flex-none max-h-80 object-cover" />
                 )}
 
-                {post.video_url?.includes('/tutorial-videos/') && (
-                  // uploaded to us: plays right here, and nothing downloads until the learner taps play
-                  <video src={post.video_url} poster={post.cover_url || undefined} controls preload="none" playsInline className="mt-3 aspect-video w-full bg-black" aria-label={post.title} />
-                )}
-                {post.video_url && !post.video_url.includes('/tutorial-videos/') && (() => {
-                  // a preview card, not a player: light on data, and one tap opens the video where it lives
+                {post.video_url && (() => {
                   const yt = post.video_url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/)?.[1];
-                  const thumb = post.cover_url || (yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : null);
-                  const host = (() => { try { return new URL(post.video_url!).hostname.replace(/^www\./, ''); } catch { return 'video'; } })();
+                  const poster = post.cover_url || (yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : null);
                   return (
-                    <a href={post.video_url} target="_blank" rel="noopener noreferrer" aria-label={`Watch: ${post.title}`} className="group relative mt-3 block aspect-video overflow-hidden bg-gradient-to-br from-[#1a1a2e] to-[#050F26]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {thumb && <img src={thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
-                      <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors group-hover:bg-black/10">
-                        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-2xl text-black shadow-lg">▶</span>
-                      </span>
-                      <span className="absolute bottom-2 left-2 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white">Watch on {host}</span>
-                    </a>
+                    <div className="relative mt-3 aspect-video w-full overflow-hidden">
+                      <TutorialVideo src={post.video_url} poster={poster} title={post.title} linkOut={!post.video_url.includes('/tutorial-videos/')} />
+                    </div>
                   );
                 })()}
 

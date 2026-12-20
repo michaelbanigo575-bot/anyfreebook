@@ -50,7 +50,8 @@ function getFormats(formats: Record<string, string>): { name: string; url: strin
     else if (mime.includes('plain') && /\.txt(\.utf-8)?$/.test(url)) result.push({ name: 'TXT', url });
     else if (mime === 'text/html' && !url.includes('zip')) result.push({ name: 'HTML', url });
   }
-  return result;
+  // several files can share one format (e.g. two plain-text links): list each format once
+  return result.filter((f, i) => result.findIndex(x => x.name === f.name) === i);
 }
 
 function gutenbergToBook(g: GutenbergBook): Book {

@@ -309,6 +309,7 @@ function MovableTile({ area, label, children }: { area: React.RefObject<HTMLDivE
   const at = size.w ? clamp(pos?.x ?? size.w - w - 52, pos?.y ?? 8) : { x: 0, y: 0 };
 
   const down = (e: React.PointerEvent) => {
+    e.preventDefault(); e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { dx: e.clientX - at.x, dy: e.clientY - at.y, sx: e.clientX, sy: e.clientY, moved: false };
   };
@@ -330,8 +331,8 @@ function MovableTile({ area, label, children }: { area: React.RefObject<HTMLDivE
 
   return (
     <div role="button" tabIndex={0} aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}
-      className="absolute z-20 touch-none select-none overflow-hidden rounded-2xl bg-[#1d2430] shadow-2xl ring-2 ring-white/80 outline-none focus-visible:ring-[var(--primary)]"
-      style={{ left: at.x, top: at.y, width: w, height: h, visibility: size.w ? 'visible' : 'hidden' }}>
+      className="absolute z-[35] touch-none select-none overflow-hidden rounded-2xl bg-[#1d2430] shadow-2xl ring-2 ring-white/80 outline-none focus-visible:ring-[var(--primary)]"
+      style={{ left: at.x, top: at.y, width: w, height: h, touchAction: 'none', visibility: size.w ? 'visible' : 'hidden' }}>
       {children}
       <span aria-hidden className="pointer-events-none absolute left-1/2 top-1 h-1 w-6 -translate-x-1/2 rounded-full bg-white/70" />
     </div>

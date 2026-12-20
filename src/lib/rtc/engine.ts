@@ -344,17 +344,32 @@ export class CallEngine {
     const facing = this.v.facing === 'user' ? 'environment' : 'user';
     const size = { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 } };
     const oldId = this.camTrack.getSettings().deviceId;
-    const open = async (video: MediaTrackConstraints) => (await navigator.mediaDevices.getUserMedia({ video: { ...size, ...video } })).getVideoTracks()[0];
+    // some phones need a moment after the old camera is released, so one quick second try
+    const open = async (video: MediaTrackConstraints) => {
+      const get = async () => (await navigator.mediaDevices.getUserMedia({ video: { ...size, ...video } })).getVideoTracks()[0];
+      try { return await get(); } catch (e) {
+        if ((e as DOMException)?.name === 'NotReadableError' || (e as DOMException)?.name === 'AbortError') { await new Promise(r => setTimeout(r, 350)); return get(); }
+        throw e;
+      }
+    };
+    const isNew = (t: MediaStreamTrack) => { const st = t.getSettings(); return !!st.deviceId && st.deviceId !== oldId; };
     this.camTrack.stop();
     let next: MediaStreamTrack | null = null;
-    try {
-      next = await open({ facingMode: { exact: facing } });
-    } catch {
+    const attempt = async (video: MediaTrackConstraints) => {
+      if (next) return;
       try {
-        // browsers that do not know front from back: take the next camera in the list
-        const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-        const other = cams[(cams.findIndex(d => d.deviceId === oldId) + 1) % cams.length];
-        if (other && other.deviceId !== oldId) next = await open({ deviceId: { exact: other.deviceId } });
+        const t = await open(video);
+        if (isNew(t)) next = t; else t.stop();
+      } catch { /* try the next way */ }
+    };
+    await attempt({ facingMode: { exact: facing } });
+    await attempt({ facingMode: { ideal: facing } });
+    if (!next) {
+      try {
+        // browsers that do not know front from back: pick by the camera's name, else the next one in the list
+        const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.deviceId !== oldId);
+        const named = cams.filter(d => (facing === 'user' ? /front|user|face/i : /back|rear|environment/i).test(d.label));
+        for (const c of [...named, ...cams.filter(d => !named.includes(d))]) { await attempt({ deviceId: { exact: c.deviceId } }); if (next) break; }
       } catch { /* only one camera */ }
     }
     try {

@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect } from 'react';
 import { Emblem } from './Emblem';
+import { chime } from '@/lib/sound';
 import { STANDINGS, standing } from '@/lib/a/api';
 
 export interface Shown { key: string; honour: string; title: string; tier: number; sender: string; given: number }
@@ -9,6 +11,7 @@ export const SHOW_MS = [0, 3200, 3800, 5000, 6800];
 /** An honour conferred in class: engraved in gold, quiet and ceremonial. `calm` keeps it to a corner card. */
 export function HonourShow({ item, calm }: { item: Shown; calm: boolean }) {
   const rank = STANDINGS[standing(item.given)][0];
+  useEffect(() => { chime(calm ? 1 : item.tier); }, [item.key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (calm) return (
     <div className="a-rise pointer-events-none absolute right-2 top-12 z-40 flex items-center gap-2 rounded-xl border border-[#C9A45C]/50 bg-[#0B1224]/95 px-3 py-2 text-[#F4EBD6]" role="status">
       <Emblem id={item.honour} className="h-8 w-8 text-[#E7C77A]" />

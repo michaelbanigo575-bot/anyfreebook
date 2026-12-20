@@ -20,7 +20,9 @@ async function lookup(kind: ReportKind, id: string) {
   }
   if (kind === 'comment') {
     const { data } = await sb.from('publication_comments').select('user_id, body').eq('id', id).maybeSingle();
-    return data ? { owner: data.user_id as string, copy: data.body as string } : null;
+    if (data) return { owner: data.user_id as string, copy: data.body as string };
+    const post = await sb.from('feed_post_comments').select('user_id, body').eq('id', id).maybeSingle();
+    return post.data ? { owner: post.data.user_id as string, copy: post.data.body as string } : null;
   }
   const { data } = await sb.from('classrooms').select('host_id, title, description, room_code').eq('id', id).maybeSingle();
   return data ? { owner: data.host_id as string, copy: `${data.title} (/class/${data.room_code})\n\n${data.description || ''}` } : null;

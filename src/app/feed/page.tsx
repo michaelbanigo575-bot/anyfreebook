@@ -10,6 +10,7 @@ import { placeholderGradient } from '@/lib/covers';
 import { FeedPubActions } from '@/components/FeedPubActions';
 import { FeedSnap } from '@/components/FeedSnap';
 import { FollowButton } from '@/components/FollowButton';
+import { LearnActions } from '@/components/learn/LearnActions';
 import { TutorialVideo } from '@/components/learn/TutorialVideo';
 import { Time } from '@/components/Time';
 import { ReportMenu } from '@/components/ReportMenu';
@@ -227,8 +228,7 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
                     {post.author?.creator_handle
                       ? <Link href={`/author/${post.author.creator_handle}`} aria-label={`${post.author.display_name || 'Author'}'s page`} className="accent-gradient mb-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-white text-base font-bold">{(post.author.display_name || 'A').slice(0, 1).toUpperCase()}</Link>
                       : <span className="accent-gradient mb-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-white text-base font-bold">{(post.author?.display_name || 'A').slice(0, 1).toUpperCase()}</span>}
-                    <span className="flex h-12 flex-col items-center justify-center drop-shadow"><Icon name="heart" size={26} />{post.like_count}</span>
-                    <span className="flex h-12 flex-col items-center justify-center drop-shadow"><Icon name="comment" size={26} />{post.comment_count}</span>
+                    <LearnActions postId={post.id} likes={post.like_count} comments={post.comment_count} />
                     <ShareButton path="/feed?tab=learn" title={post.title} className="flex min-h-[44px] min-w-[44px] items-center justify-center"><Icon name="share" size={26} /></ShareButton>
                     <ReportMenu kind="post" id={post.id} ownerId={post.author_id} ownerName={post.author?.display_name || 'this author'} />
                   </div>

@@ -27,7 +27,7 @@ function Row({ on }: { on: string }) {
         <Link key={id} href={href} aria-current={on === id ? 'page' : undefined}
           className={`relative flex h-10 flex-1 items-center justify-center whitespace-nowrap text-[13px] sm:text-sm ${on === id ? 'font-bold text-[var(--text)]' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text)]'}`}>
           {label}
-          {on === id && <span className="accent-gradient absolute bottom-0.5 h-[3px] w-7 rounded-full" />}
+          {on === id && <span className="tab-ind accent-gradient absolute bottom-0.5 h-[3px] w-7 rounded-full" />}
         </Link>
       ))}
     </nav>

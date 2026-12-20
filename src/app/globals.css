@@ -806,3 +806,13 @@ button:not(:disabled):active, [role="button"]:active { opacity: 0.75; }
 @keyframes a-breathe { 50% { filter: drop-shadow(0 0 22px rgba(231,199,122,.95)); } }
 @keyframes a-float { 10% { opacity: .9; } 100% { transform: translateY(-70vh); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .a-engrave { animation: none; stroke-dashoffset: 0; } .a-turn, .a-turn-back, .a-mote, .a-glow { animation: none; } }
+
+
+/* Live class hearts and the home tab marker */
+@keyframes heartUp { 0% { transform: translateY(0) scale(.4); opacity: 0; } 12% { opacity: 1; transform: translateY(-14px) scale(1.15); } 100% { transform: translateY(-230px) translateX(var(--drift, 0px)) scale(.9); opacity: 0; } }
+.heart-float { animation: heartUp 2.2s ease-out forwards; will-change: transform, opacity; }
+@keyframes tabIn { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+.tab-ind { animation: tabIn .28s cubic-bezier(.2,1.2,.4,1) both; transform-origin: center; }
+@keyframes beat { 0% { transform: scale(1); } 35% { transform: scale(1.28); } 100% { transform: scale(1); } }
+.beat { animation: beat .3s ease-out; }
+@media (prefers-reduced-motion: reduce) { .heart-float, .tab-ind, .beat { animation: none; } .heart-float { opacity: 0; } }

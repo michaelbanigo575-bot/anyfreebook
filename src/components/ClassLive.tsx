@@ -8,6 +8,7 @@ import { classAdapter } from '@/lib/rtc/classAdapter';
 import { ClassRecorder, MAX_RECORD_SECONDS, recorderMime } from '@/lib/rtc/recorder';
 import { Sound, Spotlight, Tile, Video, canShareScreen } from '@/components/chat/CallScreen';
 import { usePhone } from '@/lib/hooks/usePhone';
+import { pop } from '@/lib/sound';
 import { ClassHonours } from '@/components/a/ClassHonours';
 import { ClassMaterials, type HostBook, type Shared } from '@/components/class/ClassMaterials';
 
@@ -19,7 +20,7 @@ const MESSAGES: Record<string, string> = {
   'media-busy': 'Live video is busy right now. Please try again in a moment.',
   'not-set-up': 'Live video is not switched on yet.',
   'slow-down': 'Too many tries. Wait a moment, then reload.',
-  'connection-lost': 'The connection was lost. Reload to rejoin.',
+  'connection-lost': 'The connection was lost.',
   unavailable: 'You cannot watch this class.',
 };
 
@@ -66,6 +67,31 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
   const [copied, setCopied] = useState(false);
   const isPhone = usePhone() && !!phone;
   const [handsOpen, setHandsOpen] = useState(false);
+  // hearts: anyone in class can send one; everybody sees it float up (sent live, nothing is stored)
+  const [hearts, setHearts] = useState<{ id: number; x: number; c: string }[]>([]);
+  const heartCh = useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null);
+  const heartId = useRef(0);
+  const lastHeart = useRef(0);
+  useEffect(() => {
+    if (!isPhone) return;
+    const sb = createClient();
+    const ch = sb.channel(`class-hearts-${classroomId}`, { config: { broadcast: { self: true } } });
+    ch.on('broadcast', { event: 'heart' }, () => {
+      const id = ++heartId.current;
+      setHearts(h => [...h.slice(-24), { id, x: Math.round(Math.random() * 44 - 22), c: ['#FE2C55', '#FF7A90', '#FFE600', '#FF9F43'][id % 4] }]);
+      setTimeout(() => setHearts(h => h.filter(x => x.id !== id)), 2300);
+    }).subscribe();
+    heartCh.current = ch;
+    return () => { heartCh.current = null; void sb.removeChannel(ch); };
+  }, [isPhone, classroomId]);
+  const sendHeart = () => {
+    const now = Date.now(); if (now - lastHeart.current < 150) return;
+    lastHeart.current = now; pop();
+    void heartCh.current?.send({ type: 'broadcast', event: 'heart', payload: {} });
+  };
+  // when the connection drops: try again by itself a few times, then offer a button (no page reload needed)
+  const [attempt, setAttempt] = useState(0);
+  const [tryN, setTryN] = useState(0);
   // phones: the newest chat lines float over the class for a few seconds, then fade; the backlog is never shown
   const [floating, setFloating] = useState<{ id: string; name: string; body: string }[]>([]);
   const lastChat = useRef<string | null>(null);
@@ -145,7 +171,15 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
     engine.current = e;
     void e.start().then(() => { if (isHost && !e.view.state.match(/error|ended|removed/)) void e.speak(true); });
     return () => { void e.leave(); engine.current = null; };
-  }, [classroomId, isHost]);
+  }, [classroomId, isHost, attempt]);
+
+  const retryable = !!v && v.state === 'error' && ['connection-lost', 'media-busy', 'class-busy'].includes(v.error);
+  useEffect(() => {
+    if (!retryable || tryN >= 3) return;
+    const t = setTimeout(() => { setTryN(n => n + 1); setV(null); setAttempt(a => a + 1); }, 2000 * 2 ** tryN);
+    return () => clearTimeout(t);
+  }, [retryable, tryN]);
+  useEffect(() => { if (v?.state === 'live') setTryN(0); }, [v?.state]);
 
   useEffect(() => { setMine(v?.cam ? engine.current?.camStream() ?? null : null); }, [v?.cam]);
 
@@ -215,11 +249,19 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
       </ul>
     );
     return (
-      <div className="relative h-full overflow-hidden bg-black text-white" aria-label="Live class">
+      <div className="relative h-full overflow-hidden bg-black text-white" aria-label="Live class"
+        onDoubleClick={e => { if (!(e.target as HTMLElement).closest('button,a,input,textarea,[role=menu],[role=dialog]')) sendHeart(); }}>
         {signedIn && <ClassHonours classroomId={classroomId} isHost={isHost} open={honours} onClose={() => setHonours(false)} onReady={setHonoursReady} tray />}
 
         {over ? (
-          <p className="px-4 py-10 text-center text-sm">{v!.state === 'ended' ? 'The class has ended.' : MESSAGES[v!.error] || 'You cannot watch this class.'}</p>
+          <div className="px-4 py-10 text-center text-sm">
+            {v!.state === 'ended' ? 'The class has ended.' : retryable && tryN < 3 ? 'Reconnecting…' : (
+              <>
+                <p>{MESSAGES[v!.error] || 'You cannot watch this class.'}</p>
+                {retryable && <button type="button" onClick={() => { setTryN(0); setV(null); setAttempt(a => a + 1); }} className="accent-gradient mt-3 min-h-[44px] rounded-full px-6 font-semibold">Try again</button>}
+              </>
+            )}
+          </div>
         ) : (
           <ClassMaterials phone miniVideo={mini} classroomId={classroomId} isHost={isHost} shared={materials.shared} onShare={materials.onShare} books={materials.books} openSignal={shelfSignal} video={
             <>
@@ -239,6 +281,10 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
           {v?.dataSaver && <span className="flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-emerald-300"><Icon name="leaf" size={11} />{v.autoSaver ? 'Weak signal: sound only' : 'Data saver'}</span>}
         </div>
 
+        <div className="pointer-events-none absolute right-5 z-20 h-0 w-0" style={{ bottom: phone.immersive ? '24px' : 'calc(56px + env(safe-area-inset-bottom) + 24px)' }} aria-hidden>
+          {hearts.map(h => <span key={h.id} className="heart-float absolute bottom-0 text-2xl" style={{ left: 0, ['--drift' as string]: `${h.x}px`, color: h.c }}>♥</span>)}
+        </div>
+
         {floating.length > 0 && (
           <div className="pointer-events-none absolute left-2 z-20 flex max-w-[68%] flex-col gap-1" style={{ bottom: lift }} aria-hidden>
             {floating.map(m => <p key={m.id} className="w-fit max-w-full truncate rounded-2xl bg-black/70 px-3 py-1 text-[12px]"><b className="text-white/70">{m.name}</b> {m.body}</p>)}
@@ -254,6 +300,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
               {isHost && ibtn('hand', 'Raised hands', () => setHandsOpen(o => !o), { count: hands.length, on: handsOpen })}
               {!isHost && !v!.onStage && signedIn && ibtn('hand', hand ? 'Lower hand' : 'Raise hand to ask to speak', () => void raise(!hand), { on: hand })}
               {!isHost && v!.onStage && ibtn('close', 'Step down from the stage', () => void engine.current?.unspeak())}
+              {ibtn('heart', 'Send a heart', sendHeart, { tone: 'border-[#FE2C55]/70 bg-[#2a1018] !text-[#FF6B88]' })}
               {ibtn('comment', 'Open class chat', phone.openChat, { dot: phone.unread })}
               {ibtn(phone.immersive ? 'minimise' : 'expand', phone.immersive ? 'Show the bars again' : 'Full screen', () => { setHonours(false); phone.setImmersive(!phone.immersive); }, { on: phone.immersive })}
               {ibtn('layout', 'More options', () => setMore(true), { on: more })}
@@ -331,7 +378,14 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
       </div>
 
       {over ? (
-        <p className="px-4 py-10 text-center text-sm">{v!.state === 'ended' ? 'The class has ended.' : MESSAGES[v!.error] || 'You cannot watch this class.'}</p>
+        <div className="px-4 py-10 text-center text-sm">
+            {v!.state === 'ended' ? 'The class has ended.' : retryable && tryN < 3 ? 'Reconnecting…' : (
+              <>
+                <p>{MESSAGES[v!.error] || 'You cannot watch this class.'}</p>
+                {retryable && <button type="button" onClick={() => { setTryN(0); setV(null); setAttempt(a => a + 1); }} className="accent-gradient mt-3 min-h-[44px] rounded-full px-6 font-semibold">Try again</button>}
+              </>
+            )}
+          </div>
       ) : (
         <ClassMaterials classroomId={classroomId} isHost={isHost} shared={materials.shared} onShare={materials.onShare} books={materials.books} openSignal={shelfSignal} video={
           <>

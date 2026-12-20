@@ -169,7 +169,9 @@ export async function joinAttendance(classroomId: string, sessionKey: string, di
   await sb.from('classroom_attendance').upsert({
     classroom_id: classroomId,
     user_id: user?.id ?? null,
-    session_key: sessionKey,
+    // A row made while signed out keeps user_id empty and the insert below never updates it, so a private
+    // class would refuse the same person after they sign in. Signed in, they get a row of their own.
+    session_key: user ? `${sessionKey}:${user.id}` : sessionKey,
     display_name: displayName,
   }, { onConflict: 'classroom_id,session_key', ignoreDuplicates: true });
 

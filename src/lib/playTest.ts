@@ -2,9 +2,9 @@
 // While they are empty the banner stays hidden and the /join-test page says the test opens soon.
 export const PLAY_TEST = {
   /** Google Group testers join first (https://groups.google.com/g/...) */
-  groupUrl: '',
+  groupUrl: 'https://groups.google.com/g/anyfreebook-testers',
   /** Opt-in link from Play Console, Closed testing, Testers (https://play.google.com/apps/testing/com.anyfreebook.app) */
-  optInUrl: '',
+  optInUrl: 'https://play.google.com/apps/testing/com.anyfreebook.app',
   /** Play Store page, used after launch */
   storeUrl: 'https://play.google.com/store/apps/details?id=com.anyfreebook.app',
   feedbackEmail: 'privacy@anyfreebook.com',

@@ -25,11 +25,11 @@ export default function JoinTestPage() {
         )}
       </Section>
       <Section title="For Google Play reviewers">
-        <p>The app is free to use and most of it works without an account. To see chat, groups, posting and creator tools, create a free account:</p>
+        <p>The app is free to use and most of it works without an account. To see chat, groups, posting and creator tools, sign in with the ready-made reviewer account given in the Play Console sign-in details:</p>
         <List>
-          <li>Open the app and tap <strong>Sign up</strong>.</li>
-          <li>Enter any email address you can read and choose a password.</li>
-          <li>Confirm the email, then sign in. Chat, classes and posting are now open.</li>
+          <li>Open the app and tap <strong>Sign in</strong>.</li>
+          <li>Enter the reviewer email and password from the Play Console sign-in details.</li>
+          <li>Chat, classes and posting are already open on that account. No verification code is needed.</li>
         </List>
         <p>You can report or block any post, comment, class or chat, and delete your account at <a className={link} href="/delete-account">/delete-account</a>.</p>
       </Section>

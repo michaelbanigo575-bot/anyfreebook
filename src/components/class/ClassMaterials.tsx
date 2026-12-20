@@ -73,6 +73,7 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
   const pick = async (m: Pick<Material, 'url' | 'title'> | null) => {
     setError('');
     const item = m ? { url: m.url, title: m.title } : null;
+    if (item?.url === BOARD_URL && !(live && isHost)) return;   // the whiteboard belongs to the teacher
     if (live && isHost) {
       setBusy(m ? 'Showing…' : 'Stopping…');
       try { await onShare(item); } catch (e) { setError(materialError(e)); }
@@ -212,9 +213,11 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
           <>
             <button type="button" aria-label="Close shelf" className="absolute inset-0 z-20 cursor-default" onClick={() => setPop(false)} />
             <div role="menu" aria-label="Class shelf" className="absolute right-12 top-2 z-30 max-h-[75%] w-64 overflow-y-auto rounded-2xl border border-white/10 bg-[#161618] p-1.5 text-white shadow-2xl">
-              <button type="button" role="menuitem" onClick={() => void pick({ url: BOARD_URL, title: 'Whiteboard' })} className={row}>
-                <Icon name="layout" size={18} /><span className="flex-1">Whiteboard</span>{shared?.url === BOARD_URL && <span className="h-2 w-2 rounded-full bg-[#E5484D]" aria-hidden />}
-              </button>
+              {live && isHost && (
+                <button type="button" role="menuitem" onClick={() => void pick({ url: BOARD_URL, title: 'Whiteboard' })} className={row}>
+                  <Icon name="layout" size={18} /><span className="flex-1">Whiteboard</span>{shared?.url === BOARD_URL && <span className="h-2 w-2 rounded-full bg-[#E5484D]" aria-hidden />}
+                </button>
+              )}
               {sorted.map(m => { const g = groupOf(m); return (
                 <button key={m.id} type="button" role="menuitem" onClick={() => void pick(m)} className={row}>
                   <Icon name={ICON[g]} size={18} /><span className="min-w-0 flex-1 truncate">{m.title}</span>{live && shared?.url === m.url && <span className="h-2 w-2 flex-shrink-0 rounded-full bg-[#E5484D]" aria-hidden />}

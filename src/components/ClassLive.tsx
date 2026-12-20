@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, type IconName } from '@/components/icons';
 import { createClient } from '@/lib/supabase/client';
-import { CallEngine, type View } from '@/lib/rtc/engine';
-import { classAdapter } from '@/lib/rtc/classAdapter';
+import { type CallEngine, type View } from '@/lib/rtc/engine';
+import { closeSession, detachSession, getSession, openSession, subscribeSession } from '@/lib/rtc/classSession';
 import { ClassRecorder, MAX_RECORD_SECONDS, recorderMime } from '@/lib/rtc/recorder';
 import { Sound, Spotlight, Tile, Video, canShareScreen } from '@/components/chat/CallScreen';
 import { usePhone } from '@/lib/hooks/usePhone';
@@ -36,8 +36,10 @@ function MiniVideo({ stream, mirror, contain, fallback }: { stream: MediaStream;
 }
 
 /** The live class: a stage (host and invited speakers) that everyone else watches. Replaces the old one-way broadcast. */
-export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
+export function ClassLive({ classroomId, isHost, signedIn, materials, phone, session }: {
   classroomId: string; isHost: boolean; signedIn: boolean;
+  /** Where the small window sends you back to. */
+  session?: { code: string; title: string; href: string };
   /** The class's shelf, and what is shown to everyone (classrooms.material_url). */
   materials: { shared: Shared | null; onShare: (item: Shared | null) => Promise<void>; books: HostBook[] };
   /** What the phone's bottom bar needs from the page around it. */
@@ -167,16 +169,18 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
   }, [recSecs === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const e = new CallEngine(classAdapter(classroomId), false, true, setV);
-    engine.current = e;
-    void e.start().then(() => { if (isHost && !e.view.state.match(/error|ended|removed/)) void e.speak(true); });
-    return () => { void e.leave(); engine.current = null; };
-  }, [classroomId, isHost, attempt]);
+    // the class runs outside this page, so going to another page does not drop it (a small window shows it)
+    const s = openSession({ classroomId, code: session?.code ?? '', title: session?.title ?? 'Live class', isHost, href: session?.href ?? '/classrooms' });
+    engine.current = s.engine; setV(s.view);
+    const sync = () => { const c = getSession(); if (c && c.classroomId === classroomId) setV(c.view); };
+    const unsub = subscribeSession(sync);
+    return () => { unsub(); engine.current = null; if (recorder.current) closeSession(); else detachSession(); };
+  }, [classroomId, isHost, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const retryable = !!v && v.state === 'error' && ['connection-lost', 'media-busy', 'class-busy'].includes(v.error);
   useEffect(() => {
     if (!retryable || tryN >= 3) return;
-    const t = setTimeout(() => { setTryN(n => n + 1); setV(null); setAttempt(a => a + 1); }, 2000 * 2 ** tryN);
+    const t = setTimeout(() => { setTryN(n => n + 1); setV(null); closeSession(); setAttempt(a => a + 1); }, 2000 * 2 ** tryN);
     return () => clearTimeout(t);
   }, [retryable, tryN]);
   useEffect(() => { if (v?.state === 'live') setTryN(0); }, [v?.state]);
@@ -260,7 +264,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone }: {
             {v!.state === 'ended' ? 'The class has ended.' : retryable && tryN < 3 ? 'Reconnecting…' : (
               <>
                 <p>{MESSAGES[v!.error] || 'You cannot watch this class.'}</p>
-                {retryable && <button type="button" onClick={() => { setTryN(0); setV(null); setAttempt(a => a + 1); }} className="accent-gradient mt-3 min-h-[44px] rounded-full px-6 font-semibold">Try again</button>}
+                {retryable && <button type="button" onClick={() => { setTryN(0); setV(null); closeSession(); setAttempt(a => a + 1); }} className="accent-gradient mt-3 min-h-[44px] rounded-full px-6 font-semibold">Try again</button>}
               </>
             )}
           </div>

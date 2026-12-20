@@ -6,6 +6,7 @@ import { Footer } from '@/components/Footer';
 import { AudioProvider, AudioPlayerBar } from '@/components/AudioPlayer';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
+import { MiniClass } from '@/components/MiniClass';
 import { PlayTestBanner } from '@/components/PlayTestBanner';
 import { TesterSurvey } from '@/components/TesterSurvey';
 import { ErrorMonitor } from '@/components/ErrorMonitor';
@@ -125,6 +126,7 @@ export default function RootLayout({
                 <PublicOnly><BackButton /></PublicOnly>
                 {children}
               </main>
+              <MiniClass />
               <PublicOnly><AudioPlayerBar /></PublicOnly>
               <PublicOnly><PWAInstallPrompt /></PublicOnly>
               <PublicOnly><PlayTestBanner /></PublicOnly>

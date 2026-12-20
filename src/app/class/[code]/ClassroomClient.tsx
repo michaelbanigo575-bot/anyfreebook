@@ -14,6 +14,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { warmIce } from '@/lib/rtc/engine';
 import { ClassLive } from '@/components/ClassLive';
+import { closeSession } from '@/lib/rtc/classSession';
 import { ClassroomHistory } from './ClassroomHistory';
 import type { ClassroomWithHost } from '@/lib/classrooms/server';
 import { getSessionKey } from '@/lib/creators/client';
@@ -70,6 +71,9 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
   useEffect(() => { if (!joined) setImmersive(false); }, [joined]);
   const [chatSeen, setChatSeen] = useState(0);
   const roomMode = joined && room.status === 'live';
+  // leaving the room on purpose (or the class ending) closes the small window too; just changing page does not
+  const wasInRoom = useRef(false);
+  useEffect(() => { if (roomMode) wasInRoom.current = true; else if (wasInRoom.current) { wasInRoom.current = false; closeSession(); } }, [roomMode]);
   // a refresh, or coming back to the tab after the phone dropped it, puts you straight back in the class
   const seatKey = `afb_class_${initialRoom.id}`;
   const restored = useRef(false);
@@ -317,11 +321,11 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
                   </div>
                   {isHost
                     ? <button type="button" onClick={endClass} disabled={busy} className="min-h-[44px] rounded-full bg-red-600 px-3 text-sm font-semibold">End</button>
-                    : <button type="button" onClick={() => { setJoined(false); setChatOpen(false); }} className="min-h-[44px] rounded-full bg-red-600 px-3 text-sm font-semibold">Leave</button>}
+                    : <button type="button" onClick={() => { closeSession(); setJoined(false); setChatOpen(false); }} className="min-h-[44px] rounded-full bg-red-600 px-3 text-sm font-semibold">Leave</button>}
                 </div>
                 )}
                 <div className="max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-hidden" style={immersive ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}>
-                  <ClassLive classroomId={room.id} isHost={isHost} signedIn={!!user} materials={shelf}
+                  <ClassLive classroomId={room.id} isHost={isHost} signedIn={!!user} materials={shelf} session={{ code: room.room_code, title: room.title, href: `/class/${room.room_code}${inviteToken ? `?t=${inviteToken}` : ''}` }}
                     phone={{
                       openChat: () => { setChatOpen(true); setChatSeen(messages.length); },
                       unread: !chatOpen && messages.length > chatSeen,

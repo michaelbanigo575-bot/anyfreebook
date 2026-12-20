@@ -19,6 +19,7 @@ import { themeBootstrapScript } from '@/lib/themes';
 import { preferencesBootstrapScript } from '@/lib/preferences';
 import { websiteSchema, organizationSchema } from '@/lib/schema';
 import { CATALOGUE } from '@/lib/catalogueStats';
+import { ADSENSE_CLIENT } from '@/lib/adsense';
 
 export const metadata: Metadata = {
   title: {
@@ -91,13 +92,12 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="ANYFREEBOOK" />
-        {process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID && (
-          <script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID}`}
-            crossOrigin="anonymous"
-          />
-        )}
+        <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
+        <script
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+          crossOrigin="anonymous"
+        />
         {schemas.map((schema, i) => (
           <script
             key={`schema-${i}`}

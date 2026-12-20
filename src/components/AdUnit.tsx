@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { ADSENSE_CLIENT } from '@/lib/adsense';
 
 type AdSize = 'banner' | 'leaderboard' | 'sidebar' | 'inline' | 'footer';
 
@@ -38,7 +39,7 @@ export function AdUnit({ size, slot, className = '' }: AdUnitProps) {
   const { width, height } = AD_DIMENSIONS[size];
 
   useEffect(() => {
-    if (!slot || !process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID) return;
+    if (!slot || !ADSENSE_CLIENT) return;
     if (pushedSlots.has(slot)) return;
     try {
       const w = window as unknown as { adsbygoogle?: unknown[] };
@@ -52,7 +53,7 @@ export function AdUnit({ size, slot, className = '' }: AdUnitProps) {
   }, [slot]);
 
   // Nothing to show: render nothing rather than an empty placeholder box
-  if (!slot || !process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID) return null;
+  if (!slot || !ADSENSE_CLIENT) return null;
 
   return (
     <div
@@ -60,11 +61,11 @@ export function AdUnit({ size, slot, className = '' }: AdUnitProps) {
       className={`flex items-center justify-center mx-auto w-full rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-subtle)] ${className}`}
       style={{ maxWidth: width, minHeight: height }}
     >
-      {slot && process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID ? (
+      {slot && ADSENSE_CLIENT ? (
         <ins
           className="adsbygoogle"
           style={{ display: 'block', width: '100%', maxWidth: width, height }}
-          data-ad-client={process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID}
+          data-ad-client={ADSENSE_CLIENT}
           data-ad-slot={slot}
           data-ad-format="auto"
           data-full-width-responsive="true"

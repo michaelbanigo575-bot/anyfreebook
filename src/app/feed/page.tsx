@@ -295,6 +295,16 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
             );
           })}
           {mayHaveMore && <AutoLoadMore href={`/feed?limit=${limit + 30}`} />}
+          {!mayHaveMore && (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[var(--border)] p-6 text-center">
+              <p className="text-base font-semibold text-[var(--text)]">{tab === 'learn' ? 'That is every tutorial for now' : 'You are all caught up'}</p>
+              <p className="max-w-xs text-sm text-[var(--text-muted)]">{tab === 'learn' ? 'Know something worth teaching? Share a short video.' : 'Share what you are learning, or teach it in a short video.'}</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Link href="/feed/new" className="accent-gradient inline-flex min-h-[44px] items-center rounded-full px-5 text-sm font-semibold">{tab === 'learn' ? 'Post a tutorial' : 'Write a post'}</Link>
+                {tab !== 'learn' && <Link href="/feed?tab=learn" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border)] px-5 text-sm font-semibold text-[var(--text-secondary)]">See tutorials</Link>}
+              </div>
+            </div>
+          )}
         </FeedSnap>
       )}
         </div>

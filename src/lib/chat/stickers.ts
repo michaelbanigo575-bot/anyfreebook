@@ -2,9 +2,9 @@
  * ANYFREEBOOK's own stickers and emojis. A message carries only a short code such as
  * "[sticker:welldone]"; the art is drawn on the phone, so nothing extra is downloaded or stored.
  */
-export type Eyes = 'open' | 'shut' | 'sleep' | 'star' | 'wink';
-export type Mouth = 'smile' | 'joy' | 'o' | 'sad' | 'hm';
-export type Extra = 'cap' | 'glass' | 'pencil' | 'bulb' | 'aplus' | 'cup' | 'moon' | 'q' | 'stack' | 'heart';
+export type Eyes = 'open' | 'shut' | 'sleep' | 'star' | 'wink' | 'love';
+export type Mouth = 'smile' | 'joy' | 'o' | 'sad' | 'hm' | 'kiss';
+export type Extra = 'cap' | 'glass' | 'pencil' | 'bulb' | 'aplus' | 'cup' | 'moon' | 'q' | 'stack' | 'heart' | 'hearts' | 'rose';
 export type Tone = 'yellow' | 'green' | 'blue' | 'pink' | 'violet' | 'orange';
 export type Sticker = { id: string; label: string; tone: Tone; eyes: Eyes; mouth: Mouth; extras?: readonly Extra[] };
 export type StickerKind = 'sticker' | 'emoji';
@@ -22,6 +22,17 @@ export const STICKERS: readonly Sticker[] = [
   art('thankyou', 'Thank you', 'pink', 'shut', 'smile', 'heart'),
 ];
 
+export const LOVE: readonly Sticker[] = [
+  art('iloveyou', 'I love you', 'pink', 'love', 'joy', 'hearts'),
+  art('missyou', 'I miss you', 'blue', 'open', 'sad', 'heart'),
+  art('foryou', 'For you', 'violet', 'shut', 'smile', 'rose'),
+  art('mwah', 'Mwah', 'orange', 'wink', 'kiss', 'heart'),
+  art('studybae', 'My study partner', 'green', 'love', 'smile', 'stack'),
+  art('morninglove', 'Morning, love', 'yellow', 'shut', 'smile', 'cup', 'heart'),
+  art('sweetdreams', 'Sweet dreams', 'violet', 'sleep', 'smile', 'moon', 'heart'),
+  art('proud', 'Proud of you', 'pink', 'star', 'joy', 'cap', 'heart'),
+];
+
 export const EMOJIS: readonly Sticker[] = [
   art('happy', 'Happy', 'yellow', 'shut', 'smile'),
   art('laugh', 'Laughing', 'yellow', 'shut', 'joy'),
@@ -35,6 +46,12 @@ export const EMOJIS: readonly Sticker[] = [
   art('topmark', 'Top mark', 'yellow', 'star', 'joy', 'aplus'),
   art('writing', 'Writing', 'violet', 'open', 'smile', 'pencil'),
   art('sleepy', 'Sleepy', 'blue', 'sleep', 'o', 'moon'),
+  art('inlove', 'In love', 'pink', 'love', 'joy'),
+  art('kiss', 'Kiss', 'orange', 'wink', 'kiss'),
+  art('blush', 'Blushing', 'pink', 'shut', 'o'),
+  art('love', 'Love', 'violet', 'shut', 'smile', 'heart'),
+  art('rose', 'Rose', 'green', 'open', 'smile', 'rose'),
+  art('hearts', 'Hearts', 'yellow', 'open', 'joy', 'hearts'),
 ];
 
 /** Sent before the art changed: still shown, no longer offered. */
@@ -49,7 +66,7 @@ export const stickerCode = (kind: StickerKind, id: string) => `[${kind}:${id}]`;
 export function parseSticker(body: string | null | undefined): { kind: StickerKind; sticker: Sticker } | null {
   const m = /^\[(sticker|emoji):([a-z]+)\]$/.exec(body ?? '');
   const own = m?.[1] === 'emoji' ? EMOJIS : STICKERS;
-  const sticker = m && [...own, ...STICKERS, ...RETIRED].find(s => s.id === m[2]);
+  const sticker = m && [...own, ...STICKERS, ...LOVE, ...RETIRED].find(s => s.id === m[2]);
   return sticker ? { kind: m![1] as StickerKind, sticker } : null;
 }
 

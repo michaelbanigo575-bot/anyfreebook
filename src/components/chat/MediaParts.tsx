@@ -39,6 +39,11 @@ export function useMediaTools(target: MediaTarget | undefined, onSent: () => voi
   const hold = useRef<{ x: number; y: number; t: number } | null>(null);
   const [slide, setSlide] = useState<{ x: number; y: number; locked: boolean } | null>(null);
 
+  // the one button: a tap swaps voice for files, holding records
+  const [filing, setFiling] = useState(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (holdTimer.current) clearTimeout(holdTimer.current); }, []);
+
   const release = useCallback(() => {
     if (tick.current) clearInterval(tick.current);
     tick.current = null;
@@ -110,10 +115,20 @@ export function useMediaTools(target: MediaTarget | undefined, onSent: () => voi
   const micDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (stage !== 'idle') return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    hold.current = { x: e.clientX, y: e.clientY, t: Date.now() };
-    setSlide({ x: 0, y: 0, locked: false });
-    navigator.vibrate?.(15);
-    void start();
+    const x = e.clientX, y = e.clientY;
+    // nothing starts until the finger has stayed, so a tap never asks for the microphone
+    holdTimer.current = setTimeout(() => {
+      holdTimer.current = null;
+      hold.current = { x, y, t: Date.now() };
+      setFiling(false);
+      setSlide({ x: 0, y: 0, locked: false });
+      navigator.vibrate?.(15);
+      void start();
+    }, 250);
+  };
+  const tapped = () => {
+    if (filing) { file.current?.click(); setFiling(false); } else setFiling(true);
+    navigator.vibrate?.(8);
   };
   const micMove = (e: React.PointerEvent) => {
     const h = hold.current; if (!h) return;
@@ -122,11 +137,16 @@ export function useMediaTools(target: MediaTarget | undefined, onSent: () => voi
     if (x < -110) { hold.current = null; setSlide(null); cancel(); return; }
     setSlide({ x, y, locked: false });
   };
-  const micUp = () => {
+  const micUp = (e: React.PointerEvent) => {
+    if (holdTimer.current) {
+      clearTimeout(holdTimer.current); holdTimer.current = null;
+      if (e.type === 'pointerup') tapped();
+      return;
+    }
     const h = hold.current; hold.current = null;
     if (!h) return;
-    // a quick tap, or the first-time permission question took the finger away: keep recording hands-free
-    if (Date.now() - h.t < 450 || recorder.current?.state !== 'recording') { setSlide({ x: 0, y: 0, locked: true }); return; }
+    // the first-time permission question took the finger away: keep recording hands-free
+    if (recorder.current?.state !== 'recording') { setSlide({ x: 0, y: 0, locked: true }); return; }
     setSlide(null);
     autoSend.current = true; stop();
   };
@@ -166,11 +186,17 @@ export function useMediaTools(target: MediaTarget | undefined, onSent: () => voi
   const buttons = target && (
     <>
       <input ref={file} type="file" accept={CHAT_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
-      <button type="button" className={round} disabled={stage !== 'idle'} onClick={() => file.current?.click()} aria-label="Attach a file" title="Attach a file"><Icon name="paperclip" size={20} /></button>
-      <button type="button" className={`${round} touch-none ${stage === 'recording' && slide && !slide.locked ? 'mic-hold' : ''}`} disabled={stage !== 'idle' && !(stage === 'recording' && slide && !slide.locked)}
-        onPointerDown={micDown} onPointerMove={micMove} onPointerUp={micUp} onPointerCancel={micUp}
-        onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && stage === 'idle') { e.preventDefault(); setSlide({ x: 0, y: 0, locked: true }); void start(); } }}
-        aria-label="Record a voice note. Hold to record, let go to send" title="Hold to record"><Icon name="mic" size={20} /></button>
+      <button type="button" className={`${round} touch-none select-none ${stage === 'recording' && slide && !slide.locked ? 'mic-hold' : ''}`} disabled={stage !== 'idle' && !(stage === 'recording' && slide && !slide.locked)}
+        onPointerDown={micDown} onPointerMove={micMove} onPointerUp={micUp} onPointerCancel={micUp} onContextMenu={e => e.preventDefault()}
+        onKeyDown={e => {
+          if (stage !== 'idle') return;
+          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setFiling(f => !f); return; }
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (filing) tapped(); else { setSlide({ x: 0, y: 0, locked: true }); void start(); }
+        }}
+        aria-label={filing ? 'Attach a file. Hold to record a voice note' : 'Voice note: hold to record, let go to send. Tap to switch to files'}
+        title={filing ? 'Attach a file' : 'Hold to record, tap for files'}><Icon name={filing ? 'paperclip' : 'mic'} size={20} /></button>
     </>
   );
 
@@ -208,7 +234,7 @@ export function useMediaTools(target: MediaTarget | undefined, onSent: () => voi
     </div>
   );
 
-  return { buttons, panel, busy: stage !== 'idle' };
+  return { button: buttons, panel, busy: stage !== 'idle' };
 }
 
 /* ---------- showing: a voice note, picture or file inside a message ---------- */

@@ -14,6 +14,9 @@ import { GroupBanner, GroupSettingsForm, HelperPicker, StudySessions, fullDate, 
 import { MediaBubble, MediaShelf } from './MediaParts';
 import { ChatSearch, LinkCard, ReactionPills, useBubbleGestures } from './MessageActions';
 import { useTyping } from '@/lib/chat/typing';
+import { parseSticker, shownText } from '@/lib/chat/stickers';
+import { useSwipeBack } from '@/lib/chat/swipeBack';
+import { StickerArt } from './Stickers';
 import { useAuth } from '@/components/AuthProvider';
 import { useCalls } from './CallParts';
 import { notifyMessage } from '@/lib/push/client';
@@ -26,22 +29,23 @@ function GroupBubble({ m, quoted, showName, last, fresh, tone, onTap, onHeart, o
   onTap: () => void; onHeart: () => void; onSwipe: () => void; onJump: (id: number) => void; onToggle: (r: { emoji: string; mine: boolean }) => void;
 }) {
   const g = useBubbleGestures({ tap: onTap, double: onHeart, swipe: onSwipe });
+  const art = m.mediaId || (m as { deleted?: boolean }).deleted ? null : parseSticker(m.body);
   return (
     <div id={`gmsg-${m.id}`} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${showName ? 'pt-2' : ''} ${fresh ? 'msg-in' : ''}`}>
       <div className="relative flex max-w-[85%] items-center">
         {g.dx > 0 && <span aria-hidden className="absolute -left-7 text-[var(--primary)]" style={{ opacity: g.dx / 55 }}>↩</span>}
-        <div role="button" tabIndex={0} aria-label={`${m.mine ? 'You' : m.sender}: ${m.body}. Options`} {...g.handlers} style={g.style}
-          className={`bub ${m.mine ? 'bub-out' : 'bub-in'} ${last ? 'tail' : ''} ${showName ? '' : 'joined'} relative mt-0.5 min-w-0 select-none touch-pan-y px-3 py-1.5 text-left`}>
+        <div role="button" tabIndex={0} aria-label={`${m.mine ? 'You' : m.sender}: ${shownText(m.body)}. Options`} {...g.handlers} style={g.style}
+          className={`${art ? 'text-[var(--text-muted)]' : `bub ${m.mine ? 'bub-out' : 'bub-in'} ${last ? 'tail' : ''} ${showName ? '' : 'joined'} px-3 py-1.5`} relative mt-0.5 min-w-0 select-none touch-pan-y text-left`}>
           {showName && !m.mine && <span className="block text-[12px] font-bold" style={{ color: tone }}>{m.sender}</span>}
           {m.replyTo !== null && (
             <button type="button" onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onJump(m.replyTo!); }}
               className={`mb-1 block w-full rounded-lg border-l-[3px] px-2 py-1 text-left text-xs line-clamp-2 break-words ${m.mine ? 'border-white/80 bg-white/15 text-white/90' : 'border-[var(--primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
-              {quoted ? <><span className="font-semibold">{quoted.mine ? 'You' : quoted.sender}</span><br />{quoted.body}</> : 'An earlier or removed message'}
+              {quoted ? <><span className="font-semibold">{quoted.mine ? 'You' : quoted.sender}</span><br />{shownText(quoted.body)}</> : 'An earlier or removed message'}
             </button>
           )}
           {/* plain text only: links are never turned into something you can tap by accident */}
-          {m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
-          {!m.mediaId && !(m as { deleted?: boolean }).deleted && <LinkCard body={m.body} mine={m.mine} />}
+          {m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : art ? <StickerArt {...art} /> : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
+          {!art && !m.mediaId && !(m as { deleted?: boolean }).deleted && <LinkCard body={m.body} mine={m.mine} />}
           <p className="bub-meta text-right text-[11px]"><span title={exactTime(m.at)}>{m.edited ? 'edited · ' : ''}{chatTime(m.at)}</span></p>
         </div>
       </div>
@@ -104,7 +108,7 @@ function MessageMenu({ message, canDelete, suspended, canReply, pinned, onPin, o
   const row = 'w-full min-h-[46px] px-3 text-left text-sm font-semibold rounded-xl hover:bg-[var(--surface-hover)]';
   return (
     <FocusPopup label="Message options" onClose={onClose}>
-      <p className="text-sm text-[var(--text-secondary)] line-clamp-2 break-words"><span className="font-semibold text-[var(--text)]">{message.mine ? 'You' : message.sender}:</span> {message.body}</p>
+      <p className="text-sm text-[var(--text-secondary)] line-clamp-2 break-words"><span className="font-semibold text-[var(--text)]">{message.mine ? 'You' : message.sender}:</span> {shownText(message.body)}</p>
       {!suspended && (
         <div role="group" aria-label="React" className="sheet-pop grid grid-cols-4 gap-1 mt-3">
           {REACTIONS.map(e => (
@@ -171,7 +175,10 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
   const [clearing, setClearing] = useState(false);
   const [look] = useChatLook();
   const { profile } = useAuth();
-  const { typing, ping } = useTyping(`g-${group.id}`, profile?.display_name || 'Someone');
+  const fetchNew = useRef<() => void>(() => {});
+  const { typing, ping, announce: tellNew } = useTyping(`g-${group.id}`, profile?.display_name || 'Someone', () => fetchNew.current());
+  const [outlet, setOutlet] = useState<HTMLDivElement | null>(null);
+  const swipe = useSwipeBack(onBack);
   const jump = (id: number) => {
     const el = document.getElementById(`gmsg-${id}`);
     if (!el) return;
@@ -206,6 +213,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
     }
   }, [api, group.id, limit]);
 
+  useEffect(() => { fetchNew.current = () => { void load(); }; }, [load]);
   // `tick` rises whenever something may have changed, including reactions
   useEffect(() => { load(); }, [load, tick]);
 
@@ -259,7 +267,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
   const calls = useCalls({ group: group.id }, group.name);
 
   return (
-    <section aria-label={`Group ${group.name}`} className="flex flex-col h-full min-h-0" style={lookStyle(look)}>
+    <section aria-label={`Group ${group.name}`} className="flex flex-col h-full min-h-0 touch-pan-y" style={lookStyle(look)} {...swipe}>
       <PanelHeader title={group.name} onBack={onBack}>
         {calls.buttons}
         <div className="relative">
@@ -300,7 +308,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
       <div className={studying ? 'hidden' : 'contents'}>
       <GroupBanner pins={pins} sessions={extras.sessions} canUnpin={announce} onUnpin={id => act(() => api.pin(group.id, id, false), 'Unpinned')} />
 
-      <div ref={scroller} className={`chat-wall-${look.wall} flex-1 min-h-0 overflow-y-auto px-4 py-3`} role="log" aria-label={`Messages in ${group.name}`}
+      <div ref={scroller} className={`chat-wall-${look.wall} flex-1 min-h-0 overflow-y-auto touch-pan-y px-4 py-3`} role="log" aria-label={`Messages in ${group.name}`}
         onScroll={e => {
           const box = e.currentTarget;
           atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
@@ -332,6 +340,7 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
             </Fragment>
           );
         })}
+        <div ref={setOutlet} />
       </div>
       {typing.length > 0 && (
         <p className="flex items-center gap-2 px-4 pb-1 text-xs text-[var(--text-muted)]" aria-live="polite">
@@ -354,14 +363,14 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
           {controls.slowSeconds > 0 && !controls.can.length && <p className="px-4 pt-1.5 text-[11px] text-[var(--text-muted)] border-t border-[var(--border-subtle)] bg-[var(--surface)]">Slow mode is on: take your time between messages.</p>}
           {replying && (
             <div className="flex items-center gap-2 px-4 py-2 border-t border-[var(--border-subtle)] bg-[var(--surface)]">
-              <p className="flex-1 min-w-0 truncate text-xs text-[var(--text-muted)]">Replying to <span className="font-semibold text-[var(--text)]">{replying.mine ? 'yourself' : replying.sender}</span>: {replying.body}</p>
+              <p className="flex-1 min-w-0 truncate text-xs text-[var(--text-muted)]">Replying to <span className="font-semibold text-[var(--text)]">{replying.mine ? 'yourself' : replying.sender}</span>: {shownText(replying.body)}</p>
               <button type="button" onClick={() => setReplying(null)} aria-label="Cancel reply" className="w-9 h-9 text-lg text-[var(--text-muted)]">✕</button>
             </div>
           )}
-          <Composer draftKey={`g_${group.id}`} onTyping={ping} limit={MESSAGE_LIMIT} label={`Message ${group.name}`} placeholder="Write to the group"
+          <Composer draftKey={`g_${group.id}`} outlet={outlet} onTyping={ping} limit={MESSAGE_LIMIT} label={`Message ${group.name}`} placeholder="Write to the group"
             media={{ target: { group: group.id }, onSent: () => { void load(); notifyMessage('group', group.id); } }}
             replyTo={replying?.id ?? null} onQueued={() => setReplying(null)}
-            onSend={async (body, replyTo) => { const sent = await act(() => api.send(group.id, body, replyTo ?? null)); if (sent) notifyMessage('group', group.id); return sent; }} />
+            onSend={async (body, replyTo) => { const sent = await act(() => api.send(group.id, body, replyTo ?? null)); if (sent) { tellNew(); notifyMessage('group', group.id); } return sent; }} />
         </>
       )}
       </div>
@@ -391,8 +400,8 @@ function GroupThread({ api, group, tick, suspended, studying, onTab, onBack, onI
       )}
       {picked && (
         <MessageMenu message={picked}
-          onCopy={() => { void navigator.clipboard?.writeText(picked.body); setPicked(null); say('Copied'); }}
-          onEdit={api.edit && picked.mine && !picked.mediaId && Date.now() - Date.parse(picked.at) < 15 * 60_000 ? () => { setEditing(picked); setEditText(picked.body); setPicked(null); } : null} suspended={suspended || !!pausedUntil} canReply={!blockedFromPosting} onClose={() => setPicked(null)}
+          onCopy={() => { void navigator.clipboard?.writeText(shownText(picked.body)); setPicked(null); say('Copied'); }}
+          onEdit={api.edit && picked.mine && !picked.mediaId && !parseSticker(picked.body) && Date.now() - Date.parse(picked.at) < 15 * 60_000 ? () => { setEditing(picked); setEditText(picked.body); setPicked(null); } : null} suspended={suspended || !!pausedUntil} canReply={!blockedFromPosting} onClose={() => setPicked(null)}
           canDelete={picked.mine || group.isAdmin || (controls.can.includes('moderate') && !isStaff(picked.senderId))}
           pinned={pins.some(p => p.id === picked.id)}
           onPin={announce ? () => { const id = picked.id; const on = !pins.some(p => p.id === id); setPicked(null); act(() => api.pin(group.id, id, on), on ? 'Pinned' : 'Unpinned'); } : null}
@@ -869,7 +878,7 @@ export function GroupScreen({ api, view, onView }: { api: GroupApi; view: GroupV
                               <span className={`flex-shrink-0 text-[11px] ${g.unread && !g.muted ? 'font-semibold text-[var(--primary)]' : 'text-[var(--text-muted)]'}`}>{when(g.lastAt)}</span>
                             </span>
                             <span className="flex items-center gap-2">
-                              <span className={`flex-1 truncate text-sm ${g.unread && !g.muted ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>{g.lastBody ? `${g.lastSender}: ${g.lastBody}` : 'No messages yet'}</span>
+                              <span className={`flex-1 truncate text-sm ${g.unread && !g.muted ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>{g.lastBody ? `${g.lastSender}: ${shownText(g.lastBody)}` : 'No messages yet'}</span>
                               {g.muted && <span aria-label="Muted" className="flex-shrink-0 text-xs">🔕</span>}
                               {g.pinned && <span aria-label="Pinned" className="flex-shrink-0 text-xs">📌</span>}
                               {badge > 0 && <span aria-label={`${g.unread} unread${g.waiting ? `, ${g.waiting} waiting to join` : ''}`} className={`flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full text-xs font-bold flex items-center justify-center ${g.muted && !g.waiting ? 'bg-[var(--bg-secondary)] text-[var(--text-muted)]' : 'accent-gradient'}`}>{badge > 99 ? '99+' : badge}</span>}

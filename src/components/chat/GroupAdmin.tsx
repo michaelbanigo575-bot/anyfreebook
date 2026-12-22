@@ -1,5 +1,6 @@
 'use client';
 
+import { shownText } from '@/lib/chat/stickers';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { chatErrorText } from '@/lib/chat/types';
 import {
@@ -52,14 +53,14 @@ export function GroupBanner({ pins, sessions, canUnpin, onUnpin }: { pins: Pinne
         <>
           <button type="button" aria-expanded={open} onClick={() => setOpen(o => !o)} className="w-full min-h-[36px] flex items-center gap-2 text-left text-xs">
             <span className="font-bold text-[var(--primary)] flex-shrink-0">📌 {pins.length === 1 ? 'Pinned' : `${pins.length} pinned`}</span>
-            {!open && <span className="flex-1 min-w-0 truncate text-[var(--text-secondary)]">{pins[0].body}</span>}
+            {!open && <span className="flex-1 min-w-0 truncate text-[var(--text-secondary)]">{shownText(pins[0].body)}</span>}
             <span aria-hidden className="ml-auto text-[var(--text-muted)]">{open ? '▲' : '▼'}</span>
           </button>
           {open && (
             <ul className="max-h-44 overflow-y-auto space-y-1.5 pb-1">
               {pins.map(p => (
                 <li key={p.id} className="flex items-start gap-2 rounded-lg bg-[var(--bg-secondary)] p-2">
-                  <p className="flex-1 min-w-0 text-xs text-[var(--text)] whitespace-pre-wrap break-words"><span className="font-semibold">{p.sender}: </span>{p.body}</p>
+                  <p className="flex-1 min-w-0 text-xs text-[var(--text)] whitespace-pre-wrap break-words"><span className="font-semibold">{p.sender}: </span>{shownText(p.body)}</p>
                   {canUnpin && <button type="button" onClick={() => onUnpin(p.id)} className="min-h-[32px] px-2 text-xs font-semibold text-[var(--primary)]">Unpin</button>}
                 </li>
               ))}

@@ -18,6 +18,10 @@ import { useCalls } from './CallParts';
 import { PushSettings } from '@/components/PushSettings';
 import { Icon } from '@/components/icons';
 import { lastSeenText, useTyping } from '@/lib/chat/typing';
+import { createPortal } from 'react-dom';
+import { parseSticker, shownText } from '@/lib/chat/stickers';
+import { useSwipeBack } from '@/lib/chat/swipeBack';
+import { BookFace, StickerArt, StickerTray } from './Stickers';
 import { chatTime, dayLabel, exactTime, listTime, sameDay } from '@/lib/time';
 import { ChatSearch, LinkCard, MessageSheet, ReactionPills, useBubbleGestures } from './MessageActions';
 
@@ -45,22 +49,24 @@ function DmBubble({ m, name, quoted, first, last, fresh, burst, read, onTap, onH
   onTap: () => void; onHeart: () => void; onSwipe: () => void; onJump: (id: number) => void; onToggle: (r: { emoji: string; mine: boolean }) => void;
 }) {
   const g = useBubbleGestures({ tap: onTap, double: onHeart, swipe: onSwipe });
+  const art = m.deleted || m.mediaId ? null : parseSticker(m.body);
   return (
     <div id={`msg-${m.id}`} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${first ? 'pt-2' : ''} ${fresh ? 'msg-in' : ''}`}>
       <div className="relative flex max-w-[80%] items-center">
         {g.dx > 0 && <span aria-hidden className="absolute -left-7 text-[var(--primary)]" style={{ opacity: g.dx / 55 }}>↩</span>}
-        <div role="button" tabIndex={0} aria-label={`${m.mine ? 'You' : name}: ${m.body}. Options`} {...g.handlers} style={g.style}
-          className={`bub ${m.mine ? 'bub-out' : 'bub-in'} ${last ? 'tail' : ''} ${first ? '' : 'joined'} relative mt-0.5 select-none touch-pan-y px-3 py-1.5 text-left`}>
+        <div role="button" tabIndex={0} aria-label={`${m.mine ? 'You' : name}: ${shownText(m.body)}. Options`} {...g.handlers} style={g.style}
+          className={`${art ? 'text-[var(--text-muted)]' : `bub ${m.mine ? 'bub-out' : 'bub-in'} ${last ? 'tail' : ''} ${first ? '' : 'joined'} px-3 py-1.5`} relative mt-0.5 select-none touch-pan-y text-left`}>
           {m.replyTo != null && (
             <button type="button" onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onJump(m.replyTo!); }}
               className={`mb-1 block w-full rounded-lg border-l-[3px] px-2 py-1 text-left text-xs line-clamp-2 ${m.mine ? 'border-white/80 bg-white/15 text-white/90' : 'border-[var(--primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
-              {quoted ? <><span className="font-semibold">{quoted.mine ? 'You' : name}</span><br />{quoted.body}</> : 'An earlier message'}
+              {quoted ? <><span className="font-semibold">{quoted.mine ? 'You' : name}</span><br />{shownText(quoted.body)}</> : 'An earlier message'}
             </button>
           )}
           {m.deleted ? <p className="text-[14px] italic opacity-75">Message deleted</p>
             : m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div>
+            : art ? <StickerArt {...art} />
             : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
-          {!m.mediaId && !(m as { deleted?: boolean }).deleted && <LinkCard body={m.body} mine={m.mine} />}
+          {!art && !m.mediaId && !(m as { deleted?: boolean }).deleted && <LinkCard body={m.body} mine={m.mine} />}
           <p className="bub-meta text-right text-[11px]"><span title={exactTime(m.at)}>{m.edited && !m.deleted ? 'edited · ' : ''}{chatTime(m.at)}</span>{m.mine && <span className={`tick ${read ? 'read' : ''}`} aria-label={read ? 'Read' : 'Sent'}>{read ? ' ✓✓' : ' ✓'}</span>}</p>
           {burst && <span aria-hidden className="heart-burst">❤️</span>}
         </div>
@@ -124,7 +130,7 @@ const QUEUE_CHANGED = 'afb-queue';
 /** Messages already fetched this visit, so a chat reopens at once. Kept in memory only. */
 const recent = new Map<string, Message[]>();
 
-export function Composer({ limit, label, placeholder, onSend, media, draftKey, onTyping, replyTo, onQueued }: { limit: number; label: string; placeholder: string; onSend: (body: string, replyTo?: number | null) => Promise<boolean>; replyTo?: number | null; /** The message is on screen; clear what belonged to it. */ onQueued?: () => void; /** Where files and voice notes go. Left out where the chat cannot carry them (a request). */ media?: { target: MediaTarget; onSent: () => void }; /** Keeps unsent words for this chat on this device. */ draftKey?: string; onTyping?: (stop?: boolean) => void }) {
+export function Composer({ limit, label, placeholder, onSend, media, draftKey, onTyping, replyTo, onQueued, outlet }: { outlet?: HTMLElement | null; limit: number; label: string; placeholder: string; onSend: (body: string, replyTo?: number | null) => Promise<boolean>; replyTo?: number | null; /** The message is on screen; clear what belonged to it. */ onQueued?: () => void; /** Where files and voice notes go. Left out where the chat cannot carry them (a request). */ media?: { target: MediaTarget; onSent: () => void }; /** Keeps unsent words for this chat on this device. */ draftKey?: string; onTyping?: (stop?: boolean) => void }) {
   const tools = useMediaTools(media?.target, media?.onSent ?? (() => {}));
   const key = draftKey ? `afb_draft_${draftKey}` : '';
   const [text, setText] = useState('');
@@ -133,6 +139,7 @@ export function Composer({ limit, label, placeholder, onSend, media, draftKey, o
   const [waiting, setWaiting] = useState<Outgoing[]>([]);
   const [failed, setFailed] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
+  const [tray, setTray] = useState(false);
   const waitingNow = useRef<Outgoing[]>([]);
   const sending = useRef(false);
   const send = useRef(onSend);
@@ -195,16 +202,32 @@ export function Composer({ limit, label, placeholder, onSend, media, draftKey, o
     return () => window.removeEventListener('online', on);
   }, [flush]);
 
-  const submit = () => {
-    const body = text;
-    if (!body.trim()) return;
+  const post = (body: string) => {
     setQueue([...queued(), { body, replyTo }]);
-    setText('');
     onQueued?.();
     navigator.vibrate?.(8);
-    box.current?.focus();
     if (!failed) void flush();
   };
+  const submit = () => {
+    if (!text.trim()) return;
+    post(text);
+    setText('');
+    box.current?.focus();
+  };
+  // a message on its way shows in the chat itself, where it will stay
+  useEffect(() => { if (outlet && waiting.length) outlet.scrollIntoView({ block: 'end' }); }, [outlet, waiting.length]);
+  // opening the tray shrinks the chat: keep the newest message in view
+  useEffect(() => { if (outlet && tray) outlet.scrollIntoView({ block: 'end' }); }, [outlet, tray]);
+  const pending = waiting.length > 0 && (
+    <div className="mt-1 flex flex-col items-end gap-1" role="status">
+      {waiting.map((w, i) => {
+        const art = parseSticker(w.body);
+        return art ? <div key={i} className="msg-in"><StickerArt {...art} /></div>
+          : <p key={i} className="bub bub-out msg-in max-w-[80%] whitespace-pre-wrap break-words px-3 py-1.5 text-left" style={{ fontSize: 'var(--chat-text, 15px)' }}>{w.body}</p>;
+      })}
+      {!failed && <p className="text-[12px] text-[var(--text-muted)]">🕓 {typeof navigator !== 'undefined' && !navigator.onLine ? `You’re offline. ${waiting.length === 1 ? 'This sends' : 'These send'} when you’re back.` : 'Sending…'}</p>}
+    </div>
+  );
   // a message the server will not take can be brought back into the box
   const takeBack = () => {
     const [first, ...rest] = queued();
@@ -213,12 +236,7 @@ export function Composer({ limit, label, placeholder, onSend, media, draftKey, o
   };
   return (
     <form onSubmit={e => { e.preventDefault(); submit(); }} className="px-3 pt-2 bg-[var(--bg)]" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
-      {waiting.length > 0 && (
-        <div className="mb-2 flex flex-col items-end gap-1" role="status">
-          {waiting.map((w, i) => <p key={i} className="bub bub-out max-w-[80%] whitespace-pre-wrap break-words px-3 py-1.5 text-left opacity-70" style={{ fontSize: 'var(--chat-text, 15px)' }}>{w.body}</p>)}
-          {!failed && <p className="text-[12px] text-[var(--text-muted)]">🕓 {typeof navigator !== 'undefined' && !navigator.onLine ? `You’re offline. ${waiting.length === 1 ? 'This sends' : 'These send'} when you’re back.` : 'Sending…'}</p>}
-        </div>
-      )}
+      {outlet ? createPortal(pending, outlet) : pending}
       {failed && (
         <p role="alert" className="mb-2 flex items-center justify-end gap-2 text-[13px] text-red-600">
           Didn’t send.
@@ -227,18 +245,27 @@ export function Composer({ limit, label, placeholder, onSend, media, draftKey, o
         </p>
       )}
       {tools.panel}
+      {tray && <StickerTray onPick={code => { post(code); setTray(false); }} />}
       <div className="flex items-end gap-2">
-        {tools.buttons}
-        <textarea ref={box}
-          value={text} onChange={e => { setText(e.target.value); onTyping?.(!e.target.value); }} onBlur={() => onTyping?.(true)} rows={1} maxLength={limit} aria-label={label} placeholder={placeholder}
-          // Enter sends with a physical keyboard; Shift+Enter, and Enter on phones, make a new line
-          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); } }}
-          className="flex-1 min-h-[44px] max-h-32 resize-none rounded-[22px] border-0 bg-[var(--bg-secondary)] px-4 py-2.5 text-[16px] text-[var(--text)] placeholder:text-[var(--text-muted)]"
-        />
-        <button type="submit" disabled={!text.trim()} aria-label="Send"
-          className="send-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-white disabled:opacity-40">
-          <Icon name="send" size={18} />
-        </button>
+        <div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-[var(--bg-secondary)]">
+          <textarea ref={box}
+            value={text} onChange={e => { setText(e.target.value); onTyping?.(!e.target.value); }} onBlur={() => onTyping?.(true)} onFocus={() => setTray(false)} rows={1} maxLength={limit} aria-label={label} placeholder={placeholder}
+            // Enter sends with a physical keyboard; Shift+Enter, and Enter on phones, make a new line
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); } }}
+            className="min-h-[44px] max-h-32 min-w-0 flex-1 resize-none border-0 bg-transparent px-4 py-2.5 text-[16px] text-[var(--text)] placeholder:text-[var(--text-muted)]"
+          />
+          {draftKey && (
+            <button type="button" onClick={() => { box.current?.blur(); setTray(t => !t); }} aria-expanded={tray} aria-label="Stickers and emojis" className="flex h-11 w-11 shrink-0 items-center justify-center">
+              <BookFace face="smile" color="#FFE45C" size={28} />
+            </button>
+          )}
+        </div>
+        {tools.button && (!text.trim() || tools.busy) ? tools.button : (
+          <button type="submit" disabled={!text.trim()} aria-label="Send"
+            className="send-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-white disabled:opacity-40">
+            <Icon name="send" size={18} />
+          </button>
+        )}
       </div>
       {limit === REQUEST_LIMIT && <p className="mt-1 text-right text-[11px] text-[var(--text-muted)]">{text.length}/{limit}</p>}
     </form>
@@ -323,7 +350,10 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
     const t = setInterval(look, 15_000);
     return () => { alive = false; clearInterval(t); };
   }, [api, thread.id, thread.status, log?.length]);
-  const { typing, ping } = useTyping(thread.status === 'active' ? thread.id : null, 'x');
+  const fetchNew = useRef<() => void>(() => {});
+  const { typing, ping, announce } = useTyping(thread.status === 'active' ? thread.id : null, 'x', () => fetchNew.current());
+  const [outlet, setOutlet] = useState<HTMLDivElement | null>(null);
+  const swipe = useSwipeBack(onBack);
   // screen readers hear each new message from the other person, once
   const [heard, setHeard] = useState('');
   useEffect(() => {
@@ -399,6 +429,8 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
     return () => document.removeEventListener('visibilitychange', mark);
   }, [thread.id, thread.isRequest, thread.unread]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => { fetchNew.current = () => { void load(); }; }, [load]);
+
   // a new message is fetched as soon as it is announced, without waiting for the chat list
   useEffect(() => api.subscribe(() => { if (document.visibilityState === 'visible') void load(); }, () => {}), [api, load]);
 
@@ -451,7 +483,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
   };
 
   return (
-    <section aria-label={`Chat with ${thread.name}`} className="flex flex-col h-full min-h-0" style={lookStyle(look)}>
+    <section aria-label={`Chat with ${thread.name}`} className="flex flex-col h-full min-h-0 touch-pan-y" style={lookStyle(look)} {...swipe}>
       <header className="flex items-center gap-2 px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--surface)]">
         <Back onClick={onBack} />
         <Avatar name={thread.name} src={thread.avatar} size="w-10 h-10" />
@@ -485,7 +517,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
       {calls.banner}
       {calls.screen}
 
-      <div ref={scroller} className={`chat-wall-${look.wall} flex-1 min-h-0 overflow-y-auto px-4 py-3`} role="log" aria-label={`Messages with ${thread.name}`}
+      <div ref={scroller} className={`chat-wall-${look.wall} flex-1 min-h-0 overflow-y-auto touch-pan-y px-4 py-3`} role="log" aria-label={`Messages with ${thread.name}`}
         onScroll={e => {
           const box = e.currentTarget;
           atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
@@ -513,6 +545,7 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
           );
         })}
         {log && callLines.filter(c => !log.length || Date.parse(c.started_at) > Date.parse(log[log.length - 1].at)).map(callLine)}
+        <div ref={setOutlet} />
       </div>
       {typing.length > 0 && <div className="typing-dots ml-4 mb-1 self-start" aria-hidden><i /><i /><i /></div>}
       <p className="sr-only" aria-live="polite">{heard}</p>
@@ -540,17 +573,18 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
           <div className="sheet-pop flex items-center gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2">
             <div className="min-w-0 flex-1 border-l-[3px] border-[var(--primary)] pl-2">
               <p className="text-xs font-semibold text-[var(--primary)]">Replying to {replying.mine ? 'yourself' : thread.name}</p>
-              <p className="truncate text-sm text-[var(--text-secondary)]">{replying.body}</p>
+              <p className="truncate text-sm text-[var(--text-secondary)]">{shownText(replying.body)}</p>
             </div>
             <button type="button" onClick={() => setReplying(null)} aria-label="Cancel reply" className="h-10 w-10 rounded-full text-lg text-[var(--text-muted)] hover:bg-[var(--surface-hover)]">✕</button>
           </div>
         )}
-        <Composer draftKey={thread.id} onTyping={ping} limit={MESSAGE_LIMIT} label={`Message ${thread.name}`} placeholder="Write a message"
+        <Composer draftKey={thread.id} outlet={outlet} onTyping={ping} limit={MESSAGE_LIMIT} label={`Message ${thread.name}`} placeholder="Write a message"
           media={thread.status === 'active' ? { target: { conversation: thread.id }, onSent: () => { void load(); notifyMessage('message', thread.id); } } : undefined}
           replyTo={replying?.id ?? null} onQueued={() => { setReplying(null); requestAnimationFrame(toBottom); }}
           onSend={async (body, replyTo) => {
             setError('');
             try { await api.send(thread.id, body, replyTo ?? null); } catch (e) { setError(chatErrorText(e)); return false; }
+            announce();
             await load();
             notifyMessage('message', thread.id);
             void onChanged();
@@ -585,14 +619,14 @@ function Conversation({ api, thread, suspended, onBack, onChanged, say }: { api:
       )}
       {shelf && <MediaShelf ids={(log || []).filter(m => m.mediaId && !m.deleted).map(m => m.mediaId!)} onClose={() => setShelf(false)} />}
       {picked && (
-        <MessageSheet preview={picked.deleted ? 'Message deleted' : picked.body}
+        <MessageSheet preview={picked.deleted ? 'Message deleted' : shownText(picked.body)}
           canReact={!!api.react && !picked.deleted && thread.status === 'active' && !suspended}
-          canEdit={!!api.edit && picked.mine && !picked.deleted && !picked.mediaId && Date.now() - Date.parse(picked.at) < 15 * 60_000}
+          canEdit={!parseSticker(picked.body) && !!api.edit && picked.mine && !picked.deleted && !picked.mediaId && Date.now() - Date.parse(picked.at) < 15 * 60_000}
           canDelete={!!api.remove && picked.mine && !picked.deleted}
           onClose={() => setPicked(null)}
           onReact={e => { const m = picked; setPicked(null); react(m, m.reactions?.find(x => x.mine)?.emoji === e ? null : e); }}
           onReply={() => { setReplying(picked); setPicked(null); }}
-          onCopy={() => { void navigator.clipboard?.writeText(picked.body); setPicked(null); say('Copied'); }}
+          onCopy={() => { void navigator.clipboard?.writeText(shownText(picked.body)); setPicked(null); say('Copied'); }}
           onEdit={() => { setEditing(picked); setEditText(picked.body); setPicked(null); }}
           onDelete={() => { const m = picked; setPicked(null); void act(() => api.remove!(m.id), 'Message deleted').then(load); }} />
       )}
@@ -906,7 +940,7 @@ export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView
                     </span>
                     <span className="flex items-center gap-2">
                       <span className={`flex-1 min-w-0 text-[13px] flex items-center gap-1.5 ${t.unread ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>
-                        <span className="truncate">{t.lastMine ? '✓ ' : ''}{t.lastBody}</span>
+                        <span className="truncate">{t.lastMine ? '✓ ' : ''}{shownText(t.lastBody ?? '')}</span>
                       </span>
                       {isMuted(t) && <span aria-label="Muted" className="text-xs">🔕</span>}
                       {t.pinned && <span aria-label="Pinned" className="text-xs">📌</span>}

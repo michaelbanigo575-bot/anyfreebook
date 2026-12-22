@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { FocusPopup } from '@/components/ShareSheet';
+import { shownText } from '@/lib/chat/stickers';
 
 export const QUICK = ['❤️', '😂', '🔥', '👏', '😮', '🙏'] as const;
 type Reaction = { emoji: string; total: number; mine: boolean };
@@ -9,23 +10,34 @@ type Reaction = { emoji: string; total: number; mine: boolean };
 /** Tap opens options, double-tap sends a heart, swipe right replies. Keyboard users press Enter for options. */
 export function useBubbleGestures(on: { tap: () => void; double: () => void; swipe: () => void }) {
   const start = useRef<{ x: number; y: number } | null>(null);
+  const moved = useRef(false);
+  const far = useRef(0);
   const lastTap = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [dx, setDx] = useState(0);
+  const reset = () => { start.current = null; far.current = 0; setDx(0); };
   return {
     style: dx ? { transform: `translateX(${dx}px)`, transition: 'none' } : undefined,
     dx,
     handlers: {
-      onPointerDown: (e: React.PointerEvent) => { start.current = { x: e.clientX, y: e.clientY }; },
-      onPointerMove: (e: React.PointerEvent) => {
+      onPointerDown: (e: React.PointerEvent) => { start.current = { x: e.clientX, y: e.clientY }; moved.current = false; far.current = 0; },
+      onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
         if (!start.current) return;
         const x = e.clientX - start.current.x, y = Math.abs(e.clientY - start.current.y);
-        if (x > 6 && y < 30) setDx(Math.min(x, 80));
+        if (Math.abs(x) > 10 || y > 10) moved.current = true;
+        if (far.current || (x > 8 && x > y * 1.4)) {
+          // keep hearing the finger even after it slides off the bubble
+          if (!far.current) e.currentTarget.setPointerCapture(e.pointerId);
+          far.current = Math.max(1, Math.min(x, 80));
+          setDx(far.current);
+        }
       },
       onPointerUp: () => {
-        const was = dx; start.current = null; setDx(0);
+        if (!start.current) return;
+        const was = far.current;
+        reset();
         if (was > 55) { navigator.vibrate?.(10); on.swipe(); return; }
-        if (was > 6) return;
+        if (moved.current) return;
         const now = Date.now();
         if (now - lastTap.current < 280) {
           if (timer.current) clearTimeout(timer.current);
@@ -34,7 +46,7 @@ export function useBubbleGestures(on: { tap: () => void; double: () => void; swi
         lastTap.current = now;
         timer.current = setTimeout(on.tap, 280);
       },
-      onPointerCancel: () => { start.current = null; setDx(0); },
+      onPointerCancel: reset,
       onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); on.tap(); } },
     },
   };
@@ -122,7 +134,7 @@ export function ChatSearch({ items, prefix, onClose }: { items: { id: number; bo
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => { box.current?.focus(); }, []);
   const needle = q.trim().toLowerCase();
-  const hits = needle.length < 2 ? [] : items.filter(m => m.body.toLowerCase().includes(needle)).map(m => m.id).reverse();
+  const hits = needle.length < 2 ? [] : items.filter(m => shownText(m.body).toLowerCase().includes(needle)).map(m => m.id).reverse();
   useEffect(() => {
     document.querySelectorAll('.search-hit').forEach(el => el.classList.remove('search-hit'));
     const id = hits[at];

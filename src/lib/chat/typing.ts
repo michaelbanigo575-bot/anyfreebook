@@ -9,7 +9,9 @@ const tab = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.ran
  * "typing…" through a live broadcast: nothing is stored. Each open chat or group gets its own room.
  * ping() is cheap to call on every key press; it sends at most once every 2.5 seconds.
  */
-export function useTyping(room: string | null, name: string) {
+export function useTyping(room: string | null, name: string, onNew?: () => void) {
+  const arrived = useRef(onNew);
+  useEffect(() => { arrived.current = onNew; });
   const [who, setWho] = useState<Record<string, { name: string; until: number }>>({});
   const channel = useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null);
   const last = useRef(0);
@@ -26,7 +28,7 @@ export function useTyping(room: string | null, name: string) {
         if (p.stop) delete next[p.from]; else next[p.from] = { name: String(p.name || 'Someone').slice(0, 40), until: Date.now() + 5000 };
         return next;
       });
-    }).subscribe();
+    }).on('broadcast', { event: 'sent' }, () => { if (document.visibilityState === 'visible') arrived.current?.(); }).subscribe();
     channel.current = ch;
     const sweep = setInterval(() => setWho(w => {
       const now = Date.now();
@@ -43,8 +45,11 @@ export function useTyping(room: string | null, name: string) {
     void channel.current?.send({ type: 'broadcast', event: 'typing', payload: { from: tab, name, stop } });
   }, [name]);
 
+  /** Tells the others to fetch now. It carries no message text. */
+  const announce = useCallback(() => { void channel.current?.send({ type: 'broadcast', event: 'sent', payload: {} }); }, []);
+
   const names = Object.values(who).map(w => w.name);
-  return { typing: names, ping };
+  return { typing: names, ping, announce };
 }
 
 /** "5 min ago", "today at 14:05", "yesterday", or a date. */

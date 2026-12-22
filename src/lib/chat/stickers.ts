@@ -6,8 +6,8 @@ export type Eyes = 'open' | 'shut' | 'sleep' | 'star' | 'wink' | 'love';
 export type Mouth = 'smile' | 'joy' | 'o' | 'sad' | 'hm' | 'kiss';
 export type Extra = 'cap' | 'glass' | 'pencil' | 'bulb' | 'aplus' | 'cup' | 'moon' | 'q' | 'stack' | 'heart' | 'hearts' | 'rose';
 export type Tone = 'yellow' | 'green' | 'blue' | 'pink' | 'violet' | 'orange';
-export type Shape = 'egg' | 'blob' | 'orange' | 'cup' | 'frog' | 'star';
-export type Mood = 'hi' | 'haha' | 'love' | 'sad' | 'wow';
+export type Shape = 'egg' | 'blob' | 'orange' | 'cup' | 'frog' | 'star' | 'cat' | 'cloud' | 'heart' | 'bulb';
+export type Mood = 'hi' | 'haha' | 'love' | 'sad' | 'wow' | 'hype' | 'pray' | 'food' | 'party' | 'night';
 /** A sticker with a `shape` is a mood cartoon with its word written across it; without one it is the little book. */
 export type Sticker = { id: string; label: string; tone: Tone; eyes: Eyes; mouth: Mouth; extras?: readonly Extra[]; shape?: Shape; mood?: Mood };
 export type StickerKind = 'sticker' | 'emoji';
@@ -92,6 +92,26 @@ export const MOODS: readonly Sticker[] = [
   toon('wow', 'weldon', 'Weldone', 'cup', 'star', 'joy'),
 ];
 
+// More of each mood: the same ten cartoons take turns, each with its own face and word.
+const SHAPE_LIST: readonly Shape[] = ['cat', 'cloud', 'heart', 'bulb', 'egg', 'blob', 'orange', 'cup', 'frog', 'star'];
+const MORE: Record<Mood, { eyes: readonly Eyes[]; mouth: readonly Mouth[]; words: readonly string[] }> = {
+  hi: { eyes: ['shut', 'open', 'wink'], mouth: ['joy', 'smile'], words: ['Good day', 'How body?', 'Long time', 'Hey you', 'E kaaro', 'Sannu', 'Nnoo', 'Bawo ni', 'Wassup', 'Am here', 'Come online', 'Bye bye'] },
+  haha: { eyes: ['shut', 'wink'], mouth: ['joy'], words: ['Lmao', 'I die', 'Stop am', 'You funny', 'Hehehe', 'Abeg stop', 'See gobe', 'Crying', 'Weak', 'No be small'] },
+  love: { eyes: ['love', 'shut', 'wink'], mouth: ['smile', 'kiss', 'joy'], words: ['I dey for you', 'Ife mi', 'Nkem', 'Babe', 'Hug me', 'Only you', 'My heart', 'Cutie', 'Thinking of u', 'Be mine', 'Ololufe', 'Forever'] },
+  sad: { eyes: ['open', 'sleep'], mouth: ['sad', 'hm'], words: ['I am tired', 'E pain me', 'Why na', 'No vex', 'Forgive me', 'Lonely', 'Sick o', 'Broke', 'Stressed', 'E no easy'] },
+  wow: { eyes: ['star', 'open'], mouth: ['o', 'joy'], words: ['Ehen!', 'Big one', 'Serious?', 'Gbam!', 'Correct', 'Mad o', 'No way', 'Legend', 'Top class', 'Sweet one'] },
+  hype: { eyes: ['star', 'open', 'wink'], mouth: ['joy', 'smile'], words: ['We move', 'You got this', 'Study time', 'No sleep', 'Focus', 'Read am', 'A1 loading', 'Exam ready', 'CBT king', 'Pass mark', 'Distinction', 'Go again', 'Carry on', 'I go pass', 'Scholar', 'First class'] },
+  pray: { eyes: ['shut'], mouth: ['smile'], words: ['Amen', 'God abeg', 'Insha Allah', 'Praying', 'Blessings', 'Thank God', 'All the best', 'God dey', 'Success', 'By grace'] },
+  food: { eyes: ['shut', 'love', 'open'], mouth: ['joy', 'o', 'smile'], words: ['Food time', 'Jollof', 'Am hungry', 'Chop first', 'Garri time', 'Suya', 'Send food', 'Indomie', 'Puff puff', 'Zobo'] },
+  party: { eyes: ['star', 'shut', 'wink'], mouth: ['joy'], words: ['Congrats', 'Happy bday', 'Turn up', 'We outside', 'Cheers', 'Winner', 'Graduate', 'Owambe', 'TGIF', 'Weekend', 'Xmas time', 'New year'] },
+  night: { eyes: ['sleep', 'shut'], mouth: ['smile', 'o'], words: ['Sleep well', 'Zzz', 'Nighty', 'Dream big', 'Odaro', 'Rest now', 'Tomorrow', 'Bed time'] },
+};
+const EXTRA_MOODS: Sticker[] = (Object.keys(MORE) as Mood[]).flatMap((mood, m) => MORE[mood].words.map((word, i) => {
+  const set = MORE[mood];
+  return toon(mood, 'm' + mood + word.toLowerCase().replace(/[^a-z]/g, ''), word, SHAPE_LIST[(i + m) % SHAPE_LIST.length], set.eyes[i % set.eyes.length], set.mouth[i % set.mouth.length]);
+}));
+export const ALL_MOODS: readonly Sticker[] = [...MOODS, ...EXTRA_MOODS];
+
 /** The first book stickers, offered again with the Study set. */
 export const CLASSICS: readonly Sticker[] = [
   art('nowahala', 'No wahala', 'green', 'shut', 'smile'),
@@ -104,7 +124,7 @@ export const stickerCode = (kind: StickerKind, id: string) => `[${kind}:${id}]`;
 export function parseSticker(body: string | null | undefined): { kind: StickerKind; sticker: Sticker } | null {
   const m = /^\[(sticker|emoji):([a-z]+)\]$/.exec(body ?? '');
   const own = m?.[1] === 'emoji' ? EMOJIS : STICKERS;
-  const sticker = m && [...own, ...STICKERS, ...LOVE, ...MOODS, ...CLASSICS].find(s => s.id === m[2]);
+  const sticker = m && [...own, ...STICKERS, ...LOVE, ...ALL_MOODS, ...CLASSICS].find(s => s.id === m[2]);
   return sticker ? { kind: m![1] as StickerKind, sticker } : null;
 }
 

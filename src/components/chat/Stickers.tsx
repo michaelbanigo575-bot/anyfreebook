@@ -1,5 +1,6 @@
 'use client';
 
+import { Alive, stickerEffect } from './Alive';
 import type { Extra, Eyes, Mouth, Shape, Sticker, StickerKind, Tone } from '@/lib/chat/stickers';
 
 const INK = '#3b2f4a';
@@ -67,9 +68,13 @@ const SHAPES: Record<Shape, React.ReactNode> = {
   orange: <><ellipse cx="50" cy="50" rx="39" ry="35" fill="#ff7a45" {...OUT} /><path d="M50 15q4-12 16-10q-3 11-16 10z" fill="#2fbf5f" {...OUT} /></>,
   cup: <><path d="M76 40q20 2 2 26" fill="none" {...OUT} /><path d="M18 28h62v28q-2 28-31 28t-31-28z" fill="#fff3df" {...OUT} /><ellipse cx="49" cy="28" rx="31" ry="7" fill="#8a5a36" {...OUT} /></>,
   frog: <><circle cx="31" cy="30" r="14" fill="#35d06f" {...OUT} /><circle cx="69" cy="30" r="14" fill="#35d06f" {...OUT} /><path d="M10 58q0-32 40-32t40 32q-4 22-40 22t-40-22z" fill="#35d06f" {...OUT} /></>,
+  cat: <><path d="M14 40l4-32 24 17h16l24-17 4 32q10 40-36 42q-46-2-36-42z" fill="#ffb86b" {...OUT} /></>,
+  cloud: <path d="M24 78q-20-2-16-22q2-14 18-13q0-28 27-28q22 0 25 22q20 0 19 21q-1 20-22 20z" fill="#bfe3ff" {...OUT} />,
+  heart: <path d="M50 86C-2 58 2 14 28 14q16 0 22 15q6-15 22-15c26 0 30 44-22 72z" fill="#ff8fb1" {...OUT} />,
+  bulb: <><path d="M50 8q34 2 34 34q0 16-16 28v12H32V70Q16 58 16 42Q16 10 50 8z" fill="#ffe45c" {...OUT} /></>,
   star: <path d="M50 4l13 19 24-4-8 22 19 14-23 8 3 24-21-12-19 14-4-23-25-4 18-16-10-22 23 4z" fill="#ffb422" {...OUT} />,
 };
-const WORD: Record<NonNullable<Sticker['mood']>, string> = { hi: '#e8590c', haha: '#1971c2', love: '#d6336c', sad: '#4263eb', wow: '#e03131' };
+const WORD: Record<NonNullable<Sticker['mood']>, string> = { hi: '#e8590c', haha: '#1971c2', love: '#d6336c', sad: '#4263eb', wow: '#e03131', hype: '#2b8a3e', pray: '#7048e8', food: '#c2410c', party: '#c2255c', night: '#364fc7' };
 
 /** A mood cartoon with its word. */
 export function Toon({ sticker, size }: { sticker: Sticker; size: number }) {
@@ -83,10 +88,12 @@ export function Toon({ sticker, size }: { sticker: Sticker; size: number }) {
 }
 
 /** A sent sticker or emoji, shown without a bubble. */
-export function StickerArt({ kind, sticker }: { kind: StickerKind; sticker: Sticker }) {
+export function StickerArt({ kind, sticker, play }: { kind: StickerKind; sticker: Sticker; play?: boolean }) {
   return (
     <span role="img" aria-label={`${kind === 'sticker' ? 'Sticker' : 'Emoji'}: ${sticker.label}`} className="inline-flex flex-col items-center">
-      {sticker.shape ? <Toon sticker={sticker} size={140} /> : <BookFace sticker={sticker} size={kind === 'sticker' ? 132 : 72} />}
+      <Alive id={sticker.id} effect={stickerEffect(sticker)} play={play}>
+        {sticker.shape ? <Toon sticker={sticker} size={140} /> : <BookFace sticker={sticker} size={kind === 'sticker' ? 132 : 72} />}
+      </Alive>
       {kind !== 'emoji' && !sticker.shape && <span aria-hidden className="text-[13px] font-semibold text-[var(--text)]">{sticker.label}</span>}
     </span>
   );

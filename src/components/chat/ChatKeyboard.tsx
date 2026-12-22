@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CLASSICS, EMOJIS, LOVE, MOODS, STICKERS, recentEmojis, recentFirst, remember, rememberEmoji, stickerCode, type Mood, type Sticker } from '@/lib/chat/stickers';
+import { ALL_MOODS, CLASSICS, EMOJIS, LOVE, STICKERS, recentEmojis, recentFirst, remember, rememberEmoji, stickerCode, type Mood, type Sticker } from '@/lib/chat/stickers';
 import { SECTIONS, findEmojis } from '@/lib/chat/emojiSet';
 import { BookFace, Toon } from './Stickers';
+import { Alive, emojiEffect } from './Alive';
 
 const FONT_ID = 'noto-emoji-font';
 export const EMOJI_FONT = "'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif";
@@ -19,9 +20,9 @@ export function useEmojiFont() {
 }
 
 /** One to three emojis sent on their own. */
-export function BigEmoji({ text }: { text: string }) {
+export function BigEmoji({ text, play }: { text: string; play?: boolean }) {
   useEmojiFont();
-  return <p className="leading-tight" style={{ fontSize: 46, fontFamily: EMOJI_FONT }}>{text}</p>;
+  return <p className="leading-tight" style={{ fontSize: 46, fontFamily: EMOJI_FONT }}><Alive id={text} effect={emojiEffect(text)} play={play}>{text}</Alive></p>;
 }
 
 const TONES = ['', '\u{1F3FB}', '\u{1F3FC}', '\u{1F3FD}', '\u{1F3FE}', '\u{1F3FF}'];
@@ -30,7 +31,7 @@ const takesTone = (e: string) => /^\p{Emoji_Modifier_Base}\uFE0F?$/u.test(e);
 type StickerSet = Mood | 'study' | 'booklove' | 'faces';
 const CHIPS: { id: StickerSet; label: string }[] = [
   { id: 'study', label: '📚 Study' }, { id: 'booklove', label: '💕 Romance' }, { id: 'faces', label: '📖 Book faces' },
-  { id: 'hi', label: '👋 Hi' }, { id: 'haha', label: '😂 Haha' }, { id: 'love', label: '❤️ Love' }, { id: 'sad', label: '😢 Sad' }, { id: 'wow', label: '😮 Wow' },
+  { id: 'hi', label: '👋 Hi' }, { id: 'haha', label: '😂 Haha' }, { id: 'love', label: '❤️ Love' }, { id: 'sad', label: '😢 Sad' }, { id: 'wow', label: '😮 Wow' }, { id: 'hype', label: '💪 Hype' }, { id: 'pray', label: '🙏 Pray' }, { id: 'food', label: '🍲 Food' }, { id: 'party', label: '🎉 Party' }, { id: 'night', label: '🌙 Night' },
 ];
 const TAB_ICONS = [{ id: 'recents', name: 'Recents', icon: '🕘' }, ...SECTIONS];
 
@@ -64,7 +65,7 @@ export function ChatKeyboard({ onEmoji, onSticker, onDelete }: { onEmoji: (e: st
   );
   const sections = useMemo(() => [{ id: 'recents', name: 'Recents', list: recents }, ...SECTIONS].filter(s => s.list.length), [recents]);
   const found = search ? findEmojis(search) : null;
-  const stickers: readonly Sticker[] = mood === 'study' || mood === 'booklove' || mood === 'faces' ? books[mood] : MOODS.filter(s => s.mood === mood);
+  const stickers: readonly Sticker[] = mood === 'study' || mood === 'booklove' || mood === 'faces' ? books[mood] : ALL_MOODS.filter(s => s.mood === mood);
 
   const jump = (id: string) => {
     setSearch(null); setActive(id);

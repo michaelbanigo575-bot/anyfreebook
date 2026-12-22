@@ -816,3 +816,27 @@ button:not(:disabled):active, [role="button"]:active { opacity: 0.75; }
 @keyframes beat { 0% { transform: scale(1); } 35% { transform: scale(1.28); } 100% { transform: scale(1); } }
 .beat { animation: beat .3s ease-out; }
 @media (prefers-reduced-motion: reduce) { .heart-float, .tab-ind, .beat { animation: none; } .heart-float { opacity: 0; } }
+
+/* chat: a sticker or emoji comes alive once when it is sent or arrives */
+.fx { display: inline-block; animation: 1.5s ease both; transform-origin: 50% 85%; }
+.fx-pop { animation-name: fxPop; }
+.fx-beat { animation-name: fxBeat; }
+.fx-shake { animation-name: fxShake; }
+.fx-droop { animation-name: fxDroop; }
+.fx-zoom { animation-name: fxZoom; }
+.fx-wave { animation-name: fxWave; }
+.fx-party { animation-name: fxParty; }
+.fx-fire { animation-name: fxFire; }
+.fx-float { animation-name: fxFloat; }
+.fx-bit { position: absolute; bottom: 45%; font-size: 18px; line-height: 1; opacity: 0; animation: fxBit 1.3s ease-out both; }
+@keyframes fxPop { 0% { transform: scale(.2); } 25% { transform: scale(1.25); } 40% { transform: scale(.92); } 55%, 100% { transform: scale(1); } }
+@keyframes fxBeat { 0% { transform: scale(.3); } 20%, 50%, 80% { transform: scale(1.2); } 35%, 65%, 100% { transform: scale(1); } }
+@keyframes fxShake { 0% { transform: scale(.3); } 20% { transform: scale(1.1) rotate(-12deg); } 32%, 56%, 80% { transform: rotate(12deg) translateY(-4px); } 44%, 68% { transform: rotate(-12deg); } 100% { transform: none; } }
+@keyframes fxDroop { 0% { transform: translateY(-18px); opacity: 0; } 30% { opacity: 1; transform: none; } 60% { transform: scale(1.08, .86); } 100% { transform: none; } }
+@keyframes fxZoom { 0% { transform: scale(0) rotate(-180deg); } 45% { transform: scale(1.35) rotate(8deg); } 65% { transform: scale(.9); } 100% { transform: none; } }
+@keyframes fxWave { 0% { transform: translateX(40px) scale(.5); } 30% { transform: rotate(-16deg); } 45%, 75% { transform: rotate(14deg); } 60%, 90% { transform: rotate(-10deg); } 100% { transform: none; } }
+@keyframes fxParty { 0% { transform: scale(.3); } 25% { transform: translateY(-22px) scale(1.15); } 45% { transform: scale(1.1, .85); } 65% { transform: translateY(-10px); } 85%, 100% { transform: none; } }
+@keyframes fxFire { 0% { transform: scale(.3); } 20%, 40%, 60%, 80% { transform: scale(1.12, 1.22); } 30%, 50%, 70% { transform: scale(1.05, .96); } 100% { transform: none; } }
+@keyframes fxFloat { 0% { transform: translateY(20px); opacity: 0; } 35% { opacity: 1; transform: translateY(-6px); } 65% { transform: translateY(3px); } 100% { transform: none; } }
+@keyframes fxBit { 0% { opacity: 0; transform: translateY(0) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-56px) scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { .fx { animation: none; } .fx-bit { display: none; } }

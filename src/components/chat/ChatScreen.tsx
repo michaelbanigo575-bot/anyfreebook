@@ -52,7 +52,7 @@ function DmBubble({ m, name, quoted, first, last, fresh, burst, read, onTap, onH
 }) {
   const g = useBubbleGestures({ tap: onTap, double: onHeart, swipe: onSwipe });
   const art = m.deleted || m.mediaId ? null : parseSticker(m.body);
-  const big = !m.deleted && !m.mediaId && m.replyTo == null && isBigEmoji(m.body);
+  const big = !m.deleted && !m.mediaId && isBigEmoji(m.body);
   return (
     <div id={`msg-${m.id}`} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${first ? 'pt-2' : ''} ${fresh ? 'msg-in' : ''}`}>
       <div className="relative flex max-w-[80%] items-center">
@@ -61,14 +61,14 @@ function DmBubble({ m, name, quoted, first, last, fresh, burst, read, onTap, onH
           className={`${art || big ? 'text-[var(--text-muted)]' : `bub ${m.mine ? 'bub-out' : 'bub-in'} ${last ? 'tail' : ''} ${first ? '' : 'joined'} px-3 py-1.5`} relative mt-0.5 select-none touch-pan-y text-left`}>
           {m.replyTo != null && (
             <button type="button" onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onJump(m.replyTo!); }}
-              className={`mb-1 block w-full rounded-lg border-l-[3px] px-2 py-1 text-left text-xs line-clamp-2 ${m.mine ? 'border-white/80 bg-white/15 text-white/90' : 'border-[var(--primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
+              className={`mb-1 block w-full rounded-lg border-l-[3px] px-2 py-1 text-left text-xs line-clamp-2 ${m.mine && !art && !big ? 'border-white/80 bg-white/15 text-white/90' : 'border-[var(--primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
               {quoted ? <><span className="font-semibold">{quoted.mine ? 'You' : name}</span><br />{shownText(quoted.body)}</> : 'An earlier message'}
             </button>
           )}
           {m.deleted ? <p className="text-[14px] italic opacity-75">Message deleted</p>
             : m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div>
-            : art ? <StickerArt {...art} />
-            : big ? <BigEmoji text={m.body} />
+            : art ? <StickerArt {...art} play={fresh} />
+            : big ? <BigEmoji text={m.body} play={fresh} />
             : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
           {!art && !m.mediaId && !(m as { deleted?: boolean }).deleted && <LinkCard body={m.body} mine={m.mine} />}
           <p className="bub-meta text-right text-[11px]"><span title={exactTime(m.at)}>{m.edited && !m.deleted ? 'edited · ' : ''}{chatTime(m.at)}</span>{m.mine && <span className={`tick ${read ? 'read' : ''}`} aria-label={read ? 'Read' : 'Sent'}>{read ? ' ✓✓' : ' ✓'}</span>}</p>
@@ -226,8 +226,8 @@ export function Composer({ limit, label, placeholder, onSend, media, draftKey, o
     <div className="mt-1 flex flex-col items-end gap-1" role="status">
       {waiting.map((w, i) => {
         const art = parseSticker(w.body);
-        return art ? <div key={i} className="msg-in"><StickerArt {...art} /></div>
-          : isBigEmoji(w.body) ? <div key={i} className="msg-in"><BigEmoji text={w.body} /></div>
+        return art ? <div key={i} className="msg-in"><StickerArt {...art} play /></div>
+          : isBigEmoji(w.body) ? <div key={i} className="msg-in"><BigEmoji text={w.body} play /></div>
           : <p key={i} className="bub bub-out msg-in max-w-[80%] whitespace-pre-wrap break-words px-3 py-1.5 text-left" style={{ fontSize: 'var(--chat-text, 15px)' }}>{w.body}</p>;
       })}
       {!failed && <p className="text-[12px] text-[var(--text-muted)]">🕓 {typeof navigator !== 'undefined' && !navigator.onLine ? `You’re offline. ${waiting.length === 1 ? 'This sends' : 'These send'} when you’re back.` : 'Sending…'}</p>}

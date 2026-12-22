@@ -32,21 +32,22 @@ function GroupBubble({ m, quoted, showName, last, fresh, tone, onTap, onHeart, o
 }) {
   const g = useBubbleGestures({ tap: onTap, double: onHeart, swipe: onSwipe });
   const art = m.mediaId || (m as { deleted?: boolean }).deleted ? null : parseSticker(m.body);
+  const big = !m.mediaId && !(m as { deleted?: boolean }).deleted && isBigEmoji(m.body);
   return (
     <div id={`gmsg-${m.id}`} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${showName ? 'pt-2' : ''} ${fresh ? 'msg-in' : ''}`}>
       <div className="relative flex max-w-[85%] items-center">
         {g.dx > 0 && <span aria-hidden className="absolute -left-7 text-[var(--primary)]" style={{ opacity: g.dx / 55 }}>↩</span>}
         <div role="button" tabIndex={0} aria-label={`${m.mine ? 'You' : m.sender}: ${shownText(m.body)}. Options`} {...g.handlers} style={g.style}
-          className={`${art ? 'text-[var(--text-muted)]' : `bub ${m.mine ? 'bub-out' : 'bub-in'} ${last ? 'tail' : ''} ${showName ? '' : 'joined'} px-3 py-1.5`} relative mt-0.5 min-w-0 select-none touch-pan-y text-left`}>
+          className={`${art || big ? 'text-[var(--text-muted)]' : `bub ${m.mine ? 'bub-out' : 'bub-in'} ${last ? 'tail' : ''} ${showName ? '' : 'joined'} px-3 py-1.5`} relative mt-0.5 min-w-0 select-none touch-pan-y text-left`}>
           {showName && !m.mine && <span className="block text-[12px] font-bold" style={{ color: tone }}>{m.sender}</span>}
           {m.replyTo !== null && (
             <button type="button" onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onJump(m.replyTo!); }}
-              className={`mb-1 block w-full rounded-lg border-l-[3px] px-2 py-1 text-left text-xs line-clamp-2 break-words ${m.mine ? 'border-white/80 bg-white/15 text-white/90' : 'border-[var(--primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
+              className={`mb-1 block w-full rounded-lg border-l-[3px] px-2 py-1 text-left text-xs line-clamp-2 break-words ${m.mine && !art && !big ? 'border-white/80 bg-white/15 text-white/90' : 'border-[var(--primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
               {quoted ? <><span className="font-semibold">{quoted.mine ? 'You' : quoted.sender}</span><br />{shownText(quoted.body)}</> : 'An earlier or removed message'}
             </button>
           )}
           {/* plain text only: links are never turned into something you can tap by accident */}
-          {m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : art ? <StickerArt {...art} /> : isBigEmoji(m.body) ? <BigEmoji text={m.body} /> : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
+          {m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : art ? <StickerArt {...art} play={fresh} /> : big ? <BigEmoji text={m.body} play={fresh} /> : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
           {!art && !m.mediaId && !(m as { deleted?: boolean }).deleted && <LinkCard body={m.body} mine={m.mine} />}
           <p className="bub-meta text-right text-[11px]"><span title={exactTime(m.at)}>{m.edited ? 'edited · ' : ''}{chatTime(m.at)}</span></p>
         </div>

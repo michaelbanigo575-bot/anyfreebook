@@ -5,6 +5,7 @@ import { ALL_MOODS, CLASSICS, EMOJIS, LOVE, STICKERS, recentEmojis, recentFirst,
 import { SECTIONS, findEmojis } from '@/lib/chat/emojiSet';
 import { BookFace, Toon } from './Stickers';
 import { Alive, emojiEffect } from './Alive';
+import { ActingEmoji } from './ActingEmoji';
 
 const FONT_ID = 'noto-emoji-font';
 export const EMOJI_FONT = "'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif";
@@ -22,7 +23,12 @@ export function useEmojiFont() {
 /** One to three emojis sent on their own. */
 export function BigEmoji({ text, play }: { text: string; play?: boolean }) {
   useEmojiFont();
-  return <p className="leading-tight" style={{ fontSize: 46, fontFamily: EMOJI_FONT }}><Alive id={text} effect={emojiEffect(text)} play={play}>{text}</Alive></p>;
+  const parts = [...new Intl.Segmenter().segment(text.trim())].map(p => p.segment);
+  return (
+    <p className="leading-tight" style={{ fontSize: 46, fontFamily: EMOJI_FONT }}>
+      {!play ? text : parts.map((e, i) => <ActingEmoji key={i} emoji={e} fallback={<Alive id={`${i}${text}`} effect={emojiEffect(e)} play>{e}</Alive>} />)}
+    </p>
+  );
 }
 
 const TONES = ['', '\u{1F3FB}', '\u{1F3FC}', '\u{1F3FD}', '\u{1F3FE}', '\u{1F3FF}'];

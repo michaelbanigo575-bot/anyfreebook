@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LOVE, MOODS, STICKERS, recentEmojis, recentFirst, remember, rememberEmoji, stickerCode, type Mood, type Sticker } from '@/lib/chat/stickers';
+import { CLASSICS, EMOJIS, LOVE, MOODS, STICKERS, recentEmojis, recentFirst, remember, rememberEmoji, stickerCode, type Mood, type Sticker } from '@/lib/chat/stickers';
 import { SECTIONS, findEmojis } from '@/lib/chat/emojiSet';
 import { BookFace, Toon } from './Stickers';
 
@@ -27,8 +27,10 @@ export function BigEmoji({ text }: { text: string }) {
 const TONES = ['', '\u{1F3FB}', '\u{1F3FC}', '\u{1F3FD}', '\u{1F3FE}', '\u{1F3FF}'];
 // a hand or a person on their own can take a skin tone; joined emojis are left as they are
 const takesTone = (e: string) => /^\p{Emoji_Modifier_Base}\uFE0F?$/u.test(e);
-const CHIPS: { id: Mood | 'study'; label: string }[] = [
-  { id: 'hi', label: '👋 Hi' }, { id: 'haha', label: '😂 Haha' }, { id: 'love', label: '❤️ Love' }, { id: 'sad', label: '😢 Sad' }, { id: 'wow', label: '😮 Wow' }, { id: 'study', label: '📚 Study' },
+type StickerSet = Mood | 'study' | 'booklove' | 'faces';
+const CHIPS: { id: StickerSet; label: string }[] = [
+  { id: 'study', label: '📚 Study' }, { id: 'booklove', label: '💕 Romance' }, { id: 'faces', label: '📖 Book faces' },
+  { id: 'hi', label: '👋 Hi' }, { id: 'haha', label: '😂 Haha' }, { id: 'love', label: '❤️ Love' }, { id: 'sad', label: '😢 Sad' }, { id: 'wow', label: '😮 Wow' },
 ];
 const TAB_ICONS = [{ id: 'recents', name: 'Recents', icon: '🕘' }, ...SECTIONS];
 
@@ -36,9 +38,9 @@ export function ChatKeyboard({ onEmoji, onSticker, onDelete }: { onEmoji: (e: st
   useEmojiFont();
   const [mode, setMode] = useState<'emoji' | 'sticker'>('emoji');
   const [search, setSearch] = useState<string | null>(null);
-  const [mood, setMood] = useState<Mood | 'study'>('hi');
+  const [mood, setMood] = useState<StickerSet>('study');
   const [recents] = useState(recentEmojis);
-  const [books] = useState(() => recentFirst([...STICKERS, ...LOVE]));
+  const [books] = useState(() => ({ study: recentFirst([...STICKERS, ...CLASSICS]), booklove: recentFirst(LOVE), faces: recentFirst(EMOJIS) }));
   const [active, setActive] = useState('recents');
   const [toneFor, setToneFor] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -62,7 +64,7 @@ export function ChatKeyboard({ onEmoji, onSticker, onDelete }: { onEmoji: (e: st
   );
   const sections = useMemo(() => [{ id: 'recents', name: 'Recents', list: recents }, ...SECTIONS].filter(s => s.list.length), [recents]);
   const found = search ? findEmojis(search) : null;
-  const stickers: readonly Sticker[] = mood === 'study' ? books : [...MOODS.filter(s => s.mood === mood)];
+  const stickers: readonly Sticker[] = mood === 'study' || mood === 'booklove' || mood === 'faces' ? books[mood] : MOODS.filter(s => s.mood === mood);
 
   const jump = (id: string) => {
     setSearch(null); setActive(id);
@@ -110,8 +112,9 @@ export function ChatKeyboard({ onEmoji, onSticker, onDelete }: { onEmoji: (e: st
         {mode === 'sticker' ? (
           <div className="grid grid-cols-4 justify-items-center gap-y-2 pt-2 sm:grid-cols-5">
             {stickers.map(s => (
-              <button key={s.id} type="button" aria-label={s.label} onClick={() => { remember(s.id); onSticker(stickerCode('sticker', s.id)); }} className="transition-transform active:scale-90">
+              <button key={s.id} type="button" aria-label={s.label} onClick={() => { remember(s.id); onSticker(stickerCode(mood === 'faces' ? 'emoji' : 'sticker', s.id)); }} className="flex flex-col items-center transition-transform active:scale-90">
                 {s.shape ? <Toon sticker={s} size={80} /> : <BookFace sticker={s} size={76} />}
+                {!s.shape && mood !== 'faces' && <span className="text-[11px] text-[var(--text-muted)]">{s.label}</span>}
               </button>
             ))}
           </div>

@@ -92,8 +92,8 @@ export const MOODS: readonly Sticker[] = [
   toon('wow', 'weldon', 'Weldone', 'cup', 'star', 'joy'),
 ];
 
-/** Sent before the art changed: still shown, no longer offered. */
-const RETIRED: readonly Sticker[] = [
+/** The first book stickers, offered again with the Study set. */
+export const CLASSICS: readonly Sticker[] = [
   art('nowahala', 'No wahala', 'green', 'shut', 'smile'),
   art('omo', 'Omo!', 'orange', 'open', 'o'),
   art('goodnight', 'Good night', 'violet', 'sleep', 'smile', 'moon'),
@@ -104,7 +104,7 @@ export const stickerCode = (kind: StickerKind, id: string) => `[${kind}:${id}]`;
 export function parseSticker(body: string | null | undefined): { kind: StickerKind; sticker: Sticker } | null {
   const m = /^\[(sticker|emoji):([a-z]+)\]$/.exec(body ?? '');
   const own = m?.[1] === 'emoji' ? EMOJIS : STICKERS;
-  const sticker = m && [...own, ...STICKERS, ...LOVE, ...MOODS, ...RETIRED].find(s => s.id === m[2]);
+  const sticker = m && [...own, ...STICKERS, ...LOVE, ...MOODS, ...CLASSICS].find(s => s.id === m[2]);
   return sticker ? { kind: m![1] as StickerKind, sticker } : null;
 }
 

@@ -5,8 +5,7 @@ import { checkReply, buildPrompt, type Ask, type Reply } from './assistant';
 const MODELS = ['gemini-flash-lite-latest', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
 
 
-export async function askJson<T>(prompt: { system: string; user: string }, apiKey: string, check: (raw: unknown) => T | null): Promise<T | null> {
-  const started = Date.now();
+export async function askJson<T>(prompt: { system: string; user: string }, apiKey: string, check: (raw: unknown) => T | null, started = Date.now()): Promise<T | null> {
   for (const model of MODELS) {
     const left = 55_000 - (Date.now() - started);
     if (left < 8_000) break;
@@ -35,4 +34,38 @@ export async function askJson<T>(prompt: { system: string; user: string }, apiKe
   return null;
 }
 
-export const askModel = (ask: Ask, apiKey: string): Promise<Reply | null> => askJson(buildPrompt(ask), apiKey, raw => checkReply(raw, ask));
+// ANYFREEBOOK AI asks GPT-6 Luna (through Atlas Cloud) first: it costs far less. Gemini is the backup.
+const ATLAS_MODEL = 'openai/gpt-6-luna';
+
+async function askAtlas<T>(prompt: { system: string; user: string }, apiKey: string, check: (raw: unknown) => T | null): Promise<T | null> {
+  try {
+    const res = await fetch('https://api.atlascloud.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      // no temperature: this model refuses any value but its own
+      body: JSON.stringify({
+        model: ATLAS_MODEL, max_tokens: 8192, response_format: { type: 'json_object' },
+        messages: [{ role: 'system', content: prompt.system }, { role: 'user', content: prompt.user }],
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!res.ok) throw new Error(`Atlas ${res.status}`);
+    const data = await res.json();
+    const out: string = data?.choices?.[0]?.message?.content || '';
+    const reply = out ? check(JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1))) : null;
+    if (reply) return reply;
+    throw new Error('unusable reply');
+  } catch (err) {
+    console.error(`[ai] ${ATLAS_MODEL} failed:`, err instanceof Error ? err.message.slice(0, 120) : 'error');
+    return null;
+  }
+}
+
+export async function askModel(ask: Ask, keys: { atlas?: string; gemini?: string }): Promise<Reply | null> {
+  const prompt = buildPrompt(ask);
+  const check = (raw: unknown) => checkReply(raw, ask);
+  const started = Date.now();
+  const first = keys.atlas ? await askAtlas(prompt, keys.atlas, check) : null;
+  if (first || !keys.gemini) return first;
+  return askJson(prompt, keys.gemini, check, started);
+}

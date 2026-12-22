@@ -24,8 +24,8 @@ export async function POST(request: NextRequest) {
   const ask = readAsk(await request.json().catch(() => null));
   if (typeof ask === 'string') return reply({ code: ask }, 400);
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return reply({ code: 'ai:not-ready' }, 503);
+  const keys = { atlas: process.env.ATLAS_API_KEY, gemini: process.env.GEMINI_API_KEY };
+  if (!keys.atlas && !keys.gemini) return reply({ code: 'ai:not-ready' }, 503);
 
   const sb = createServiceClient();
   // the turn is taken before the AI is called; without a working limit nothing is spent
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
     return reply({ code: code || 'ai:not-ready' }, code ? 429 : 503);
   }
 
-  const answer = await askModel(ask, apiKey).catch(() => null);
+  const answer = await askModel(ask, keys).catch(() => null);
   if (!answer) {
     await sb.rpc('ai_give_back', { p_user: user.id });
     return reply({ code: 'ai:failed' }, 502);

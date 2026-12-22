@@ -19,7 +19,7 @@ import { PushSettings } from '@/components/PushSettings';
 import { Icon } from '@/components/icons';
 import { lastSeenText, useTyping } from '@/lib/chat/typing';
 import { createPortal } from 'react-dom';
-import { parseSticker, shownText } from '@/lib/chat/stickers';
+import { EMOJIS, parseSticker, shownText } from '@/lib/chat/stickers';
 import { useSwipeBack } from '@/lib/chat/swipeBack';
 import { BookFace, StickerArt, StickerTray } from './Stickers';
 import { chatTime, dayLabel, exactTime, listTime, sameDay } from '@/lib/time';
@@ -256,7 +256,7 @@ export function Composer({ limit, label, placeholder, onSend, media, draftKey, o
           />
           {draftKey && (
             <button type="button" onClick={() => { box.current?.blur(); setTray(t => !t); }} aria-expanded={tray} aria-label="Stickers and emojis" className="flex h-11 w-11 shrink-0 items-center justify-center">
-              <BookFace face="smile" color="#FFE45C" size={28} />
+              <BookFace sticker={EMOJIS[0]} size={34} />
             </button>
           )}
         </div>

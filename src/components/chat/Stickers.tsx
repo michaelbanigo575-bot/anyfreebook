@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import { EMOJIS, LOVE, STICKERS, recentFirst, remember, stickerCode, type Extra, type Eyes, type Mouth, type Sticker, type StickerKind, type Tone } from '@/lib/chat/stickers';
+import type { Extra, Eyes, Mouth, Shape, Sticker, StickerKind, Tone } from '@/lib/chat/stickers';
 
 const INK = '#3b2f4a';
 const line = { stroke: INK, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -61,38 +60,35 @@ export function BookFace({ sticker, size }: { sticker: Sticker; size: number }) 
   );
 }
 
+const OUT = { stroke: '#111', strokeWidth: 2.8, strokeLinejoin: 'round' as const };
+const SHAPES: Record<Shape, React.ReactNode> = {
+  egg: <><path d="M16 46q-6-36 34-34q38-4 36 34q14 24-20 30q-20 12-44-2q-22-8-6-28z" fill="#fff" {...OUT} /><circle cx="50" cy="52" r="27" fill="#ffc72e" {...OUT} /></>,
+  blob: <path d="M12 80q-4-70 38-70t38 70q-38 10-76 0z" fill="#a58bff" {...OUT} />,
+  orange: <><ellipse cx="50" cy="50" rx="39" ry="35" fill="#ff7a45" {...OUT} /><path d="M50 15q4-12 16-10q-3 11-16 10z" fill="#2fbf5f" {...OUT} /></>,
+  cup: <><path d="M76 40q20 2 2 26" fill="none" {...OUT} /><path d="M18 28h62v28q-2 28-31 28t-31-28z" fill="#fff3df" {...OUT} /><ellipse cx="49" cy="28" rx="31" ry="7" fill="#8a5a36" {...OUT} /></>,
+  frog: <><circle cx="31" cy="30" r="14" fill="#35d06f" {...OUT} /><circle cx="69" cy="30" r="14" fill="#35d06f" {...OUT} /><path d="M10 58q0-32 40-32t40 32q-4 22-40 22t-40-22z" fill="#35d06f" {...OUT} /></>,
+  star: <path d="M50 4l13 19 24-4-8 22 19 14-23 8 3 24-21-12-19 14-4-23-25-4 18-16-10-22 23 4z" fill="#ffb422" {...OUT} />,
+};
+const WORD: Record<NonNullable<Sticker['mood']>, string> = { hi: '#e8590c', haha: '#1971c2', love: '#d6336c', sad: '#4263eb', wow: '#e03131' };
+
+/** A mood cartoon with its word. */
+export function Toon({ sticker, size }: { sticker: Sticker; size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
+      {SHAPES[sticker.shape!]}
+      {EYES[sticker.eyes]}{MOUTHS[sticker.mouth]}
+      <text x="50" y="94" textAnchor="middle" fontSize={sticker.label.length > 9 ? 12 : sticker.label.length > 5 ? 15 : 20} fontWeight="900" fill={WORD[sticker.mood!]} stroke="#fff" strokeWidth="5" paintOrder="stroke">{sticker.label.toUpperCase()}</text>
+    </svg>
+  );
+}
+
 /** A sent sticker or emoji, shown without a bubble. */
 export function StickerArt({ kind, sticker }: { kind: StickerKind; sticker: Sticker }) {
   return (
     <span role="img" aria-label={`${kind === 'sticker' ? 'Sticker' : 'Emoji'}: ${sticker.label}`} className="inline-flex flex-col items-center">
-      <BookFace sticker={sticker} size={kind === 'sticker' ? 132 : 72} />
-      {kind !== 'emoji' && <span aria-hidden className="text-[13px] font-semibold text-[var(--text)]">{sticker.label}</span>}
+      {sticker.shape ? <Toon sticker={sticker} size={140} /> : <BookFace sticker={sticker} size={kind === 'sticker' ? 132 : 72} />}
+      {kind !== 'emoji' && !sticker.shape && <span aria-hidden className="text-[13px] font-semibold text-[var(--text)]">{sticker.label}</span>}
     </span>
   );
 }
 
-export function StickerTray({ onPick }: { onPick: (code: string) => void }) {
-  const [kind, setKind] = useState<'sticker' | 'love' | 'emoji'>('sticker');
-  const [lists] = useState(() => ({ sticker: recentFirst(STICKERS), love: recentFirst(LOVE), emoji: recentFirst(EMOJIS) }));
-  return (
-    <div className="sheet-pop mb-2 rounded-2xl bg-[var(--surface)] p-2">
-      <div className="flex justify-center gap-1">
-        {(['sticker', 'love', 'emoji'] as const).map(k => (
-          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}
-            className={`min-h-[36px] rounded-full px-4 text-xs font-semibold ${kind === k ? 'bg-[var(--bg-secondary)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>
-            {k === 'sticker' ? 'Stickers' : k === 'love' ? 'Love' : 'Emojis'}
-          </button>
-        ))}
-      </div>
-      <div className={`grid max-h-[40vh] justify-items-center gap-1 overflow-y-auto pt-2 ${kind === 'emoji' ? 'grid-cols-6' : 'grid-cols-4'}`}>
-        {lists[kind].map(s => (
-          <button key={s.id} type="button" aria-label={s.label} onClick={() => { remember(s.id); onPick(stickerCode(kind === 'emoji' ? 'emoji' : 'sticker', s.id)); }}
-            className="flex min-h-[48px] flex-col items-center rounded-xl p-1 transition-transform active:scale-90">
-            <BookFace sticker={s} size={kind === 'emoji' ? 46 : 68} />
-            {kind !== 'emoji' && <span className="text-[11px] text-[var(--text-muted)]">{s.label}</span>}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}

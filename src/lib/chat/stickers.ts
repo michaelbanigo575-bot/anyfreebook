@@ -6,7 +6,10 @@ export type Eyes = 'open' | 'shut' | 'sleep' | 'star' | 'wink' | 'love';
 export type Mouth = 'smile' | 'joy' | 'o' | 'sad' | 'hm' | 'kiss';
 export type Extra = 'cap' | 'glass' | 'pencil' | 'bulb' | 'aplus' | 'cup' | 'moon' | 'q' | 'stack' | 'heart' | 'hearts' | 'rose';
 export type Tone = 'yellow' | 'green' | 'blue' | 'pink' | 'violet' | 'orange';
-export type Sticker = { id: string; label: string; tone: Tone; eyes: Eyes; mouth: Mouth; extras?: readonly Extra[] };
+export type Shape = 'egg' | 'blob' | 'orange' | 'cup' | 'frog' | 'star';
+export type Mood = 'hi' | 'haha' | 'love' | 'sad' | 'wow';
+/** A sticker with a `shape` is a mood cartoon with its word written across it; without one it is the little book. */
+export type Sticker = { id: string; label: string; tone: Tone; eyes: Eyes; mouth: Mouth; extras?: readonly Extra[]; shape?: Shape; mood?: Mood };
 export type StickerKind = 'sticker' | 'emoji';
 
 const art = (id: string, label: string, tone: Tone, eyes: Eyes, mouth: Mouth, ...extras: Extra[]): Sticker => ({ id, label, tone, eyes, mouth, extras });
@@ -54,6 +57,41 @@ export const EMOJIS: readonly Sticker[] = [
   art('hearts', 'Hearts', 'yellow', 'open', 'joy', 'hearts'),
 ];
 
+const toon = (mood: Mood, id: string, label: string, shape: Shape, eyes: Eyes, mouth: Mouth): Sticker => ({ id, label, tone: 'yellow', eyes, mouth, shape, mood });
+
+export const MOODS: readonly Sticker[] = [
+  toon('hi', 'hello', 'Hello', 'egg', 'shut', 'joy'),
+  toon('hi', 'hidear', 'Hi dear', 'blob', 'open', 'smile'),
+  toon('hi', 'morning', 'Morning', 'cup', 'shut', 'smile'),
+  toon('hi', 'howfar', 'How far?', 'frog', 'wink', 'smile'),
+  toon('hi', 'welcome', 'Welcome', 'star', 'open', 'joy'),
+  toon('hi', 'comeread', 'Come read', 'orange', 'open', 'joy'),
+  toon('haha', 'haha', 'Haha', 'cup', 'shut', 'joy'),
+  toon('haha', 'dey', 'I dey laugh', 'egg', 'shut', 'joy'),
+  toon('haha', 'lol', 'LOL', 'blob', 'shut', 'joy'),
+  toon('haha', 'omoo', 'Omo!', 'orange', 'open', 'o'),
+  toon('haha', 'gotyou', 'Got you', 'frog', 'wink', 'joy'),
+  toon('haha', 'toofunny', 'Too funny', 'star', 'shut', 'joy'),
+  toon('love', 'myperson', 'My person', 'blob', 'love', 'smile'),
+  toon('love', 'loveyou', 'Love you', 'egg', 'love', 'joy'),
+  toon('love', 'sweet', 'Sweet', 'cup', 'shut', 'smile'),
+  toon('love', 'kisses', 'Kisses', 'frog', 'wink', 'kiss'),
+  toon('love', 'yours', 'All yours', 'orange', 'love', 'smile'),
+  toon('love', 'mylove', 'My love', 'star', 'love', 'joy'),
+  toon('sad', 'missu', 'Miss you', 'blob', 'open', 'sad'),
+  toon('sad', 'sotired', 'So tired', 'cup', 'sleep', 'o'),
+  toon('sad', 'sorry', 'Sorry', 'egg', 'open', 'sad'),
+  toon('sad', 'helpo', 'Help o', 'frog', 'open', 'sad'),
+  toon('sad', 'nothappy', 'Not happy', 'orange', 'open', 'hm'),
+  toon('sad', 'goodnite', 'Good night', 'star', 'sleep', 'smile'),
+  toon('wow', 'wowza', 'Wow!', 'star', 'star', 'o'),
+  toon('wow', 'fullmarks', 'Full marks', 'egg', 'star', 'joy'),
+  toon('wow', 'chai', 'Chai!', 'orange', 'open', 'o'),
+  toon('wow', 'naso', 'Na so?', 'frog', 'open', 'hm'),
+  toon('wow', 'sharp', 'Too sharp', 'blob', 'star', 'joy'),
+  toon('wow', 'weldon', 'Weldone', 'cup', 'star', 'joy'),
+];
+
 /** Sent before the art changed: still shown, no longer offered. */
 const RETIRED: readonly Sticker[] = [
   art('nowahala', 'No wahala', 'green', 'shut', 'smile'),
@@ -66,7 +104,7 @@ export const stickerCode = (kind: StickerKind, id: string) => `[${kind}:${id}]`;
 export function parseSticker(body: string | null | undefined): { kind: StickerKind; sticker: Sticker } | null {
   const m = /^\[(sticker|emoji):([a-z]+)\]$/.exec(body ?? '');
   const own = m?.[1] === 'emoji' ? EMOJIS : STICKERS;
-  const sticker = m && [...own, ...STICKERS, ...LOVE, ...RETIRED].find(s => s.id === m[2]);
+  const sticker = m && [...own, ...STICKERS, ...LOVE, ...MOODS, ...RETIRED].find(s => s.id === m[2]);
   return sticker ? { kind: m![1] as StickerKind, sticker } : null;
 }
 
@@ -77,6 +115,13 @@ export function shownText(body: string): string {
 }
 
 const RECENT = 'afb_recent_stickers';
+const RECENT_EMOJI = 'afb_recent_emoji';
+export function recentEmojis(): string[] {
+  try { return JSON.parse(localStorage.getItem(RECENT_EMOJI) || '[]') as string[]; } catch { return []; }
+}
+export function rememberEmoji(e: string): void {
+  try { localStorage.setItem(RECENT_EMOJI, JSON.stringify([e, ...recentEmojis().filter(x => x !== e)].slice(0, 32))); } catch { /* private mode */ }
+}
 /** The ones used last come first in the tray. */
 export function recentFirst(list: readonly Sticker[]): Sticker[] {
   let ids: string[] = [];

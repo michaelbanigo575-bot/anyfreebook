@@ -19,9 +19,11 @@ import { PushSettings } from '@/components/PushSettings';
 import { Icon } from '@/components/icons';
 import { lastSeenText, useTyping } from '@/lib/chat/typing';
 import { createPortal } from 'react-dom';
-import { EMOJIS, parseSticker, shownText } from '@/lib/chat/stickers';
+import { parseSticker, shownText } from '@/lib/chat/stickers';
+import { isBigEmoji } from '@/lib/chat/emojiSet';
+import { BigEmoji, ChatKeyboard } from './ChatKeyboard';
 import { useSwipeBack } from '@/lib/chat/swipeBack';
-import { BookFace, StickerArt, StickerTray } from './Stickers';
+import { StickerArt } from './Stickers';
 import { chatTime, dayLabel, exactTime, listTime, sameDay } from '@/lib/time';
 import { ChatSearch, LinkCard, MessageSheet, ReactionPills, useBubbleGestures } from './MessageActions';
 
@@ -50,12 +52,13 @@ function DmBubble({ m, name, quoted, first, last, fresh, burst, read, onTap, onH
 }) {
   const g = useBubbleGestures({ tap: onTap, double: onHeart, swipe: onSwipe });
   const art = m.deleted || m.mediaId ? null : parseSticker(m.body);
+  const big = !m.deleted && !m.mediaId && m.replyTo == null && isBigEmoji(m.body);
   return (
     <div id={`msg-${m.id}`} className={`flex flex-col ${m.mine ? 'items-end text-right' : 'items-start'} ${first ? 'pt-2' : ''} ${fresh ? 'msg-in' : ''}`}>
       <div className="relative flex max-w-[80%] items-center">
         {g.dx > 0 && <span aria-hidden className="absolute -left-7 text-[var(--primary)]" style={{ opacity: g.dx / 55 }}>↩</span>}
         <div role="button" tabIndex={0} aria-label={`${m.mine ? 'You' : name}: ${shownText(m.body)}. Options`} {...g.handlers} style={g.style}
-          className={`${art ? 'text-[var(--text-muted)]' : `bub ${m.mine ? 'bub-out' : 'bub-in'} ${last ? 'tail' : ''} ${first ? '' : 'joined'} px-3 py-1.5`} relative mt-0.5 select-none touch-pan-y text-left`}>
+          className={`${art || big ? 'text-[var(--text-muted)]' : `bub ${m.mine ? 'bub-out' : 'bub-in'} ${last ? 'tail' : ''} ${first ? '' : 'joined'} px-3 py-1.5`} relative mt-0.5 select-none touch-pan-y text-left`}>
           {m.replyTo != null && (
             <button type="button" onPointerUp={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onJump(m.replyTo!); }}
               className={`mb-1 block w-full rounded-lg border-l-[3px] px-2 py-1 text-left text-xs line-clamp-2 ${m.mine ? 'border-white/80 bg-white/15 text-white/90' : 'border-[var(--primary)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
@@ -65,6 +68,7 @@ function DmBubble({ m, name, quoted, first, last, fresh, burst, read, onTap, onH
           {m.deleted ? <p className="text-[14px] italic opacity-75">Message deleted</p>
             : m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div>
             : art ? <StickerArt {...art} />
+            : big ? <BigEmoji text={m.body} />
             : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
           {!art && !m.mediaId && !(m as { deleted?: boolean }).deleted && <LinkCard body={m.body} mine={m.mine} />}
           <p className="bub-meta text-right text-[11px]"><span title={exactTime(m.at)}>{m.edited && !m.deleted ? 'edited · ' : ''}{chatTime(m.at)}</span>{m.mine && <span className={`tick ${read ? 'read' : ''}`} aria-label={read ? 'Read' : 'Sent'}>{read ? ' ✓✓' : ' ✓'}</span>}</p>
@@ -223,6 +227,7 @@ export function Composer({ limit, label, placeholder, onSend, media, draftKey, o
       {waiting.map((w, i) => {
         const art = parseSticker(w.body);
         return art ? <div key={i} className="msg-in"><StickerArt {...art} /></div>
+          : isBigEmoji(w.body) ? <div key={i} className="msg-in"><BigEmoji text={w.body} /></div>
           : <p key={i} className="bub bub-out msg-in max-w-[80%] whitespace-pre-wrap break-words px-3 py-1.5 text-left" style={{ fontSize: 'var(--chat-text, 15px)' }}>{w.body}</p>;
       })}
       {!failed && <p className="text-[12px] text-[var(--text-muted)]">🕓 {typeof navigator !== 'undefined' && !navigator.onLine ? `You’re offline. ${waiting.length === 1 ? 'This sends' : 'These send'} when you’re back.` : 'Sending…'}</p>}
@@ -245,7 +250,6 @@ export function Composer({ limit, label, placeholder, onSend, media, draftKey, o
         </p>
       )}
       {tools.panel}
-      {tray && <StickerTray onPick={code => { post(code); setTray(false); }} />}
       <div className="flex items-end gap-2">
         <div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-[var(--bg-secondary)]">
           <textarea ref={box}
@@ -255,8 +259,8 @@ export function Composer({ limit, label, placeholder, onSend, media, draftKey, o
             className="min-h-[44px] max-h-32 min-w-0 flex-1 resize-none border-0 bg-transparent px-4 py-2.5 text-[16px] text-[var(--text)] placeholder:text-[var(--text-muted)]"
           />
           {draftKey && (
-            <button type="button" onClick={() => { box.current?.blur(); setTray(t => !t); }} aria-expanded={tray} aria-label="Stickers and emojis" className="flex h-11 w-11 shrink-0 items-center justify-center">
-              <BookFace sticker={EMOJIS[0]} size={34} />
+            <button type="button" onClick={() => { if (tray) box.current?.focus(); else box.current?.blur(); setTray(t => !t); }} aria-expanded={tray} aria-label={tray ? 'Show typing keyboard' : 'Emojis and stickers'} className="flex h-11 w-11 shrink-0 items-center justify-center text-[24px]">
+              {tray ? '⌨️' : '🙂'}
             </button>
           )}
         </div>
@@ -267,6 +271,13 @@ export function Composer({ limit, label, placeholder, onSend, media, draftKey, o
           </button>
         )}
       </div>
+      {tray && (
+        <ChatKeyboard
+          onEmoji={e => { setText(t => (t.length + e.length > limit ? t : t + e)); onTyping?.(false); }}
+          onDelete={() => setText(t => [...new Intl.Segmenter().segment(t)].slice(0, -1).map(x => x.segment).join(''))}
+          onSticker={code => { post(code); setTray(false); }}
+        />
+      )}
       {limit === REQUEST_LIMIT && <p className="mt-1 text-right text-[11px] text-[var(--text-muted)]">{text.length}/{limit}</p>}
     </form>
   );

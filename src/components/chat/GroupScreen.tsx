@@ -17,6 +17,8 @@ import { useTyping } from '@/lib/chat/typing';
 import { parseSticker, shownText } from '@/lib/chat/stickers';
 import { useSwipeBack } from '@/lib/chat/swipeBack';
 import { StickerArt } from './Stickers';
+import { BigEmoji } from './ChatKeyboard';
+import { isBigEmoji } from '@/lib/chat/emojiSet';
 import { useAuth } from '@/components/AuthProvider';
 import { useCalls } from './CallParts';
 import { notifyMessage } from '@/lib/push/client';
@@ -44,7 +46,7 @@ function GroupBubble({ m, quoted, showName, last, fresh, tone, onTap, onHeart, o
             </button>
           )}
           {/* plain text only: links are never turned into something you can tap by accident */}
-          {m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : art ? <StickerArt {...art} /> : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
+          {m.mediaId ? <div className="py-1"><MediaBubble id={m.mediaId} fallback={m.body} /></div> : art ? <StickerArt {...art} /> : isBigEmoji(m.body) ? <BigEmoji text={m.body} /> : <p className="leading-relaxed whitespace-pre-wrap break-words" style={{ fontSize: 'var(--chat-text, 15px)' }}>{m.body}</p>}
           {!art && !m.mediaId && !(m as { deleted?: boolean }).deleted && <LinkCard body={m.body} mine={m.mine} />}
           <p className="bub-meta text-right text-[11px]"><span title={exactTime(m.at)}>{m.edited ? 'edited · ' : ''}{chatTime(m.at)}</span></p>
         </div>

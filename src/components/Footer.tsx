@@ -9,9 +9,9 @@ export function Footer() {
   return (
     <footer className="mt-8 pb-20 md:pb-2 print:hidden">
       <nav aria-label="Site information" className="content-wrapper flex flex-wrap items-center justify-center gap-x-1 text-xs text-[var(--text-muted)]">
-        <Link href="/settings?tab=links" className={link}>Help &amp; links</Link>
-        <Link href="/privacy" className={link}>Privacy</Link>
-        <Link href="/terms" className={link}>Terms</Link>
+        <Link prefetch={false} href="/settings?tab=links" className={link}>Help &amp; links</Link>
+        <Link prefetch={false} href="/privacy" className={link}>Privacy</Link>
+        <Link prefetch={false} href="/terms" className={link}>Terms</Link>
         <span className="px-2">&copy; {new Date().getFullYear()} ANYFREEBOOK</span>
       </nav>
     </footer>

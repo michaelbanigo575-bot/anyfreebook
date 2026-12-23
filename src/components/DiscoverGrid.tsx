@@ -24,7 +24,7 @@ export function DiscoverGrid({ books, title = 'Discover' }: { books: Book[]; tit
           <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">Outside your community</p>
           <h2 className="text-lg font-bold text-[var(--text)]">🧭 {title}</h2>
         </div>
-        <Link href="/trending" className="text-sm font-semibold text-[var(--primary)]">See all</Link>
+        <Link prefetch={false} href="/trending" className="text-sm font-semibold text-[var(--primary)]">See all</Link>
       </div>
 
       <div ref={box} onScroll={e => { const el = e.currentTarget; setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); }}

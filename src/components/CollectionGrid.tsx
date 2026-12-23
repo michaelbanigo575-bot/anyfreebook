@@ -17,7 +17,7 @@ export function CollectionGrid({ collections }: { collections: Collection[] }) {
   return (
     <div className="phone-swipe grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {collections.map((collection, ci) => (
-        <Link
+        <Link prefetch={false}
           key={collection.id}
           href={`/collection/${collection.slug}`}
           className="group block rounded-xl p-5 bg-[var(--surface)] border border-[var(--border-subtle)] hover:shadow-xl hover:border-[var(--border)] transition-all duration-300"

@@ -50,7 +50,7 @@ export function MoreMenu({ links }: { links: { label: string; href: string; icon
       {open && (
         <div role="menu" className={`${panelClass} left-0 right-auto`}>
           {links.map(l => (
-            <Link key={l.href} href={l.href} role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
+            <Link prefetch={false} key={l.href} href={l.href} role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
               {l.label}
             </Link>
           ))}
@@ -91,14 +91,14 @@ export function AccountMenu() {
             <p className="text-sm font-semibold text-[var(--text)] truncate">{name}</p>
             {user.email && name !== user.email && <p className="text-xs text-[var(--text-muted)] truncate">{user.email}</p>}
           </div>
-          {isAdmin && <Link href="/admin" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} !font-bold !text-[var(--primary)]`}>Admin dashboard</Link>}
-          <Link href="/profile" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>My profile</Link>
-          <Link href={isCreator ? '/creators/dashboard' : '/creators'} role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
+          {isAdmin && <Link prefetch={false} href="/admin" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} !font-bold !text-[var(--primary)]`}>Admin dashboard</Link>}
+          <Link prefetch={false} href="/profile" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>My profile</Link>
+          <Link prefetch={false} href={isCreator ? '/creators/dashboard' : '/creators'} role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
             {isCreator ? 'Creator dashboard' : 'Become a creator'}
           </Link>
-          <Link href="/classrooms" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>My classrooms</Link>
-          <Link href="/study-plan" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>Study plan</Link>
-          <Link href="/settings" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>Settings</Link>
+          <Link prefetch={false} href="/classrooms" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>My classrooms</Link>
+          <Link prefetch={false} href="/study-plan" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>Study plan</Link>
+          <Link prefetch={false} href="/settings" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>Settings</Link>
           <div className="my-1 border-t border-[var(--border-subtle)]" />
           <button
             role="menuitem"

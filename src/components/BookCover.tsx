@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { placeholderGradient } from '@/lib/covers';
 
 const SIZES = {
@@ -30,7 +30,18 @@ export function BookCover({ title, author, size, coverUrl, className = '', flat 
   const dim = SIZES[size];
   const [imgError, setImgError] = useState(false);
   const placeholder = placeholderGradient(title);
-  const hasImage = !!coverUrl && !imgError;
+  // the picture is fetched only when the book is about to scroll into view. The browser's own lazy loading
+  // never fires inside the 3D faces, so the outer box is watched instead.
+  const box = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return; }
+    const watch = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); watch.disconnect(); } }, { rootMargin: '300px' });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const hasImage = near && !!coverUrl && !imgError;
 
   const titleSize = size === 'xs' ? 'text-[8px]' : size === 'sm' ? 'text-[10px]' : 'text-xs';
   const authorSize = size === 'xs' ? 'text-[7px]' : size === 'sm' ? 'text-[9px]' : 'text-[10px]';
@@ -41,7 +52,7 @@ export function BookCover({ title, author, size, coverUrl, className = '', flat 
     <img
       src={secureUrl(coverUrl!)}
       alt={`Cover of "${title}" by ${author}`}
-      // no loading="lazy": lazy images inside 3D-transformed faces never intersect in Chrome
+      decoding="async"
       onError={() => setImgError(true)}
       className="w-full h-full object-cover"
     />
@@ -62,6 +73,7 @@ export function BookCover({ title, author, size, coverUrl, className = '', flat 
   if (flat) {
     return (
       <div
+        ref={box}
         className={`relative overflow-hidden rounded-lg shadow-book ${className}`}
         style={{ width: dim.w, height: dim.h }}
         role="img"
@@ -75,6 +87,7 @@ export function BookCover({ title, author, size, coverUrl, className = '', flat 
 
   return (
     <div
+      ref={box}
       className={`book3d-scene shadow-book rounded-lg ${className}`}
       style={{ width: dim.w, height: dim.h, ['--book-d' as string]: `${dim.d}px` }}
       role="img"

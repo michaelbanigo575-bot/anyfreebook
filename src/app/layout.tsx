@@ -1,3 +1,4 @@
+import Script from 'next/script';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Inter, JetBrains_Mono } from 'next/font/google';
@@ -94,8 +95,10 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="ANYFREEBOOK" />
         <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
-        <script
-          async
+        {/* adverts load after the page is ready, so they never hold up reading */}
+        <Script
+          id="adsense"
+          strategy="lazyOnload"
           src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
           crossOrigin="anonymous"
         />

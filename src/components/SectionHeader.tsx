@@ -13,7 +13,7 @@ export function SectionHeader({ title, icon, action }: SectionHeaderProps) {
         <span className="mr-2">{icon}</span>{title}
       </h2>
       {action && (
-        <Link
+        <Link prefetch={false}
           href={action.href}
           className="text-sm text-[var(--primary)] hover:underline font-medium transition-colors"
         >

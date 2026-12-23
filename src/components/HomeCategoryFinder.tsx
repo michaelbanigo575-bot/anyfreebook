@@ -111,7 +111,7 @@ export function HomeCategoryFinder({ categories }: { categories: Category[] }) {
                   {GROUP_LABELS[group.key]} ({group.items.length})
                 </p>
                 {group.items.map(c => (
-                  <Link
+                  <Link prefetch={false}
                     key={c.slug}
                     href={`/category/${c.slug}`}
                     onClick={() => { setOpen(false); setQ(''); }}

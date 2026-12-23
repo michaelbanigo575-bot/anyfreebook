@@ -24,7 +24,7 @@ function Row({ on }: { on: string }) {
   return (
     <nav aria-label="Home views" className={`${home ? 'flex' : 'hidden lg:flex'} mx-auto w-full lg:max-w-xl lg:pb-2`}>
       {TABS.map(([id, label, href]) => (
-        <Link key={id} href={href} aria-current={on === id ? 'page' : undefined}
+        <Link prefetch={false} key={id} href={href} aria-current={on === id ? 'page' : undefined}
           className={`relative flex h-10 flex-1 items-center justify-center whitespace-nowrap text-[13px] sm:text-sm ${on === id ? 'font-bold text-[var(--text)]' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text)]'}`}>
           {label}
           {on === id && <span className="tab-ind accent-gradient absolute bottom-0.5 h-[3px] w-7 rounded-full" />}

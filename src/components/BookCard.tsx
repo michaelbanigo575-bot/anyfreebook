@@ -114,7 +114,7 @@ export function BookCard({ book, size = 'standard', priority }: BookCardProps) {
         {content}
         </AudioCardLink>
       ) : (
-      <Link
+      <Link prefetch={false}
         href={href}
         target={isExternal ? '_blank' : undefined}
         rel={isExternal ? 'noopener noreferrer' : undefined}

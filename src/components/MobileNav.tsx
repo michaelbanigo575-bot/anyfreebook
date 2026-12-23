@@ -54,7 +54,7 @@ const rowClass = 'flex items-center justify-between w-full px-3 py-3.5 text-[15p
 
 function Row({ href, children, onClick }: { href: string; children: ReactNode; onClick: () => void }) {
   return (
-    <Link href={href} onClick={onClick} className={rowClass}>
+    <Link prefetch={false} href={href} onClick={onClick} className={rowClass}>
       {children}
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="text-[var(--text-muted)]" aria-hidden><path d="m9 18 6-6-6-6" /></svg>
     </Link>
@@ -72,7 +72,7 @@ function pageViews(pathname: string) {
 /** One square in the menu's grid: an icon over a short name. */
 function Tile({ href, icon, label, onClick, tag, badge }: { href: string; icon: IconName; label: string; onClick: () => void; tag?: string; badge?: number }) {
   return (
-    <Link href={href} onClick={onClick} className="relative flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-1 text-center active:scale-95 transition-transform">
+    <Link prefetch={false} href={href} onClick={onClick} className="relative flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-1 text-center active:scale-95 transition-transform">
       <span className="text-[var(--primary)]"><Icon name={icon} size={24} /></span>
       <span className="text-[12px] font-semibold leading-tight text-[var(--text)]">{label}</span>
       {tag && <span className="absolute right-1 top-1 rounded-full bg-[#C9A45C] px-1.5 text-[9px] font-bold uppercase text-[#0B1224]">{tag}</span>}
@@ -103,7 +103,7 @@ export function MobileMenuSheet({ open, onClose, isDark, onToggleTheme, notices 
     <Sheet open={open} onClose={onClose} title="Menu">
       {/* who you are, and your notices */}
       <div className="mb-3 flex items-center gap-3">
-        <Link href={user ? '/profile' : '/login'} onClick={onClose} className="flex min-w-0 flex-1 items-center gap-3">
+        <Link prefetch={false} href={user ? '/profile' : '/login'} onClick={onClose} className="flex min-w-0 flex-1 items-center gap-3">
           <span className="accent-gradient flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-bold">{(name || 'A')[0].toUpperCase()}</span>
           <span className="min-w-0">
             <span className="block truncate text-base font-bold text-[var(--text)]">{user ? name : 'Sign in'}</span>
@@ -117,16 +117,16 @@ export function MobileMenuSheet({ open, onClose, isDark, onToggleTheme, notices 
           </button>
         )}
       </div>
-      {isAdmin && <Link href="/admin" onClick={onClose} className="accent-gradient mb-3 flex min-h-[48px] items-center justify-center rounded-full text-sm font-bold">Admin dashboard</Link>}
+      {isAdmin && <Link prefetch={false} href="/admin" onClick={onClose} className="accent-gradient mb-3 flex min-h-[48px] items-center justify-center rounded-full text-sm font-bold">Admin dashboard</Link>}
       {showNotices && <div className="mb-3 max-h-72 overflow-y-auto rounded-2xl border border-[var(--border-subtle)]"><NotificationList items={notices.items} onPick={onClose} /></div>}
 
-      <Link href="/search" onClick={onClose} className="mb-3 flex min-h-[48px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-4 text-sm text-[var(--text-muted)]">
+      <Link prefetch={false} href="/search" onClick={onClose} className="mb-3 flex min-h-[48px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-4 text-sm text-[var(--text-muted)]">
         <TabIcon d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35" />Search books and authors
       </Link>
 
       {views && (
         <nav aria-label="Views on this page" className="grid grid-cols-3 gap-1 p-1 mb-4 rounded-2xl bg-[var(--bg-secondary)]">
-          {views.map(v => <Link key={v.href} href={v.href} onClick={onClose} aria-current={v.on ? 'page' : undefined} className={`flex items-center justify-center min-h-[40px] rounded-xl text-sm font-semibold ${v.on ? 'bg-[var(--primary)] text-white' : 'text-[var(--text-secondary)]'}`}>{v.label}</Link>)}
+          {views.map(v => <Link prefetch={false} key={v.href} href={v.href} onClick={onClose} aria-current={v.on ? 'page' : undefined} className={`flex items-center justify-center min-h-[40px] rounded-xl text-sm font-semibold ${v.on ? 'bg-[var(--primary)] text-white' : 'text-[var(--text-secondary)]'}`}>{v.label}</Link>)}
         </nav>
       )}
 

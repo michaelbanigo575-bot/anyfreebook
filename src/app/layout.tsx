@@ -6,6 +6,7 @@ import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { AudioProvider, AudioPlayerBar } from '@/components/AudioPlayer';
 import { ThemeProvider } from '@/components/ThemeProvider';
+import ThemeFavicon from '@/components/ThemeFavicon';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { MiniClass } from '@/components/MiniClass';
 import { PlayTestBanner } from '@/components/PlayTestBanner';
@@ -122,6 +123,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: preferencesBootstrapScript() }} />
         <AuthProvider>
           <ThemeProvider>
+            <ThemeFavicon />
             <AudioProvider>
             <CallHost>
               <Navbar />

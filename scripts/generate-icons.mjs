@@ -25,6 +25,7 @@ const pub = join(root, 'public');
 
 const anySvg = readFileSync(join(design, 'icon.svg'));
 const maskSvg = readFileSync(join(design, 'icon-maskable.svg'));
+const favSvg = readFileSync(join(design, 'favicon.svg'));
 
 await mkdirSync(pub, { recursive: true });
 
@@ -37,6 +38,10 @@ await sharp(maskSvg).resize(512, 512).png().toFile(join(pub, 'icon-maskable-512.
 
 // iOS: opaque square. iOS applies its own corner mask, so no rounding here.
 await sharp(maskSvg).resize(180, 180).png().toFile(join(pub, 'apple-touch-icon.png'));
+
+// Play Console app icon: 512x512 full-bleed (Play applies its own mask).
+mkdirSync(join(root, 'play-store'), { recursive: true });
+await sharp(maskSvg).resize(512, 512).png().toFile(join(root, 'play-store', 'app-icon-512.png'));
 
 /**
  * Minimal ICO container writer (PNG-compressed entries, supported by every
@@ -71,7 +76,7 @@ function buildIco(images) {
 const icoSizes = [16, 32, 48];
 const icoImages = [];
 for (const size of icoSizes) {
-  const data = await sharp(anySvg).resize(size, size).png().toBuffer();
+  const data = await sharp(favSvg).resize(size, size).png().toBuffer();
   icoImages.push({ size, data });
 }
 writeFileSync(join(pub, 'favicon.ico'), buildIco(icoImages));

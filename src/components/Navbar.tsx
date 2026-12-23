@@ -12,6 +12,7 @@ import { useTheme } from './ThemeProvider';
 import { MoreMenu, AccountMenu } from './NavMenus';
 import { MobileMenuSheet, MobileBottomNav } from './MobileNav';
 import { LogoFestive } from './festive/FestiveTouches';
+import BookLogo from './BookLogo';
 
 import { Badge, totalUnread, useChatUnread } from '@/components/chat/Unread';
 import { useSection } from './SectionSwitch';
@@ -77,11 +78,9 @@ export function Navbar() {
           <div className="flex items-center justify-between h-14 md:h-16">
             {/* Logo */}
             <Link prefetch={false} href="/" className="flex items-center gap-2 flex-shrink-0">
-              <div className="relative w-8 h-8 rounded-lg accent-gradient flex items-center justify-center shadow-sm">
+              <div className="relative w-8 h-8">
+                <BookLogo size={32} detail="mark" />
                 <LogoFestive />
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-                </svg>
               </div>
               <span className="font-display font-bold text-lg tracking-tight text-[var(--text)]">
                 ANY<span className="gradient-text">FREE</span>BOOK

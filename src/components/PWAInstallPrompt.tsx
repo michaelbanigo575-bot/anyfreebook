@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import BookLogo from '@/components/BookLogo';
 import { cardClass, primaryButtonClass } from '@/lib/ui';
 import { storageGet, storageSet } from '@/lib/safeStorage';
 
@@ -109,10 +110,8 @@ export function PWAInstallPrompt() {
     <div className="fixed bottom-[var(--stack-3,9rem)] left-4 right-4 md:left-auto md:right-6 md:w-80 z-40 animate-slide-up">
       <div className={cardClass({ hover: false, padding: 'p-4' }) + ' shadow-2xl'}>
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl accent-gradient flex items-center justify-center flex-shrink-0">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round">
-              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 0 0 5H20" />
-            </svg>
+          <div className="w-10 h-10 flex-shrink-0">
+            <BookLogo size={40} detail="mark" />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-[var(--text)]">Install ANYFREEBOOK</p>

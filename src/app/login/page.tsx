@@ -1,6 +1,7 @@
 'use client';
 
 import { SignInBenefits } from '@/components/SignInGate';
+import BookLogo from '@/components/BookLogo';
 import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -113,10 +114,8 @@ function LoginForm() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="w-14 h-14 rounded-2xl accent-gradient flex items-center justify-center mx-auto mb-4 shadow-lg">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-            </svg>
+          <div className="mx-auto mb-4 w-16 h-16 drop-shadow-lg">
+            <BookLogo size={64} />
           </div>
           <h1 className="text-2xl font-display font-bold text-[var(--text)]">
             {mode ==='signup' ? 'Create your account' : 'Welcome back'}

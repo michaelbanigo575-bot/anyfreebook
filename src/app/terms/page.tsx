@@ -32,7 +32,7 @@ export default function TermsPage() {
       </Section>
       <Section title="6. Publishing and earnings">
         <p>You are responsible for the works you publish. Any creator earnings, rewards or payment programme is subject to its published conditions, checks for fraud and the money actually available. Showing a programme or a view count doesn’t promise any payment. We may change a programme for the future; this doesn’t cancel an amount already confirmed as owed to you.</p>
-        <p>If you publish on ANYFREEBOOK you can see how signed-in readers use your work. Use it only to teach and support them. Don&rsquo;t sell, publish or pass it on, use it for advertising, or use it to pressure, shame or harass anyone. We may remove your access if you do.</p>
+        <p>If you publish on ANYFREEBOOK you can see how signed-in readers use your work. Use it only to teach and support them. Messages and private notes must be respectful and about learning. Don&rsquo;t sell, publish or pass reader information on, use it for advertising, or use it to pressure, shame or harass anyone. We may remove your access if you do.</p>
         <p>If you read a published work while signed in, its author can see your name and reading activity, as described in the <Link href="/privacy" className={link}>Privacy Policy</Link>.</p>
       </Section>
       <Section title="7. Study tools and AI">

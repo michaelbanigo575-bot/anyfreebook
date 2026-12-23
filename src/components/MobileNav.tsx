@@ -136,6 +136,7 @@ export function MobileMenuSheet({ open, onClose, isDark, onToggleTheme, notices 
         <Tile href="/guides" icon="file" label="Free guides" onClick={onClose} />
         <Tile href="/library" icon="bookmark" label="My library" onClick={onClose} />
         <Tile href="/study-plan" icon="layout" label="Study plan" onClick={onClose} />
+        <Tile href="/from-authors" icon="send" label="From authors" onClick={onClose} />
         <Tile href="/cbt" icon="monitor" label="CBT practice" onClick={onClose} />
         <Tile href="/ai" icon="sparkles" label="AI tutor" onClick={onClose} />
       </Group>
@@ -239,6 +240,7 @@ export function MobileBottomNav() {
           {profile?.is_creator ? 'Creator dashboard' : 'Become a creator'}
         </Row>
         <Row href="/classrooms" onClick={close}>My classrooms</Row>
+<Row href="/from-authors" onClick={close}>From authors</Row>
         <Row href="/study-plan" onClick={close}>Study plan</Row>
         <Row href="/settings" onClick={close}>Settings</Row>
         <button

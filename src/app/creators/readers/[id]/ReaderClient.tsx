@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { dayLabel, duration, readerClasses, readerList, readerWeeks, readerWorks, type Reader, type ReaderWork } from '@/lib/creators/readers';
+import { dayLabel, duration, readerClasses, readerList, readerWeeks, readerWorks, readNote, readerTopics, saveNote, sendToReaders, type Reader, type ReaderWork } from '@/lib/creators/readers';
 
 interface Data {
   reader: Reader | undefined;
@@ -15,6 +15,17 @@ const card = 'rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface
 
 export function ReaderClient({ id }: { id: string }) {
   const [data, setData] = useState<Data | 'loading' | 'error'>('loading');
+  const [topics, setTopics] = useState<{ topic: string; correct: number; total: number }[]>([]);
+  const [note, setNote] = useState('');
+  const [message, setMessage] = useState('');
+  const [status, setStatus] = useState('');
+
+  useEffect(() => {
+    let live = true;
+    readerTopics(id).then(t => { if (live) setTopics(t); }).catch(() => {});
+    readNote(id).then(n => { if (live) setNote(n); }).catch(() => {});
+    return () => { live = false; };
+  }, [id]);
 
   useEffect(() => {
     let live = true;
@@ -40,6 +51,35 @@ export function ReaderClient({ id }: { id: string }) {
               <div key={k} className={card}><div className="text-xs text-[var(--text-muted)]">{k}</div><div className="font-bold mt-1">{v}</div></div>
             ))}
           </div>
+
+          <div className={`${card} mt-4 space-y-2`}>
+            <textarea value={message} onChange={e => setMessage(e.target.value)} maxLength={500} rows={2} placeholder="Write a short message" aria-label="Message"
+              className="w-full rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] px-3 py-2 text-sm" />
+            <button disabled={!message.trim()} className="min-h-[44px] rounded-xl accent-gradient px-4 text-sm font-bold disabled:opacity-40"
+              onClick={() => sendToReaders([id], message).then(n => { setStatus(n ? 'Message sent.' : 'Not sent: this reader has muted you.'); if (n) setMessage(''); }).catch(e => setStatus(e.message))}>
+              Send message
+            </button>
+            <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={2000} rows={2} placeholder="Private note, only you see it" aria-label="Private note"
+              className="w-full rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] px-3 py-2 text-sm" />
+            <button className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] px-4 text-sm font-bold"
+              onClick={() => saveNote(id, note).then(ok => setStatus(ok ? 'Note saved.' : 'Couldn’t save the note.'))}>Save note</button>
+            {status && <p role="status" className="text-xs">{status}</p>}
+          </div>
+
+          {topics.length > 0 && (
+            <>
+              <h2 className="font-bold mt-5 mb-2">Quiz topics, strongest first</h2>
+              <div className={`${card} space-y-2`}>
+                {topics.map(t => (
+                  <div key={t.topic} className="flex items-center gap-2 text-xs">
+                    <span className="w-28 truncate">{t.topic}</span>
+                    <span className="flex-1"><span className="block h-2 rounded-full accent-gradient" style={{ width: `${(t.correct / t.total) * 100}%` }} /></span>
+                    <span className="w-12 text-right">{t.correct}/{t.total}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
 
           <h2 className="font-bold mt-5 mb-2">By work, most read first</h2>
           <ul className="space-y-2">

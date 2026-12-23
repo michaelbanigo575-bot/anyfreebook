@@ -97,6 +97,7 @@ export function AccountMenu() {
             {isCreator ? 'Creator dashboard' : 'Become a creator'}
           </Link>
           <Link prefetch={false} href="/classrooms" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>My classrooms</Link>
+          <Link prefetch={false} href="/from-authors" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>From authors</Link>
           <Link prefetch={false} href="/study-plan" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>Study plan</Link>
           <Link prefetch={false} href="/settings" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>Settings</Link>
           <div className="my-1 border-t border-[var(--border-subtle)]" />

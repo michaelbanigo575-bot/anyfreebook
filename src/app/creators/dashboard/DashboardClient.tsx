@@ -223,6 +223,9 @@ export function DashboardClient({ handle, displayName, pubs, stats, earnings, ti
                     <Link href={`/creators/readers?work=${p.id}`} className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-subtle)] hover:bg-[var(--surface-hover)] transition-colors">
                       Readers
                     </Link>
+                    <Link href={`/creators/publications/${p.id}/quiz`} className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-subtle)] hover:bg-[var(--surface-hover)] transition-colors">
+                      Quiz
+                    </Link>
                     <Link href={`/creators/publications/${p.id}/edit`} className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-subtle)] hover:bg-[var(--surface-hover)] transition-colors">
                       Edit
                     </Link>

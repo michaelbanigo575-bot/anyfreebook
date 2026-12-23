@@ -7,6 +7,7 @@ import { getLiveClassForAuthor } from '@/lib/classrooms/server';
 import { getInstitutionById } from '@/lib/institutions/server';
 import { PublicationContent } from '@/components/PublicationContent';
 import { ReadTracker } from '@/components/ReadTracker';
+import { AuthorQuiz } from '@/components/AuthorQuiz';
 import { ReaderFooterAd } from '@/components/ReaderFooterAd';
 import { PublicationInteractions } from '@/components/PublicationInteractions';
 import { CommentsSection } from '@/components/CommentsSection';
@@ -171,6 +172,7 @@ export default async function ReadPublicationPage(
         <Image src={pub.cover_url} alt={pub.title} width={800} height={420} className="w-full rounded-2xl mb-6 max-h-[420px] object-cover" />
       )}
 
+      <AuthorQuiz publicationId={pub.id} slug={pub.slug} />
       <PublicationInteractions
         publicationId={pub.id}
         authorId={pub.author_id}

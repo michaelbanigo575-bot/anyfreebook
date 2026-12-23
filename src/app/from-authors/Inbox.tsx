@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { ReportMenu } from '@/components/ReportMenu';
 import { dayLabel, fromAuthors, setMute, type FromAuthor } from '@/lib/creators/readers';
 
 export function Inbox() {
   const [items, setItems] = useState<FromAuthor[] | 'loading' | 'error'>('loading');
-  useEffect(() => { fromAuthors().then(setItems).catch(() => setItems('error')); }, []);
+  const reload = useCallback(() => { fromAuthors().then(setItems).catch(() => setItems('error')); }, []);
+  useEffect(reload, [reload]);
 
   const toggle = async (author: string, muted: boolean) => {
     if (await setMute(author, muted)) setItems(list => Array.isArray(list) ? list.map(i => i.author_id === author ? { ...i, muted } : i) : list);
@@ -22,10 +24,13 @@ export function Inbox() {
       {Array.isArray(items) && (
         <ul className="mt-4 space-y-2">
           {items.map((i, n) => (
-            <li key={n} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
+            <li key={i.id + n} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs text-[var(--text-muted)]">{i.author} · {dayLabel(i.at)}</span>
-                <button onClick={() => toggle(i.author_id, !i.muted)} className="min-h-[44px] px-2 text-xs font-semibold text-[var(--primary)]">{i.muted ? 'Unmute' : 'Mute'}</button>
+                <span className="flex items-center gap-1">
+                  <button onClick={() => toggle(i.author_id, !i.muted)} className="min-h-[44px] px-2 text-xs font-semibold text-[var(--primary)]">{i.muted ? 'Unmute' : 'Mute'}</button>
+                  {i.kind === 'message' && <ReportMenu kind="author_message" id={i.id} ownerId={i.author_id} ownerName={i.author} onHidden={reload} />}
+                </span>
               </div>
               {i.kind === 'message' ? <p className="text-sm break-words whitespace-pre-wrap">{i.body}</p> : (
                 <Link href={i.link!} className="block text-sm">

@@ -33,7 +33,7 @@ export const dayLabel = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : 'Not yet';
 
 export interface Assignment { id: string; title: string; due_on: string; readers: number; done: number; waiting: string[] }
-export interface FromAuthor { kind: 'message' | 'reading'; author_id: string; author: string; body: string; link: string | null; due_on: string | null; done: boolean | null; muted: boolean; at: string }
+export interface FromAuthor { id: string; kind: 'message' | 'reading'; author_id: string; author: string; body: string; link: string | null; due_on: string | null; done: boolean | null; muted: boolean; at: string }
 export interface QuizQuestion { question: string; options: string[]; answer: number; topic: string }
 
 async function one<T>(fn: string, args: Record<string, unknown>): Promise<T> {

@@ -6,7 +6,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { createClient } from '@/lib/supabase/client';
 import { REPORT_REASONS, type ReportKind } from '@/lib/reportTypes';
 
-const WORD: Record<ReportKind, string> = { post: 'post', publication: 'work', comment: 'comment', class: 'class' };
+const WORD: Record<ReportKind, string> = { post: 'post', publication: 'work', comment: 'comment', class: 'class', author_message: 'message' };
 
 /** A "..." menu to report an item or block the person who made it. Hidden on your own content. */
 export function ReportMenu({ kind, id, ownerId, ownerName, onHidden }: {

@@ -8,7 +8,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status, headers: NO_STORE });
 
 /** Finds who made the reported item and keeps a copy of it. */
-async function lookup(kind: ReportKind, id: string) {
+async function lookup(kind: ReportKind, id: string, userId: string) {
   const sb = createServiceClient();
   if (kind === 'post') {
     const { data } = await sb.from('feed_posts').select('author_id, title, body').eq('id', id).maybeSingle();
@@ -23,6 +23,11 @@ async function lookup(kind: ReportKind, id: string) {
     if (data) return { owner: data.user_id as string, copy: data.body as string };
     const post = await sb.from('feed_post_comments').select('user_id, body').eq('id', id).maybeSingle();
     return post.data ? { owner: post.data.user_id as string, copy: post.data.body as string } : null;
+  }
+  if (kind === 'author_message') {
+    // only the person it was sent to can report it, so nobody else's message can be copied
+    const { data } = await sb.from('author_messages').select('author_id, body').eq('id', id).eq('reader_id', userId).maybeSingle();
+    return data ? { owner: data.author_id as string, copy: data.body as string } : null;
   }
   const { data } = await sb.from('classrooms').select('host_id, title, description, room_code').eq('id', id).maybeSingle();
   return data ? { owner: data.host_id as string, copy: `${data.title} (/class/${data.room_code})\n\n${data.description || ''}` } : null;
@@ -41,7 +46,7 @@ export async function POST(request: Request) {
   if (!REPORT_KINDS.includes(kind) || !body.id || !UUID.test(body.id)) return fail('Not found.', 400);
   if (!REPORT_REASONS.some(r => r.id === body.reason)) return fail('Pick a reason.', 400);
 
-  const found = await lookup(kind, body.id);
+  const found = await lookup(kind, body.id, user.id);
   if (!found) return fail('That item no longer exists.', 404);
   if (found.owner === user.id) return fail('You cannot report your own content.', 400);
 

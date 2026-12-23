@@ -68,12 +68,18 @@ drop policy if exists "own attempts" on public.quiz_attempts;
 create policy "own attempts" on public.quiz_attempts for select using (auth.uid() = reader_id);
 -- assignments are read and written only through the functions below
 
--- The caller's readers out of the ones asked for, without those who muted them.
+-- Readers can report a message, like other content.
+alter table public.content_reports drop constraint if exists content_reports_kind_check;
+alter table public.content_reports add constraint content_reports_kind_check
+  check (kind in ('post', 'publication', 'comment', 'class', 'author_message'));
+
+-- The caller's readers out of the ones asked for, without those who muted or blocked them.
 create or replace function public.author_may_reach(p_readers uuid[])
 returns setof uuid language sql stable security definer set search_path = public as $$
   select r.reader_id from author_reader_list(null) r
   where r.reader_id = any(p_readers)
     and not exists (select 1 from reader_mutes m where m.reader_id = r.reader_id and m.author_id = auth.uid())
+    and not exists (select 1 from chat_blocks b where b.blocker_id = r.reader_id and b.blocked_id = auth.uid())
 $$;
 
 create or replace function public.author_send(p_readers uuid[], p_body text)
@@ -129,21 +135,25 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- What a reader has been sent, and the reading set for them.
-create or replace function public.my_from_authors()
-returns table (kind text, author_id uuid, author text, body text, link text, due_on date, done boolean, muted boolean, at timestamptz)
+drop function if exists public.my_from_authors();
+create function public.my_from_authors()
+returns table (id uuid, kind text, author_id uuid, author text, body text, link text, due_on date, done boolean, muted boolean, at timestamptz)
 language sql stable security definer set search_path = public as $$
-  select x.kind, x.author_id, coalesce(pr.display_name::text, pr.creator_handle::text, 'Author'), x.body, x.link, x.due_on, x.done,
+  select x.id, x.kind, x.author_id, coalesce(pr.display_name::text, pr.creator_handle::text, 'Author'), x.body, x.link, x.due_on, x.done,
          exists (select 1 from reader_mutes m where m.reader_id = auth.uid() and m.author_id = x.author_id), x.at
   from (
-    select 'message' as kind, author_id, body, null::text as link, null::date as due_on, null::boolean as done, created_at as at
+    select id, 'message' as kind, author_id, body, null::text as link, null::date as due_on, null::boolean as done, created_at as at
     from author_messages where reader_id = auth.uid()
     union all
-    select 'reading', a.author_id, p.title::text, '/read/' || p.slug, a.due_on,
+    select a.id, 'reading', a.author_id, p.title::text, '/read/' || p.slug, a.due_on,
       exists (select 1 from publication_reads r where r.publication_id = p.id and r.reader_id = auth.uid() and r.shared and r.scroll_pct >= 90),
       a.created_at
     from assignment_readers ar join assignments a on a.id = ar.assignment_id join publications p on p.id = a.publication_id
     where ar.reader_id = auth.uid()
   ) x join profiles pr on pr.id = x.author_id
+  -- nothing from someone blocked, and no message this reader has reported
+  where not exists (select 1 from chat_blocks b where b.blocker_id = auth.uid() and b.blocked_id = x.author_id)
+    and not exists (select 1 from content_reports cr where cr.reporter_id = auth.uid() and cr.kind = 'author_message' and cr.ref_id = x.id)
   order by x.at desc limit 100
 $$;
 

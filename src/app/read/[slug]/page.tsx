@@ -103,6 +103,9 @@ export default async function ReadPublicationPage(
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
       <ReadTracker slug={pub.slug} title={pub.title} />
       <KeepYourPlace />
+      <p className="mb-3 text-xs text-[var(--text-muted)]">
+        If you&rsquo;re signed in, the author can see your name and reading activity. <Link href="/privacy" className="underline">Privacy</Link>
+      </p>
 
       <nav className="flex items-center gap-2 text-sm text-[var(--text-muted)] mb-6">
         <Link href="/" className="hover:text-[var(--text)]">Home</Link>

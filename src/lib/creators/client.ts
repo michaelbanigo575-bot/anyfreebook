@@ -271,16 +271,20 @@ export async function recordView(slug: string): Promise<void> {
 }
 
 /** Record engagement; the DB function decides if it's a verified read (>=30s & >=50% scroll). */
-export async function recordRead(slug: string, seconds: number, scrollPct: number): Promise<void> {
+export async function recordRead(slug: string, seconds: number, scrollPct: number, added = 0): Promise<void> {
   try {
     const sb = createClient();
     const { data: { user } } = await sb.auth.getUser();
-    await sb.rpc('record_pub_read', {
+    const read = {
       p_slug: slug,
       p_session: getSessionKey(),
       p_seconds: Math.round(seconds),
       p_scroll: Math.round(scrollPct),
       p_reader: user?.id ?? null,
-    });
+    };
+    // p_shared: this page tells the reader the author can see their reading
+    const { error } = await sb.rpc('record_pub_read', { ...read, p_add: Math.round(added), p_shared: true });
+    // a database without migration 054 still records the read
+    if (error) await sb.rpc('record_pub_read', read);
   } catch {}
 }

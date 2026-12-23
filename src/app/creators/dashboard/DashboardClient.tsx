@@ -80,6 +80,12 @@ export function DashboardClient({ handle, displayName, pubs, stats, earnings, ti
               {tier.label} Author
             </span>
             <Link
+              href="/creators/readers"
+              className="px-4 py-2.5 rounded-xl border border-[var(--border)] text-[var(--text)] text-sm font-bold hover:bg-[var(--surface-hover)] transition-all"
+            >
+              👥 Your readers
+            </Link>
+            <Link
               href="/classrooms/new"
               className="px-4 py-2.5 rounded-xl border border-[var(--border)] text-[var(--text)] text-sm font-bold hover:bg-[var(--surface-hover)] transition-all"
             >
@@ -190,7 +196,7 @@ export function DashboardClient({ handle, displayName, pubs, stats, earnings, ti
               {[...published, ...drafts].map(p => (
                 <div
                   key={p.id}
-                  className="group rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] hover:border-[var(--primary)] transition-all p-4 flex items-center gap-4"
+                  className="group rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] hover:border-[var(--primary)] transition-all p-4 flex flex-wrap items-center gap-4"
                 >
                   <div className={`w-1 self-stretch rounded-full ${p.status === 'published' ? 'bg-gradient-to-b from-emerald-400 to-teal-500' : 'bg-[var(--bg-secondary)]'}`} />
                   <div className="flex-1 min-w-0">
@@ -213,7 +219,10 @@ export function DashboardClient({ handle, displayName, pubs, stats, earnings, ti
                       {typeof p.comment_count === 'number' && <span>💬 {fmt(p.comment_count)}</span>}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 flex-shrink-0 opacity-70 group-hover:opacity-100 transition-opacity">
+                  <div className="flex w-full flex-wrap items-center gap-1.5 md:w-auto md:flex-shrink-0 opacity-70 group-hover:opacity-100 transition-opacity">
+                    <Link href={`/creators/readers?work=${p.id}`} className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-subtle)] hover:bg-[var(--surface-hover)] transition-colors">
+                      Readers
+                    </Link>
                     <Link href={`/creators/publications/${p.id}/edit`} className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-subtle)] hover:bg-[var(--surface-hover)] transition-colors">
                       Edit
                     </Link>

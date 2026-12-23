@@ -16,6 +16,7 @@ export function ReadTracker({ slug, title }: { slug: string; title: string }) {
   const activeSecRef = useRef(0);
   const lastTickRef = useRef(Date.now());
   const sentVerifiedRef = useRef(false);
+  const sentSecRef = useRef(0);
 
   useEffect(() => {
     recordView(slug);
@@ -27,6 +28,12 @@ export function ReadTracker({ slug, title }: { slug: string; title: string }) {
       if (pct > maxScrollRef.current) maxScrollRef.current = pct;
     };
     computeScroll();
+    // each save carries the whole visit so far and the seconds added since the last one
+    const send = () => {
+      const added = Math.floor(activeSecRef.current - sentSecRef.current);
+      sentSecRef.current += added;
+      recordRead(slug, activeSecRef.current, maxScrollRef.current, added);
+    };
     // Remember the place on this device, for "Continue reading" and the Library
     const keepPlace = () => saveReading(`/read/${slug}`, title, maxScrollRef.current);
     keepPlace();
@@ -42,13 +49,13 @@ export function ReadTracker({ slug, title }: { slug: string; title: string }) {
       // Flush a verified read as soon as thresholds are met (once), then keep updating on unload
       if (!sentVerifiedRef.current && activeSecRef.current >= 30 && maxScrollRef.current >= 50) {
         sentVerifiedRef.current = true;
-        recordRead(slug, activeSecRef.current, maxScrollRef.current);
+        send();
       }
     }, 1000);
 
     const flush = () => {
       keepPlace();
-      recordRead(slug, activeSecRef.current, maxScrollRef.current);
+      send();
     };
     const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
     document.addEventListener('visibilitychange', onHide);

@@ -860,3 +860,6 @@ button:not(:disabled):active, [role="button"]:active { opacity: 0.75; }
 .chat-list { scrollbar-width: none; overscroll-behavior: contain; }
 .chat-list::-webkit-scrollbar { display: none; }
 @media (min-width: 768px) { .chat-list { -webkit-mask-image: linear-gradient(transparent, #000 8px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(transparent, #000 8px, #000 calc(100% - 18px), transparent); } }
+
+/* group chat: softer bubbles */
+.group-room .bub-in { background: var(--bg-secondary); border-color: transparent; }

@@ -42,7 +42,7 @@ export function GroupBanner({ pins, sessions, canUnpin, onUnpin }: { pins: Pinne
   const next = sessions[0];
   if (!pins.length && !next) return null;
   return (
-    <div className="border-b border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-1.5">
+    <div className="bg-[var(--bg-secondary)]/50 px-4">
       {next && (
         <p className="py-1 text-xs text-[var(--text)] break-words">
           <span className="font-bold text-[var(--primary)]">{new Date(next.startsAt).getTime() <= Date.now() ? 'Studying now: ' : 'Next study session: '}</span>
@@ -52,7 +52,7 @@ export function GroupBanner({ pins, sessions, canUnpin, onUnpin }: { pins: Pinne
       {pins.length > 0 && (
         <>
           <button type="button" aria-expanded={open} onClick={() => setOpen(o => !o)} className="w-full min-h-[36px] flex items-center gap-2 text-left text-xs">
-            <span className="font-bold text-[var(--primary)] flex-shrink-0">📌 {pins.length === 1 ? 'Pinned' : `${pins.length} pinned`}</span>
+            <span className="font-semibold text-[#8a6d2f] dark:text-[#cbb27c] flex-shrink-0">{pins.length === 1 ? 'Pinned' : `${pins.length} pinned`}</span>
             {!open && <span className="flex-1 min-w-0 truncate text-[var(--text-secondary)]">{shownText(pins[0].body)}</span>}
             <span aria-hidden className="ml-auto text-[var(--text-muted)]">{open ? '▲' : '▼'}</span>
           </button>

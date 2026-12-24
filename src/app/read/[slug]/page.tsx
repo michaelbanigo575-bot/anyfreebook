@@ -1,3 +1,4 @@
+import { LiveCover } from '@/components/publish/LiveCover';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -123,6 +124,12 @@ export default async function ReadPublicationPage(
         </div>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-[var(--text)] leading-tight">{pub.title}</h1>
         {pub.subtitle && <p className="mt-2 text-lg text-[var(--text-secondary)]">{pub.subtitle}</p>}
+        {pub.details?.hook && <p className="mt-2 text-base italic text-[var(--text-secondary)]">{pub.details.hook}</p>}
+        {(pub.details?.series || pub.details?.level || pub.details?.language) && (
+          <p className="mt-2 text-xs text-[var(--text-muted)]">{[pub.details.series, pub.details.level, pub.details.language].filter(Boolean).join(' · ')}</p>
+        )}
+        {!!pub.details?.tags?.length && <p className="mt-2 flex flex-wrap gap-1.5 text-xs text-[var(--primary)]">{pub.details.tags.map(t => <span key={t}>#{t}</span>)}</p>}
+        {pub.details?.note && <p className="mt-3 whitespace-pre-line rounded-xl border border-[var(--border-subtle)] p-3 text-sm text-[var(--text-secondary)]">{pub.details.note}</p>}
 
         {/* Author byline (or institution branding when posted on behalf of an org) */}
         <div className="flex items-center gap-3 mt-5 pb-5 border-b border-[var(--border-subtle)]">
@@ -168,8 +175,10 @@ export default async function ReadPublicationPage(
         </div>
       </header>
 
-      {pub.cover_url && (
-        <Image src={pub.cover_url} alt={pub.title} width={800} height={420} className="w-full rounded-2xl mb-6 max-h-[420px] object-cover" />
+      {pub.details?.cover ? (
+        <LiveCover pick={pub.details.cover} title={pub.title} author={author?.display_name || ''} className="mx-auto mb-6 w-52" />
+      ) : pub.cover_url && (
+        <Image src={pub.cover_url} alt={pub.title} width={800} height={1200} className="mx-auto h-auto w-auto max-w-full rounded-2xl mb-6 max-h-[420px] object-contain" />
       )}
 
       <AuthorQuiz publicationId={pub.id} slug={pub.slug} />

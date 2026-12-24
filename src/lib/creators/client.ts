@@ -1,5 +1,6 @@
 'use client';
 
+import type { PubDetails } from './types';
 import { createClient } from '@/lib/supabase/client';
 import { pingIndexNow } from '@/lib/indexnow';
 import { isPublicHttpsUrl } from '@/lib/safeUrl';
@@ -44,6 +45,7 @@ export async function createPublication(input: {
   externalUrl?: string;
   publish?: boolean;
   institutionId?: string | null;
+  details?: PubDetails;
 }): Promise<{ error: string | null; slug?: string }> {
   const sb = createClient();
   const { data: { user } } = await sb.auth.getUser();
@@ -69,6 +71,7 @@ export async function createPublication(input: {
     status: input.publish ? 'published' : 'draft',
     published_at: input.publish ? new Date().toISOString() : null,
     institution_id: input.institutionId || null,
+    ...(input.details && Object.keys(input.details).length ? { details: input.details } : {}),
   });
 
   if (error) return { error: error.message };
@@ -80,7 +83,7 @@ export async function updatePublication(id: string, patch: Partial<Publication> 
   const sb = createClient();
   if (patch.external_url && !isPublicHttpsUrl(patch.external_url)) return { error: 'The file link must be a public https:// address' };
   const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
-  for (const k of ['title', 'subtitle', 'description', 'category', 'content_type', 'publication_type', 'originality_status', 'body', 'cover_url', 'external_url', 'institution_id'] as const) {
+  for (const k of ['title', 'subtitle', 'description', 'category', 'content_type', 'publication_type', 'originality_status', 'body', 'cover_url', 'external_url', 'institution_id', 'details'] as const) {
     if (patch[k] !== undefined) update[k] = patch[k];
   }
   if (patch.publish !== undefined) {

@@ -1,414 +1,324 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/components/AuthProvider';
+import { CoverStudio, type CoverChoice } from '@/components/publish/CoverStudio';
+import { LiveCover } from '@/components/publish/LiveCover';
+import { coverFile, fitFile, launchCard, setFor, type CoverPick } from '@/lib/covers-lib/library';
 import { createPublication, updatePublication, uploadPublicationFile, uploadCoverImage } from '@/lib/creators/client';
 import { listMyInstitutions, type Institution, type InstitutionMember } from '@/lib/institutions/client';
-import { PUBLICATION_TYPES, type Publication, type PublicationType, type OriginalityStatus } from '@/lib/creators/types';
+import { PUBLICATION_TYPES, type PubDetails, type Publication, type PublicationType, type OriginalityStatus } from '@/lib/creators/types';
 import { primaryButtonClass } from '@/lib/ui';
 
 const CATEGORIES = ['General', 'Technology', 'Business', 'Sciences', 'Medicine', 'Arts & Humanities', 'Education', 'Self-Help', 'Fiction', 'Poetry', 'Biography'];
-const TYPES: { id: Publication['content_type']; label: string }[] = [
-  { id: 'article', label: 'Article' },
-  { id: 'book', label: 'Book / Long-form' },
-  { id: 'story', label: 'Story' },
-  { id: 'poetry', label: 'Poetry' },
-  { id: 'guide', label: 'Guide' },
-];
-
-const STEPS = [
-  { id: 1, label: 'Metadata' },
-  { id: 2, label: 'Content' },
-  { id: 3, label: 'Review & Publish' },
-] as const;
+const LANGUAGES = ['English', 'French', 'Portuguese', 'Arabic', 'Kiswahili', 'Yorùbá', 'Igbo', 'Hausa', 'Amharic', 'isiZulu', 'Afrikaans'];
+const LEVELS = ['Everyone', 'Primary', 'Secondary', 'Undergraduate', 'Professional'];
+const STEPS = ['Book', 'Cover', 'Details', 'Publish'] as const;
+const DRAFT = 'afb-new-book';
+const field = 'w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]';
+const secondary = 'min-h-[44px] rounded-xl border border-[var(--border)] px-4 text-sm font-semibold disabled:opacity-60';
 
 interface OriginalityMatch { source: string; title: string; author?: string; url: string }
 
 export function PublishForm({ existing }: { existing?: Publication }) {
   const router = useRouter();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const { profile } = useAuth();
+  const author = profile?.display_name || '';
+  const [step, setStep] = useState(0);
   const [title, setTitle] = useState(existing?.title || '');
   const [subtitle, setSubtitle] = useState(existing?.subtitle || '');
   const [description, setDescription] = useState(existing?.description || '');
   const [category, setCategory] = useState(existing?.category || 'General');
-  const [contentType, setContentType] = useState<Publication['content_type']>(existing?.content_type || 'article');
   const [publicationType, setPublicationType] = useState<PublicationType>(existing?.publication_type || 'authored_work');
+  const [contentType, setContentType] = useState<Publication['content_type']>(existing?.content_type || 'book');
   const [body, setBody] = useState(existing?.body || '');
-  const [coverUrl, setCoverUrl] = useState(existing?.cover_url || '');
   const [externalUrl, setExternalUrl] = useState(existing?.external_url || '');
-  const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [uploadingCover, setUploadingCover] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [hook, setHook] = useState(existing?.details?.hook || '');
+  const [tags, setTags] = useState((existing?.details?.tags || []).join(', '));
+  const [language, setLanguage] = useState(existing?.details?.language || '');
+  const [level, setLevel] = useState(existing?.details?.level || '');
+  const [series, setSeries] = useState(existing?.details?.series || '');
+  const [note, setNote] = useState(existing?.details?.note || '');
+  const [cover, setCover] = useState<CoverChoice>(
+    existing?.details?.cover ? { kind: 'design', pick: existing.details.cover }
+      : existing?.cover_url ? { kind: 'keep', url: existing.cover_url } : { kind: 'auto' });
+  const [writing, setWriting] = useState(!!existing?.body);
+  const [more, setMore] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [done, setDone] = useState<{ slug: string; card: File | null } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  /** Upload a cover image and use its public URL as the publication's cover. */
-  const uploadCover = async (file: File | null) => {
-    if (!file) return;
-    setUploadingCover(true);
-    setError(null);
-    const { error: uploadError, url } = await uploadCoverImage(file);
-    setUploadingCover(false);
-    if (uploadError) { setError(uploadError); return; }
-    if (url) setCoverUrl(url);
-  };
-
-  // Post as an institution — only shown when the user is staff (owner/admin/teacher) of at least one
-  const [postAsInstitutions, setPostAsInstitutions] = useState<(InstitutionMember & { institution: Institution })[]>([]);
-  const [institutionId, setInstitutionId] = useState<string>(existing?.institution_id || '');
+  const [places, setPlaces] = useState<(InstitutionMember & { institution: Institution })[]>([]);
+  const [institutionId, setInstitutionId] = useState(existing?.institution_id || '');
   useEffect(() => {
-    listMyInstitutions().then(memberships => {
-      setPostAsInstitutions(memberships.filter(m => ['owner', 'admin', 'teacher'].includes(m.role)));
-    });
+    listMyInstitutions().then(m => setPlaces(m.filter(x => ['owner', 'admin', 'teacher'].includes(x.role)))).catch(() => {});
   }, []);
 
-  // Originality check
-  const [checkingOriginality, setCheckingOriginality] = useState(false);
-  const [originalityStatus, setOriginalityStatus] = useState<OriginalityStatus>(existing?.originality_status || 'unchecked');
-  const [originalityMatches, setOriginalityMatches] = useState<OriginalityMatch[]>([]);
-  const [originalitySeverity, setOriginalitySeverity] = useState<'none' | 'title' | 'text'>('none');
-  const [confirmLicensed, setConfirmLicensed] = useState(false);
+  const [matches, setMatches] = useState<OriginalityMatch[]>([]);
+  const [severity, setSeverity] = useState<'none' | 'title' | 'text'>('none');
+  const [status, setStatus] = useState<OriginalityStatus>(existing?.originality_status || 'unchecked');
+  const [confirmed, setConfirmed] = useState(false);
+  const checked = useRef('');
 
-  const runOriginalityCheck = async () => {
-    if (!title.trim()) { setError('Add a title before checking originality.'); return; }
-    setError(null);
-    setCheckingOriginality(true);
+  // a new book is kept on this device as it is written, so a reload does not lose it
+  const [restored, setRestored] = useState(!!existing);
+  useEffect(() => {
+    if (existing) return;
     try {
-      const res = await fetch('/api/ai/originality', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, body }),
-      });
-      const data = await res.json();
-      setOriginalityStatus(data.status);
-      setOriginalitySeverity(data.severity || 'none');
-      setOriginalityMatches(data.matches || []);
-    } catch {
-      setError('Could not run the originality check — try again.');
-    } finally {
-      setCheckingOriginality(false);
-    }
-  };
+      const d = JSON.parse(localStorage.getItem(DRAFT) || 'null');
+      if (d) {
+        setTitle(d.title || ''); setBody(d.body || ''); setDescription(d.description || ''); setHook(d.hook || ''); setTags(d.tags || '');
+        setExternalUrl(d.externalUrl || ''); setCategory(d.category || 'General'); setWriting(!!d.body);
+      }
+    } catch { /* storage blocked */ }
+    setRestored(true);
+  }, [existing]);
+  useEffect(() => {
+    if (existing || !restored || done) return;
+    const t = setTimeout(() => {
+      try { localStorage.setItem(DRAFT, JSON.stringify({ title, body, description, hook, tags, externalUrl, category })); } catch { /* full */ }
+    }, 600);
+    return () => clearTimeout(t);
+  }, [existing, restored, done, title, body, description, hook, tags, externalUrl, category]);
 
-  const handleFile = async (f: File | null) => {
+  const suggested = setFor(category, publicationType);
+  const tagList = Array.from(new Set(tags.split(',').map(t => t.trim().replace(/^#/, '').toLowerCase().slice(0, 30)).filter(Boolean))).slice(0, 8);
+  const hasContent = !!(body.trim() || externalUrl.trim());
+
+  const takeFile = async (f: File | undefined) => {
     if (!f) return;
-    setError(null);
-    setUploading(true);
-    const { error, url } = await uploadPublicationFile(f);
-    setUploading(false);
-    if (error) { setError(error); return; }
-    if (url) setExternalUrl(url);
+    setError(''); setBusy('Uploading your book…');
+    const { error: e, url } = await uploadPublicationFile(f);
+    setBusy('');
+    if (e || !url) { setError(e || 'Upload failed.'); return; }
+    setExternalUrl(url);
+    if (!title.trim()) setTitle(f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/^\w/, c => c.toUpperCase()));
+    setStep(1);
   };
 
-  const wordCount = body.trim() ? body.trim().split(/\s+/).length : 0;
-
-  const needsLicenseConfirmation = publicationType === 'licensed_publication';
-  const originalityBlocked = (originalityStatus === 'flagged' || needsLicenseConfirmation) && !confirmLicensed;
-  // Verbatim text found in a published book: hard-block unless declared as a licensed publication
-  const textMatchHardBlock = originalitySeverity === 'text' && publicationType !== 'licensed_publication';
-
-  const goNext = () => {
-    setError(null);
-    if (step === 1 && !title.trim()) { setError('Give your work a title before continuing.'); return; }
-    if (step === 2 && !body.trim() && !externalUrl.trim()) { setError('Add some content, or link to an external file, before continuing.'); return; }
-    setStep(s => (s < 3 ? ((s + 1) as 1 | 2 | 3) : s));
+  const go = (n: number) => {
+    setError('');
+    if (n > 0 && !hasContent) { setError('Upload your book or write it first.'); setStep(0); return; }
+    if (n > 1 && !title.trim()) { setError('Give your book a title.'); setStep(1); return; }
+    setStep(n);
   };
-  const goBack = () => { setError(null); setStep(s => (s > 1 ? ((s - 1) as 1 | 2 | 3) : s)); };
+
+  /** Checks once for each version of the title and text. Returns false when publishing must wait. */
+  const originalityOk = async (): Promise<boolean> => {
+    let now = status, sev = severity;
+    const key = `${title}\n${body}`;
+    const unchanged = existing && title === existing.title && body === (existing.body || '') && status !== 'unchecked';
+    if (!unchanged && checked.current !== key) {
+      setBusy('Checking it is original…');
+      try {
+        const res = await fetch('/api/ai/originality', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, body }) });
+        const data = await res.json();
+        if (!res.ok || !data.status) throw new Error('check');
+        now = data.status; sev = data.severity || 'none';
+        setStatus(now); setSeverity(sev); setMatches(data.matches || []); checked.current = key;
+        if (now === 'flagged') setConfirmed(false);
+        if (now === 'flagged') return false;
+      } catch { setError('Could not run the originality check. Try again, or save a draft.'); return false; }
+    }
+    if (sev === 'text' && publicationType !== 'licensed_publication') {
+      setError('Exact passages were found in a published book. If you hold the rights, choose "Licensed publication" under More options and confirm.');
+      return false;
+    }
+    if ((now === 'flagged' || publicationType === 'licensed_publication') && !confirmed) {
+      setError('Tick the box to confirm you have the rights to publish this.');
+      return false;
+    }
+    return true;
+  };
 
   const submit = async (publish: boolean) => {
-    setError(null);
-    if (!title.trim()) { setError('Give your work a title.'); setStep(1); return; }
-    if (!body.trim() && !externalUrl.trim()) { setError('Add some content, or link to an external file.'); setStep(2); return; }
-    if (publish && originalityStatus === 'unchecked') {
-      setError('Run the originality check before publishing (or save as a draft).');
-      return;
-    }
-    if (publish && textMatchHardBlock) {
-      setError('Exact passages from this text were found in an already-published book. Publishing is blocked. If you legitimately hold the rights, set the publication type to "Licensed publication" and confirm your rights below.');
-      return;
-    }
-    if (publish && originalityBlocked) {
-      setError('This looks like it may already be published elsewhere, or needs a license confirmation — check the box below to confirm you have the rights to publish it.');
-      return;
-    }
-    setSaving(true);
+    setError('');
+    if (!title.trim()) { go(1); setError('Give your book a title.'); return; }
+    if (!hasContent) { go(0); return; }
+    if (publish && !(await originalityOk())) { setBusy(''); return; }
+    setBusy(publish ? 'Publishing…' : 'Saving…');
 
-    const finalOriginalityStatus: OriginalityStatus = confirmLicensed && originalityStatus === 'flagged'
-      ? 'author_confirmed_licensed'
-      : originalityStatus;
+    // the cover becomes an ordinary picture, so it shows everywhere a cover does
+    let coverUrl = cover.kind === 'keep' ? cover.url : '';
+    let picture: File | null = null;
+    const design: CoverPick | null = cover.kind === 'design' ? cover.pick : cover.kind === 'auto' ? { k: suggested, i: 0 } : null;
+    if (cover.kind !== 'keep') {
+      try {
+        picture = cover.kind === 'own' ? await fitFile(cover.src, cover.zoom, cover.x, cover.y) : await coverFile(design!, title, author);
+      } catch { setBusy(''); setError('Could not make the cover. Try another design.'); return; }
+      const up = await uploadCoverImage(picture);
+      if (up.error || !up.url) { setBusy(''); setError(up.error || 'Could not save the cover.'); return; }
+      coverUrl = up.url;
+    }
 
+    const details: PubDetails = {
+      ...(hook.trim() ? { hook: hook.trim().slice(0, 140) } : {}),
+      ...(tagList.length ? { tags: tagList } : {}),
+      ...(language ? { language } : {}),
+      ...(level ? { level } : {}),
+      ...(series.trim() ? { series: series.trim().slice(0, 80) } : {}),
+      ...(note.trim() ? { note: note.trim().slice(0, 600) } : {}),
+      ...(design && design.k === 0 ? { cover: design } : {}),
+    };
+    const originality: OriginalityStatus = confirmed && status === 'flagged' ? 'author_confirmed_licensed' : status;
+    const shared = { title, subtitle, description, category, body, publish, institution_id: institutionId || null };
+
+    let slug = existing?.slug || '';
     if (existing) {
-      const { error } = await updatePublication(existing.id, { title, subtitle, description, category, content_type: contentType, publication_type: publicationType, originality_status: finalOriginalityStatus, body, cover_url: coverUrl, external_url: externalUrl, publish, slug: existing.slug, institution_id: institutionId || null });
-      setSaving(false);
-      if (error) { setError(error); return; }
-      router.push('/creators/dashboard');
-      router.refresh();
+      const { error: e } = await updatePublication(existing.id, {
+        ...shared, content_type: contentType, publication_type: publicationType, originality_status: originality,
+        cover_url: coverUrl, external_url: externalUrl, slug,
+        ...(existing.details !== undefined || Object.keys(details).length ? { details } : {}),
+      });
+      if (e) { setBusy(''); setError(e); return; }
     } else {
-      const { error, slug } = await createPublication({ title, subtitle, description, category, contentType, publicationType, originalityStatus: finalOriginalityStatus, body, coverUrl, externalUrl, publish, institutionId: institutionId || null });
-      setSaving(false);
-      if (error) { setError(error); return; }
-      if (publish && slug) { router.push(`/read/${slug}`); } else { router.push('/creators/dashboard'); }
-      router.refresh();
+      const made = await createPublication({
+        title, subtitle, description, category, body, publish, institutionId: institutionId || null,
+        contentType, publicationType, originalityStatus: originality, coverUrl, externalUrl, details,
+      });
+      if (made.error) { setBusy(''); setError(made.error); return; }
+      slug = made.slug || '';
+      try { localStorage.removeItem(DRAFT); } catch { /* blocked */ }
     }
+    if (!publish) { router.push('/creators/dashboard#content'); router.refresh(); return; }
+    const card = picture ? await launchCard(picture, title, `https://anyfreebook.com/read/${slug}`).catch(() => null) : null;
+    setBusy('');
+    setDone({ slug, card });
   };
 
+  if (done) {
+    const link = `https://anyfreebook.com/read/${done.slug}`;
+    const share = async () => {
+      try {
+        if (done.card && navigator.canShare?.({ files: [done.card] })) await navigator.share({ files: [done.card], text: `Read "${title}" free: ${link}` });
+        else if (done.card) {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(done.card); a.download = done.card.name; a.click();
+        } else await navigator.clipboard.writeText(link);
+      } catch { /* share sheet closed */ }
+    };
+    return (
+      <div className="mx-auto max-w-sm space-y-3 text-center">
+        <p className="text-lg font-bold">✓ Published</p>
+        <button onClick={share} className={`w-full ${primaryButtonClass()}`}>{done.card ? '📣 Share my launch card' : 'Copy the link'}</button>
+        <Link href={`/read/${done.slug}`} className={`${secondary} flex items-center justify-center`}>See my book</Link>
+        <Link href="/creators/dashboard#content" className={`${secondary} flex items-center justify-center`}>Go to my dashboard</Link>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
-      {/* Step indicator */}
-      <div className="flex items-center gap-2">
-        {STEPS.map((s, i) => (
-          <div key={s.id} className="flex items-center flex-1 last:flex-none">
-            <button
-              type="button"
-              onClick={() => setStep(s.id)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${step === s.id ? 'accent-gradient' : step > s.id ? 'bg-[var(--primary-light)] text-[var(--primary)]' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}
-            >
-              <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${step === s.id ? 'bg-white/20' : ''}`}>{step > s.id ? '✓' : s.id}</span>
-              {s.label}
-            </button>
-            {i < STEPS.length - 1 && <div className={`flex-1 h-px mx-2 ${step > s.id ? 'bg-[var(--primary)]' : 'bg-[var(--border-subtle)]'}`} />}
-          </div>
+    <div className="mx-auto max-w-md space-y-4">
+      <div className="flex gap-1">
+        {STEPS.map((s, n) => (
+          <button key={s} type="button" onClick={() => go(n)} aria-current={step === n}
+            className={`min-h-[44px] flex-1 border-b-4 text-xs font-semibold ${step === n ? 'border-[var(--primary)] text-[var(--text)]' : 'border-[var(--border-subtle)] text-[var(--text-muted)]'}`}>{s}</button>
         ))}
       </div>
 
+      {step === 0 && (
+        <div className="space-y-3">
+          <input ref={fileRef} type="file" className="hidden" accept=".pdf,.epub,.doc,.docx,.ppt,.pptx,.mp3,.m4a" onChange={e => takeFile(e.target.files?.[0])} />
+          <button type="button" disabled={!!busy} onClick={() => fileRef.current?.click()} className={`${secondary} w-full py-3 text-left`}>
+            📎 Upload PDF, Word, PowerPoint, EPUB or audio
+            <span className="block text-xs font-normal text-[var(--text-muted)]">Up to 20 MB. The title is filled in from the file name.</span>
+          </button>
+          {externalUrl && <p className="flex items-center gap-2 text-xs"><span className="min-w-0 flex-1 truncate text-emerald-500">✓ {externalUrl.split('/').pop()}</span>
+            <button type="button" onClick={() => setExternalUrl('')} className="text-red-500">Remove</button></p>}
+          <button type="button" onClick={() => setWriting(true)} className={`${secondary} w-full py-3 text-left`}>
+            ✍️ Write it here<span className="block text-xs font-normal text-[var(--text-muted)]">{existing ? 'Edit your text' : 'Kept on this device as you type'}</span>
+          </button>
+          {writing && <textarea value={body} onChange={e => setBody(e.target.value)} rows={14} aria-label="Your text" placeholder="# for headings, ** for bold, - for lists" className={`${field} font-mono`} />}
+        </div>
+      )}
+
       {step === 1 && (
-        <div className="space-y-5">
-          {postAsInstitutions.length > 0 && (
-            <div>
-              <label className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1.5 block">Post as</label>
-              <select
-                value={institutionId}
-                onChange={e => setInstitutionId(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
-              >
-                <option value="">Myself</option>
-                {postAsInstitutions.map(m => <option key={m.institution.id} value={m.institution.id}>{m.institution.name}</option>)}
-              </select>
-            </div>
-          )}
-          <input
-            value={title}
-            onChange={e => setTitle(e.target.value)}
-            placeholder="Title"
-            className="w-full px-4 py-3 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-xl font-bold outline-none focus:border-[var(--primary)]"
-          />
-          <input
-            value={subtitle}
-            onChange={e => setSubtitle(e.target.value)}
-            placeholder="Subtitle (optional)"
-            className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
-          />
-
-          <div>
-            <label className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1.5 block">Publication type</label>
-            <select
-              value={publicationType}
-              onChange={e => { setPublicationType(e.target.value as PublicationType); setConfirmLicensed(false); }}
-              className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
-            >
-              {PUBLICATION_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
-            </select>
-            <p className="text-[11px] text-[var(--text-muted)] mt-1">{PUBLICATION_TYPES.find(t => t.id === publicationType)?.hint}</p>
-          </div>
-
-          <div className="grid sm:grid-cols-2 gap-3">
-            <select value={contentType} onChange={e => setContentType(e.target.value as Publication['content_type'])} className="px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]">
-              {TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
-            </select>
-            <select value={category} onChange={e => setCategory(e.target.value)} className="px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]">
-              {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-3">
-            <label className="flex-1 px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus-within:border-[var(--primary)] cursor-pointer flex items-center justify-center">
-              {uploadingCover ? 'Uploading cover…' : coverUrl ? '📷 Replace cover image' : '📷 Upload a cover image'}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                className="hidden"
-                onChange={e => uploadCover(e.target.files?.[0] || null)}
-              />
-            </label>
-            <input
-              value={coverUrl}
-              onChange={e => setCoverUrl(e.target.value)}
-              placeholder="…or paste a cover image URL"
-              className="flex-1 px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
-            />
-          </div>
-          {coverUrl && (
-            <div className="flex items-center gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={coverUrl} alt="Cover preview" className="w-16 h-20 object-cover rounded-lg border border-[var(--border-subtle)]" />
-              <button type="button" onClick={() => setCoverUrl('')} className="text-xs text-[var(--text-muted)] hover:text-red-500">
-                Remove cover
-              </button>
-            </div>
-          )}
-
-          <textarea
-            value={description}
-            onChange={e => setDescription(e.target.value)}
-            placeholder="Short description shown in listings (optional)"
-            rows={2}
-            className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)] resize-none"
-          />
+        <div className="space-y-3">
+          <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Title" aria-label="Title" className={`${field} font-bold`} />
+          <CoverStudio choice={cover} onChange={setCover} title={title} author={author} suggested={suggested} />
         </div>
       )}
 
       {step === 2 && (
-        <div className="space-y-5">
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Content</label>
-              <span className="text-xs text-[var(--text-muted)]">{wordCount.toLocaleString()} words · supports **bold**, # headings, - lists</span>
+        <div className="space-y-3">
+          <label className="block text-xs text-[var(--text-muted)]">Hook line (one line that pulls readers in)
+            <input value={hook} maxLength={140} onChange={e => setHook(e.target.value)} className={field} /></label>
+          <label className="block text-xs text-[var(--text-muted)]">Description
+            <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} placeholder="What will readers learn or enjoy?" className={field} /></label>
+          <label className="block text-xs text-[var(--text-muted)]">Category
+            <select value={category} onChange={e => setCategory(e.target.value)} className={field}>{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></label>
+          <label className="block text-xs text-[var(--text-muted)]">Tags, separated by commas
+            <input value={tags} onChange={e => setTags(e.target.value)} placeholder="biology, exam prep" className={field} /></label>
+          <button type="button" onClick={() => setMore(m => !m)} aria-expanded={more} className={`${secondary} w-full`}>More options {more ? '▴' : '▾'}</button>
+          {more && (
+            <div className="space-y-3">
+              <label className="block text-xs text-[var(--text-muted)]">Subtitle<input value={subtitle} onChange={e => setSubtitle(e.target.value)} className={field} /></label>
+              <label className="block text-xs text-[var(--text-muted)]">Kind of work
+                <select value={publicationType} onChange={e => { const t = e.target.value as PublicationType; setPublicationType(t); setConfirmed(false); setContentType(t === 'poetry' || t === 'story' || t === 'guide' ? t : t === 'article' ? 'article' : 'book'); }} className={field}>
+                  {PUBLICATION_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+                </select></label>
+              <label className="block text-xs text-[var(--text-muted)]">Language
+                <select value={language} onChange={e => setLanguage(e.target.value)} className={field}><option value="">Not set</option>{LANGUAGES.map(l => <option key={l}>{l}</option>)}</select></label>
+              <label className="block text-xs text-[var(--text-muted)]">Reading level
+                <select value={level} onChange={e => setLevel(e.target.value)} className={field}><option value="">Not set</option>{LEVELS.map(l => <option key={l}>{l}</option>)}</select></label>
+              <label className="block text-xs text-[var(--text-muted)]">Series and volume<input value={series} maxLength={80} onChange={e => setSeries(e.target.value)} placeholder="Biology 101, Vol. 1" className={field} /></label>
+              <label className="block text-xs text-[var(--text-muted)]">Dedication or author&apos;s note<textarea value={note} maxLength={600} rows={2} onChange={e => setNote(e.target.value)} className={field} /></label>
+              {places.length > 0 && (
+                <label className="block text-xs text-[var(--text-muted)]">Post as
+                  <select value={institutionId} onChange={e => setInstitutionId(e.target.value)} className={field}>
+                    <option value="">Myself</option>{places.map(m => <option key={m.institution.id} value={m.institution.id}>{m.institution.name}</option>)}
+                  </select></label>
+              )}
             </div>
-            <textarea
-              value={body}
-              onChange={e => setBody(e.target.value)}
-              placeholder="Write your work here. Use # for headings, ** for bold, - for lists. For a full book you can paste chapter by chapter, or link an external file below."
-              rows={16}
-              className="w-full px-4 py-3 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)] font-mono leading-relaxed"
-            />
-          </div>
-
-          {/* File upload / link */}
-          <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-secondary)]/50 p-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".pdf,.epub,.doc,.docx,.ppt,.pptx,application/pdf,application/epub+zip,audio/mpeg,audio/mp4,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-                className="hidden"
-                onChange={e => handleFile(e.target.files?.[0] ?? null)}
-              />
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                disabled={uploading}
-                className="px-4 py-2 rounded-full accent-gradient text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-60"
-              >
-                {uploading ? 'Uploading…' : '📎 Upload PDF / EPUB / Word / audio'}
-              </button>
-              <span className="text-xs text-[var(--text-muted)]">max 20 MB · stored securely, served free</span>
-            </div>
-            {externalUrl && (
-              <div className="mt-3 flex items-center gap-2 text-xs">
-                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">✓ File attached:</span>
-                <span className="text-[var(--text-muted)] font-mono truncate flex-1">{externalUrl.split('/').pop()}</span>
-                <button type="button" onClick={() => setExternalUrl('')} className="text-red-500 hover:underline flex-shrink-0">Remove</button>
-              </div>
-            )}
-            <input
-              value={externalUrl}
-              onChange={e => setExternalUrl(e.target.value)}
-              placeholder="…or paste a link to an already-hosted file (optional)"
-              className="mt-3 w-full px-4 py-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-xs outline-none focus:border-[var(--primary)]"
-            />
-          </div>
-        </div>
-      )}
-
-      {step === 3 && (
-        <div className="space-y-5">
-          {/* Quick summary */}
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
-            <h3 className="text-sm font-bold text-[var(--text)]">{title || 'Untitled'}</h3>
-            {subtitle && <p className="text-xs text-[var(--text-muted)] mt-0.5">{subtitle}</p>}
-            <p className="text-[11px] text-[var(--text-muted)] mt-2">{category} · {contentType} · {wordCount.toLocaleString()} words{externalUrl ? ' · file attached' : ''}</p>
-          </div>
-
-          {/* Originality check */}
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)]/50 p-4">
-            <div className="flex items-center justify-between gap-3 mb-2">
-              <div>
-                <h3 className="text-sm font-semibold text-[var(--text)]">Originality check</h3>
-                <p className="text-[11px] text-[var(--text-muted)]">We cross-check your title against major book catalogs before you publish.</p>
-              </div>
-              <button
-                type="button"
-                onClick={runOriginalityCheck}
-                disabled={checkingOriginality}
-                className="px-4 py-2 rounded-xl border-2 border-[var(--primary)] text-[var(--primary)] text-xs font-semibold hover:bg-[var(--primary-light)] transition-colors disabled:opacity-60 whitespace-nowrap"
-              >
-                {checkingOriginality ? 'Checking…' : originalityStatus === 'unchecked' ? 'Run check' : 'Re-check'}
-              </button>
-            </div>
-
-            {originalityStatus === 'checked_clear' && (
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">✓ No matching published work found — clear to publish.</p>
-            )}
-
-            {originalityStatus === 'flagged' && (
-              <div className="space-y-2">
-                {originalitySeverity === 'text' ? (
-                  <p className="text-xs text-red-600 dark:text-red-400 font-bold">
-                    ⛔ Exact passages from this text were found in an already-published book. Publishing is blocked unless this is a licensed publication and you confirm your rights:
-                  </p>
-                ) : (
-                  <p className="text-xs text-amber-600 dark:text-amber-400 font-semibold">
-                    ⚠ A work with a similar title already exists in a major catalog:
-                  </p>
-                )}
-                <ul className="space-y-1">
-                  {originalityMatches.map((m, i) => (
-                    <li key={i} className="text-[11px] text-[var(--text-muted)]">
-                      <a href={m.url} target="_blank" rel="noopener noreferrer" className="text-[var(--primary)] hover:underline">{m.title}</a>
-                      {m.author && ` by ${m.author}`} — {m.source}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {(originalityStatus === 'flagged' || needsLicenseConfirmation) && (
-              <label className="flex items-start gap-2 mt-3 text-xs text-[var(--text-secondary)]">
-                <input type="checkbox" checked={confirmLicensed} onChange={e => setConfirmLicensed(e.target.checked)} className="mt-0.5" />
-                <span>
-                  I confirm I own the rights to publish this work, or I am legally licensed/authorized to publish it (e.g. as the original author, or with permission).
-                </span>
-              </label>
-            )}
-          </div>
-
-          <div className="flex gap-3 pt-2">
-            <button
-              onClick={() => submit(true)}
-              disabled={saving}
-              className={`flex-1 ${primaryButtonClass()} disabled:opacity-60`}
-            >
-              {saving ? 'Saving…' : existing?.status === 'published' ? 'Update & keep published' : 'Publish now'}
-            </button>
-            <button
-              onClick={() => submit(false)}
-              disabled={saving}
-              className="px-6 py-3 rounded-xl bg-[var(--bg-secondary)] text-[var(--text)] font-medium border border-[var(--border)] hover:bg-[var(--surface-hover)] transition-colors disabled:opacity-60"
-            >
-              Save draft
-            </button>
-          </div>
-        </div>
-      )}
-
-      {error && <p className="text-sm text-[var(--danger)] bg-[var(--bg-secondary)] px-3 py-2 rounded-lg">{error}</p>}
-
-      {/* Step navigation */}
-      {step < 3 && (
-        <div className="flex gap-3 pt-2">
-          {step > 1 && (
-            <button onClick={goBack} className="px-6 py-3 rounded-xl bg-[var(--bg-secondary)] text-[var(--text)] font-medium border border-[var(--border)] hover:bg-[var(--surface-hover)] transition-colors">
-              Back
-            </button>
           )}
-          <button onClick={goNext} className={`flex-1 ${primaryButtonClass()}`}>
-            Continue
-          </button>
         </div>
       )}
+
       {step === 3 && (
-        <button onClick={goBack} className="text-xs text-[var(--text-muted)] hover:text-[var(--text)]">← Back to content</button>
+        <div className="space-y-3">
+          <p className="text-xs text-[var(--text-muted)]">How readers will see it</p>
+          <div className="flex gap-3">
+            <div className="w-28 flex-shrink-0">
+              {cover.kind === 'keep' || cover.kind === 'own'
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={cover.kind === 'keep' ? cover.url : cover.src} alt="" className="aspect-[2/3] w-full rounded-lg object-cover" />
+                : <LiveCover pick={cover.kind === 'design' ? cover.pick : { k: suggested, i: 0 }} title={title} author={author} />}
+            </div>
+            <div className="min-w-0">
+              <p className="font-bold break-words">{title}</p>
+              <p className="text-xs text-[var(--text-muted)]">by {author || 'you'} · {category}</p>
+              {hook && <p className="mt-1 text-sm">{hook}</p>}
+              <p className="mt-1 text-xs text-[var(--primary)]">{tagList.map(t => `#${t}`).join(' ')}</p>
+            </div>
+          </div>
+          {description && <p className="text-sm text-[var(--text-secondary)]">{description}</p>}
+          {status === 'flagged' && (
+            <div className="rounded-xl border border-amber-500/50 p-3 text-xs">
+              <p className="font-semibold text-amber-500">{severity === 'text' ? 'Exact passages were found in a published book:' : 'A work with a similar title already exists:'}</p>
+              {matches.map((m, n) => <a key={n} href={m.url} target="_blank" rel="noopener noreferrer" className="block text-[var(--primary)]">{m.title}{m.author ? ` by ${m.author}` : ''} ({m.source})</a>)}
+            </div>
+          )}
+          {(status === 'flagged' || publicationType === 'licensed_publication') && (
+            <label className="flex items-start gap-2 text-xs">
+              <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} className="mt-0.5" />
+              <span>I confirm I own the rights to publish this work, or I am licensed to publish it.</span>
+            </label>
+          )}
+        </div>
       )}
+
+      {error && <p role="alert" className="rounded-lg bg-[var(--bg-secondary)] px-3 py-2 text-sm text-[var(--danger)]">{error}</p>}
+      {busy && <p role="status" className="text-sm text-[var(--text-muted)]">{busy}</p>}
+
+      {step < 3 ? (
+        <button type="button" disabled={!!busy} onClick={() => go(step + 1)} className={`w-full ${primaryButtonClass()} disabled:opacity-60`}>{step === 2 ? 'Preview' : 'Next'}</button>
+      ) : (
+        <button type="button" disabled={!!busy} onClick={() => submit(true)} className={`w-full ${primaryButtonClass()} disabled:opacity-60`}>{existing?.status === 'published' ? 'Update' : 'Publish'}</button>
+      )}
+      {existing?.status !== 'published' && hasContent && <button type="button" disabled={!!busy} onClick={() => submit(false)} className={`${secondary} w-full`}>Save draft</button>}
     </div>
   );
 }

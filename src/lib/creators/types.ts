@@ -20,9 +20,15 @@ export interface Publication {
   save_count?: number;
   comment_count?: number;
   institution_id?: string | null;
+  details?: PubDetails | null;
   created_at: string;
   published_at: string | null;
   updated_at: string;
+}
+
+export interface PubDetails {
+  hook?: string; tags?: string[]; language?: string; level?: string; series?: string; note?: string;
+  cover?: { k: number; i: number } | null;
 }
 
 export type PublicationType = 'lecture_note' | 'article' | 'journal' | 'licensed_publication' | 'authored_work' | 'poetry' | 'story' | 'guide';

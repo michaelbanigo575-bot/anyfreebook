@@ -7,6 +7,7 @@
  * site's header, fonts or theme — it has to stand on its own with inline
  * styles.
  */
+import { reloadIfStale } from '@/lib/reloadOnce';
 import { useEffect } from 'react';
 
 export default function GlobalError({
@@ -17,17 +18,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // A deploy removes old script files; an open or cached page then fails to load them.
-    // One automatic reload fetches the fresh page (guarded so it can never loop).
-    try {
-      const msg = String(error?.message || '');
-      if (/Loading chunk|ChunkLoadError|Failed to fetch dynamically imported|is not a function|reading 'get'/i.test(msg)
-          && Date.now() - Number(sessionStorage.getItem('afb-reloaded') || 0) > 60_000) {
-        sessionStorage.setItem('afb-reloaded', String(Date.now()));
-        window.location.reload();
-        return;
-      }
-    } catch { /* ignore */ }
+    reloadIfStale(String(error?.message || ''));
     // Root-layout crashes were invisible: report them like every other client error.
     try {
       fetch('/api/log-error', {

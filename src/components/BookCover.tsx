@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { placeholderGradient } from '@/lib/covers';
+import { coverSrc } from '@/lib/coverUrl';
 
 const SIZES = {
   xs:   { w: 48,  h: 72,  d: 8  },
@@ -19,11 +20,6 @@ interface BookCoverProps {
   className?: string;
   /** Disable the 3D hover spin (e.g. inside a modal or when the cover is decorative). */
   flat?: boolean;
-}
-
-/** Force https so mixed-content covers (e.g. Google Books http thumbnails) aren't blocked. */
-function secureUrl(url: string): string {
-  return url.replace(/^http:\/\//i, 'https://');
 }
 
 export function BookCover({ title, author, size, coverUrl, className = '', flat = false }: BookCoverProps) {
@@ -50,7 +46,7 @@ export function BookCover({ title, author, size, coverUrl, className = '', flat 
   const Front = hasImage ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={secureUrl(coverUrl!)}
+      src={coverSrc(coverUrl!)}
       alt={`Cover of "${title}" by ${author}`}
       decoding="async"
       onError={() => setImgError(true)}

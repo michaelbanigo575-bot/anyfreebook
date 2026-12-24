@@ -94,7 +94,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const isHost = user?.id === room.host_id;
-  useEffect(() => { if (user && room.status !== 'ended') void warmIce(); }, [user, room.status]);
+  useEffect(() => { if (room.status !== 'ended') void warmIce(); }, [room.status]);
 
   // Host's published works — one tap shows the book/PDF they teach from
   useEffect(() => {

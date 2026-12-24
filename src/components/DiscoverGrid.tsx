@@ -1,5 +1,6 @@
 'use client';
 
+import { coverSrc } from '@/lib/coverUrl';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import type { Book } from '@/lib/data';
@@ -41,7 +42,7 @@ export function DiscoverGrid({ books, title = 'Discover' }: { books: Book[]; tit
                   <div className={`relative min-h-0 flex-1 bg-gradient-to-br ${placeholderGradient(b.title)}`}>
                     {b.coverUrl
                       // eslint-disable-next-line @next/next/no-img-element
-                      ? <img src={b.coverUrl.replace(/^http:\/\//i, 'https://')} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                      ? <img src={coverSrc(b.coverUrl)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                       : <span className="absolute inset-0 flex items-center justify-center p-2 text-center font-serif text-sm font-bold text-white">{b.title}</span>}
                   </div>
                   <div className="px-2 py-1.5">

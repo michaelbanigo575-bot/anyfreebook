@@ -12,6 +12,7 @@
  * back, and the error is reported to /api/log-error so it shows up in the
  * client_errors table rather than vanishing.
  */
+import { reloadIfStale } from '@/lib/reloadOnce';
 import { useEffect } from 'react';
 import Link from 'next/link';
 
@@ -24,13 +25,7 @@ export default function RootError({
 }) {
   useEffect(() => {
     // Usually an open tab meeting a newer build: one fresh load fixes it
-    try {
-      if (/Loading chunk|ChunkLoadError|Failed to fetch dynamically imported|is not a function|reading 'get'/i.test(String(error?.message || ''))
-          && Date.now() - Number(sessionStorage.getItem('afb-reloaded') || 0) > 60_000) {
-        sessionStorage.setItem('afb-reloaded', String(Date.now()));
-        window.location.reload();
-      }
-    } catch { /* storage blocked */ }
+    reloadIfStale(String(error?.message || ''));
     // Report it, but never let the report itself break the page.
     try {
       fetch('/api/log-error', {

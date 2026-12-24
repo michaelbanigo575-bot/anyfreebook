@@ -56,6 +56,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acti
   if (action === 'join') {
     if (!(await limit('join', 20))) return reply({ error: 'slow-down' }, 429);
     let host = false, invited = false, stageMax = 8;
+    // for someone signed in, the media session is opened while their place is checked
+    const early = user ? newSession() : null;
+    early?.catch(() => {});
     if (user) {
       const { data, error } = await supabase.rpc('class_join', { p_classroom: classroom });
       if (error || !Array.isArray(data) || !data[0]) return reply({ error: 'unavailable' }, 403);
@@ -66,7 +69,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acti
       if (data !== true) return reply({ error: 'sign-in' }, 401);
       if (!(await rateLimitEdge(`cls-guests:${classroom}`, 300, 10 * 60_000)).ok) return reply({ error: 'class-busy' }, 429);
     }
-    const made = await newSession();
+    const made = await (early ?? newSession());
     if (!made.ok || !made.data.sessionId) return reply({ error: 'media-busy' }, 503);
     const token = await signPass({ c: classroom, s: made.data.sessionId, u: user?.id ?? null });
     return reply({ token, session: made.data.sessionId, host, invited, stageMax, guest: !user });

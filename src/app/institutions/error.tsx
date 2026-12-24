@@ -1,8 +1,11 @@
 'use client';
 
+import { useEffect } from 'react';
+import { reloadIfStale } from '@/lib/reloadOnce';
 import { primaryButtonClass } from '@/lib/ui';
 
 export default function InstitutionsError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => { reloadIfStale(String(error?.message || '')); }, [error]);
   return (
     <div className="content-wrapper py-10 text-center max-w-md mx-auto">
       <p className="text-5xl mb-4">⚠️</p>

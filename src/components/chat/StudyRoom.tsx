@@ -8,9 +8,11 @@ import {
   NOTE_LIMIT, NOTHING_NOW, STUCK_TEXT, TIMERS, bookSlug, splitPages,
   type StudyApi, type StudyItem, type StudyNow, type StudyQuestion,
 } from '@/lib/chat/study';
-import { card, outline, primary } from './ChatScreen';
+import { outline } from './ChatScreen';
 import { GroupFiles } from './GroupFiles';
 
+const card = 'border-b border-[var(--border-subtle)]';
+const primary = 'min-h-[46px] px-5 rounded-full bg-[#cbb27c] text-black text-sm font-semibold disabled:opacity-50';
 const field = 'w-full rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] p-3 text-[16px] text-[var(--text)]';
 const link = 'min-h-[36px] text-xs font-semibold';
 
@@ -71,7 +73,7 @@ function FocusTimer({ shared, canShare, onShare }: { shared: StudyNow['timer']; 
   const word = (kind: 'focus' | 'break') => (kind === 'focus' ? 'Focus time' : 'Break');
 
   return (
-    <div className={`${card} p-3`}>
+    <div className={`${card} py-3`}>
       {shared && sharedLeft > 0 ? (
         <div className="flex items-center gap-2">
           <p className="flex-1 text-sm text-[var(--text)]"><span className="font-bold">{word(shared.kind)} together</span> <span role="timer" className="tabular-nums font-bold text-[var(--primary)]">{clock(sharedLeft)}</span></p>
@@ -126,7 +128,7 @@ function AddToShelf({ api, groupId, onAdded }: { api: StudyApi; groupId: string;
     );
   }
   return (
-    <form className={`${card} p-3 space-y-2`} onSubmit={e => { e.preventDefault(); submit(); }}>
+    <form className={`${card} py-3 space-y-2`} onSubmit={e => { e.preventDefault(); submit(); }}>
       {adding === 'note' ? (
         <>
           <input value={title} onChange={e => setTitle(e.target.value)} maxLength={120} aria-label="Notes title" placeholder="Title, for example Lecture 4" className={field} />
@@ -157,7 +159,7 @@ function Question({ q, canPost, onAnswer, onResolve, onRemove, onReport }: {
   const [replying, setReplying] = useState(false);
   const [text, setText] = useState('');
   return (
-    <li className={`${card} p-3`}>
+    <li className={`${card} py-3`}>
       <p className="text-[11px] font-semibold text-[var(--text-muted)]">{q.author ?? 'No name'}{q.mine && !q.author ? ' (your question)' : ''}{q.answered && <span className="ml-1.5 text-emerald-700 dark:text-emerald-300">✓ Answered</span>}</p>
       <p className="text-sm text-[var(--text)] whitespace-pre-wrap break-words">{q.body}</p>
       {q.answers.length > 0 && (
@@ -239,7 +241,7 @@ function Reader({ api, groupId, item, page, onPage, now, canPost, canLead, onBac
 
       {isNote ? (
         <>
-          <article aria-label={`Page ${shown}`} className={`${card} p-4 min-h-[160px]`}>
+          <article aria-label={`Page ${shown}`} className={`${card} py-4 min-h-[160px]`}>
             {body === null ? <p className="text-sm text-[var(--text-muted)]">Loading…</p> : <p className="text-[16px] leading-7 text-[var(--text)] whitespace-pre-wrap break-words">{pages[shown - 1]}</p>}
           </article>
           <nav aria-label="Pages" className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
@@ -252,11 +254,11 @@ function Reader({ api, groupId, item, page, onPage, now, canPost, canLead, onBac
             : <button type="button" onClick={() => act(() => api.present(groupId, item.id, shown), 'You are presenting. Others can follow.')} className={`${outline} w-full`}>Present these notes</button>)}
         </>
       ) : item.slug ? (
-        <div className={`${card} p-4`}>
+        <div className={`${card} py-4`}>
           <p className="text-sm text-[var(--text-secondary)]">Read the book in a new tab, then come back to ask or answer questions here. Its page has the reading tools.</p>
           <Link href={`/read/${item.slug}`} target="_blank" className={`${primary} inline-flex items-center mt-3`}>Open the book</Link>
         </div>
-      ) : <p className={`${card} p-4 text-sm text-[var(--text-secondary)]`}>This book is no longer available.</p>}
+      ) : <p className={`${card} py-4 text-sm text-[var(--text-secondary)]`}>This book is no longer available.</p>}
 
       <h4 className="pt-1 text-sm font-bold text-[var(--text)]">{isNote ? `Questions on page ${shown}` : 'Questions about this book'}</h4>
       {elsewhere.length > 0 && (
@@ -276,7 +278,7 @@ function Reader({ api, groupId, item, page, onPage, now, canPost, canLead, onBac
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
       {canPost && (
-        <form className={`${card} p-3 space-y-2`} onSubmit={async e => { e.preventDefault(); if (await act(() => api.ask(groupId, item.id, shown, text, noName), 'Question posted')) setText(''); }}>
+        <form className={`${card} py-3 space-y-2`} onSubmit={async e => { e.preventDefault(); if (await act(() => api.ask(groupId, item.id, shown, text, noName), 'Question posted')) setText(''); }}>
           <button type="button" onClick={() => act(() => api.ask(groupId, item.id, shown, STUCK_TEXT, true), 'Asked without your name')} className={`${outline} w-full`}>🙋 I’m stuck (no name)</button>
           <textarea value={text} onChange={e => setText(e.target.value)} maxLength={500} rows={2} aria-label="Your question" placeholder="Ask a question" className={field} />
           <label className="flex items-start gap-3 text-xs text-[var(--text-secondary)]">
@@ -380,7 +382,7 @@ export function StudyRoom({ api, groupId, canPost, canLead, isAdmin, say }: {
       ) : (
         <>
           {canPost && <AddToShelf api={api} groupId={groupId} onAdded={id => { loadShelf(); setPage(1); setOpen(id); say('Added to the study shelf'); }} />}
-          <h3 className="text-sm font-bold text-[var(--text)]">Study shelf</h3>
+          <h3 className="pt-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">Study shelf</h3>
           <p className="-mt-2 text-xs text-[var(--text-muted)]">Everyone in the group, including people who join later, can see what is here and its questions.</p>
           {shelf === null && <p className="text-sm text-[var(--text-muted)]">Loading…</p>}
           {shelf?.length === 0 && <p className="py-6 text-center text-sm text-[var(--text-muted)]">The shelf is empty. Add lecture notes or a book to study together.</p>}
@@ -388,7 +390,7 @@ export function StudyRoom({ api, groupId, canPost, canLead, isAdmin, say }: {
             {shelf?.map(i => (
               <li key={i.id}>
                 <button type="button" onClick={() => { setPage(1); setFollowing(false); setOpen(i.id); }} className={`${card} w-full flex items-start gap-3 p-3 text-left`}>
-                  <span aria-hidden className="text-2xl">{i.kind === 'note' ? '📝' : '📘'}</span>
+                  <span aria-hidden className="w-9 flex-shrink-0 pt-0.5 text-[11px] font-semibold text-[#8a6d2f] dark:text-[#cbb27c]">{i.kind === 'note' ? 'Note' : 'Book'}</span>
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold text-[var(--text)] break-words">{i.title}</span>
                     <span className="block text-xs text-[var(--text-muted)]">{i.kind === 'note' ? 'Notes' : 'Book'} · added by {i.addedBy}</span>

@@ -40,9 +40,9 @@ export function Tile({ p, v, me, menu, setMenu, act, live }: {
   const speaking = v.speaking === p.id;
   const canAct = v.host && !p.isMe && !p.isHost;
   return (
-    <div className={`relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-[#1d2430] ${speaking ? 'ring-2 ring-emerald-400' : ''}`}>
+    <div className={`relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl ${video ? `bg-[#1a1b1f] ${speaking ? 'ring-2 ring-[#cbb27c]' : ''}` : ''}`}>
       {video ? <Video stream={video} mirror={p.isMe} className="absolute inset-0 h-full w-full object-cover" /> : (
-        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-[#2C2C2E] text-2xl font-bold text-white">
+        <div className={`flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#24262b] text-2xl font-semibold text-white ${speaking ? 'ring-2 ring-[#cbb27c] ring-offset-4 ring-offset-black' : ''}`}>
           {p.avatar ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={p.avatar} alt="" className="h-full w-full object-cover" /> : (p.name.trim()[0] || '?').toUpperCase()}
         </div>
       )}
@@ -191,7 +191,7 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
       </button>
     )}
     <div role="dialog" aria-modal="true" aria-label={`Call with ${title}`} className={`fixed inset-0 z-[95] flex-col bg-black text-white ${small ? 'hidden' : 'flex'}`} style={{ height: '100dvh' }}>
-      <header className={`flex items-center gap-2 px-4 pb-2 pt-3 ${duo ? '[&_h2]:hidden [&_p]:hidden' : ''}`}>
+      <header className={`flex items-center gap-2 px-4 pb-2 pt-3 ${duo ? '[&_h2]:hidden [&_p]:hidden' : 'text-center'}`}>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-bold">{title}</h2>
           <p className="text-xs text-white/60" role="status">
@@ -215,7 +215,7 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
         <div className="relative min-h-0 flex-1 overflow-hidden" onClick={() => videoOn && setChrome(c => !c)}>
           {otherVideo ? <Video stream={otherVideo} className="absolute inset-0 h-full w-full object-cover" /> : (
             <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-              <div className={`flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-[#2C2C2E] text-5xl font-bold ${v!.speaking === other?.id ? 'ring-4 ring-white/40' : ''}`}>
+              <div className={`flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-[#2C2C2E] text-5xl font-bold ${v!.speaking === other?.id ? 'ring-2 ring-[#cbb27c] ring-offset-4 ring-offset-black' : ''}`}>
                 {other?.avatar ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={other.avatar} alt="" className="h-full w-full object-cover" /> : (title.trim()[0] || '?').toUpperCase()}
               </div>
               <div>
@@ -248,7 +248,7 @@ export function CallScreen({ callId, video, title, onClose }: { callId: string; 
       {sounds.map(([id, s]) => <Sound key={id} stream={s} />)}
 
       {!over && v && (!duo || showChrome) && (
-        <footer className={`mx-auto mb-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center rounded-[32px] bg-[#161618] px-3 ${duo ? 'w-full max-w-sm justify-around gap-3 py-3' : 'w-fit justify-center gap-1 px-2 py-2 sm:gap-2'}`} style={{ marginBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+        <footer className={`mx-auto mb-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center px-3 ${duo ? 'w-full max-w-sm justify-around gap-3 py-3' : 'w-fit justify-center gap-1 px-2 py-2 sm:gap-2'}`} style={{ marginBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
           {ctl(v.mic ? 'mic' : 'micOff', v.hostMutedMe ? 'A host muted you' : v.mic ? 'Mute microphone' : 'Unmute microphone', !v.mic, () => engine.current?.setMic(!v.mic), v.hostMutedMe ? 'opacity-40' : '')}
           {ctl(v.cam ? 'video' : 'videoOff', v.cam ? 'Turn camera off' : 'Turn camera on', v.cam, () => void engine.current?.setCamera(!v.cam), v.dataSaver ? 'opacity-40' : '')}
           {v.cam && ctl('flip', 'Switch camera', false, () => void engine.current?.flipCamera())}

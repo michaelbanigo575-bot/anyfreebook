@@ -493,15 +493,16 @@ function GroupInfo({ api, group, tick, suspended, onBack, onChanged, onLeft, say
   const link = token && typeof window !== 'undefined' ? `${window.location.origin}/messages/groups?invite=${token}` : '';
   const asking = applicants.filter(a => !a.banned);
   const banned = applicants.filter(a => a.banned);
-  const heading = 'mt-5 mb-2 text-sm font-bold text-[var(--text)]';
-  const row = `${card} flex flex-wrap items-center gap-2 p-3`;
+  const heading = 'mt-6 mb-1 text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]';
+  const row = 'flex min-h-[52px] flex-wrap items-center gap-3 py-1';
+  const action = 'min-h-[44px] px-3 text-sm font-semibold text-[#8a6d2f] dark:text-[#cbb27c]';
 
   return (
     <section aria-label={`Details of ${group.name}`} className="flex flex-col h-full min-h-0">
-      <header className="flex items-center gap-2 px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--surface)]">
-        <button type="button" onClick={onBack} className={`${small} text-[var(--primary)]`}>← Back to chat</button>
+      <header className="flex items-center px-2 py-1">
+        <button type="button" onClick={onBack} className={`${small} ${'text-[#8a6d2f] dark:text-[#cbb27c]'}`}>← Back to chat</button>
       </header>
-      <div className="flex-1 min-h-0 overflow-y-auto p-4" style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}>
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4" style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}>
         {editing ? (
           <form className={`${card} p-4 space-y-2`} onSubmit={async e => { e.preventDefault(); if (await act(() => api.update(group.id, name, about), 'Group updated')) setEditing(false); }}>
             <input value={name} onChange={e => setName(e.target.value)} maxLength={GROUP_NAME_LIMIT} aria-label="Group name" className={field} />
@@ -512,33 +513,35 @@ function GroupInfo({ api, group, tick, suspended, onBack, onChanged, onLeft, say
             </div>
           </form>
         ) : (
-          <>
-            <h2 className="text-xl font-display font-bold text-[var(--text)] break-words">{group.name}</h2>
-            {group.description && <p className="mt-1 text-sm text-[var(--text-secondary)] whitespace-pre-wrap break-words">{group.description}</p>}
-            <p className="mt-2 text-xs text-[var(--text-muted)]">{group.visibility === 'public' ? 'Public group' : 'Private group'} · {people(group.members)} of {GROUP_SIZE}. {historyText(group.historyForNew)}</p>
-            {group.isAdmin && !suspended && <button type="button" onClick={() => { setName(group.name); setAbout(group.description); setEditing(true); }} className={`${outline} mt-3`}>Edit name and description</button>}
-          </>
+          <div className="text-center">
+            <div className="flex justify-center"><Avatar name={group.name} size="w-20 h-20 text-2xl" /></div>
+            <h2 className="mt-2 text-lg font-semibold text-[var(--text)] break-words">{group.name}</h2>
+            <p className="text-xs text-[var(--text-muted)]">{group.visibility === 'public' ? 'Public group' : 'Private group'} · {people(group.members)} of {GROUP_SIZE}</p>
+            {group.description && <p className="mt-2 text-sm text-[var(--text-secondary)] whitespace-pre-wrap break-words">{group.description}</p>}
+            <p className="mt-1 text-[11px] text-[var(--text-muted)]">{historyText(group.historyForNew)}</p>
+            <div className="mt-2 flex justify-center gap-2">
+              <button type="button" aria-pressed={group.muted} onClick={() => act(() => api.mute(group.id, !group.muted), group.muted ? 'Group unmuted' : 'Group muted')} className={action}>{group.muted ? 'Unmute' : 'Mute'}</button>
+              {group.isAdmin && group.visibility === 'private' && !suspended && <button type="button" onClick={() => setTab('manage')} className={action}>Invite</button>}
+              {group.isAdmin && !suspended && <button type="button" onClick={() => { setName(group.name); setAbout(group.description); setEditing(true); }} className={action}>Edit</button>}
+            </div>
+          </div>
         )}
 
         {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
 
-        <div role="tablist" aria-label="Group sections" className="sticky top-0 z-10 mt-4 flex gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
+        <div role="tablist" aria-label="Group sections" className="sticky top-0 z-10 mt-3 flex justify-center gap-6 bg-[var(--bg)]">
           {([['about', 'About'], ['members', `Members${asking.length && canApprove ? ` (${asking.length} new)` : ''}`], ...((group.isAdmin && !suspended) ? [['manage', 'Settings'] as const] : [])] as const).map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-              className={`min-h-[44px] flex-1 rounded-lg text-sm font-semibold ${tab === key ? 'bg-[var(--primary)] text-white' : 'text-[var(--text-secondary)]'}`}>{label}</button>
+              className={`min-h-[44px] px-1 text-[13px] font-semibold ${tab === key ? 'text-[#8a6d2f] dark:text-[#cbb27c]' : 'text-[var(--text-muted)]'}`}>{label}</button>
           ))}
         </div>
 
         {tab === 'about' && <>
-        <label className={`${card} mt-4 flex items-center gap-3 p-4`}>
-          <input type="checkbox" checked={group.muted} onChange={e => { const next = e.target.checked; act(() => api.mute(group.id, next), next ? 'Group muted' : 'Group unmuted'); }} />
-          <span className="text-sm font-semibold text-[var(--text)]">Mute this group</span>
-        </label>
 
         {controls.rules && (
           <>
             <h3 className={heading}>Group rules</h3>
-            <p className={`${card} p-3 text-sm text-[var(--text-secondary)] whitespace-pre-wrap break-words`}>{controls.rules}</p>
+            <p className="text-sm text-[var(--text-secondary)] whitespace-pre-wrap break-words">{controls.rules}</p>
           </>
         )}
 
@@ -568,7 +571,7 @@ function GroupInfo({ api, group, tick, suspended, onBack, onChanged, onLeft, say
         {canApprove && asking.length > 0 && (
           <>
             <h3 className={heading}>Waiting to join ({asking.length})</h3>
-            <ul className="space-y-2">
+            <ul>
               {asking.map(a => (
                 <li key={a.id} className={row}>
                   <Avatar name={a.name} size="w-9 h-9" />
@@ -583,7 +586,7 @@ function GroupInfo({ api, group, tick, suspended, onBack, onChanged, onLeft, say
 
         <h3 className={heading}>Members</h3>
         {members === null && <p className="text-sm text-[var(--text-muted)]">Loading…</p>}
-        <ul className="space-y-2">
+        <ul>
           {members?.map(m => {
             const role = roles.get(m.id);
             const helper = !!role?.permissions.length;
@@ -594,11 +597,11 @@ function GroupInfo({ api, group, tick, suspended, onBack, onChanged, onLeft, say
             <li key={m.id} className={row}>
               <Avatar name={m.name} size="w-9 h-9" />
               <span className="flex-1 min-w-0 truncate text-sm text-[var(--text)]">{m.name}</span>
-              {m.isAdmin && <span className="text-xs font-semibold text-[var(--primary)]">Admin</span>}
-              {!m.isAdmin && helper && <span className="text-xs font-semibold text-[var(--primary)]">Helper</span>}
+              {m.isAdmin && <span className="text-xs font-semibold text-[#8a6d2f] dark:text-[#cbb27c]">Admin</span>}
+              {!m.isAdmin && helper && <span className="text-xs font-semibold text-[#8a6d2f] dark:text-[#cbb27c]">Helper</span>}
               {paused && <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">Paused</span>}
               {manageable && (
-                <button type="button" aria-expanded={open === m.id} aria-label={`Manage ${m.name}`} onClick={() => setOpen(open === m.id ? null : m.id)} className={`${small} text-[var(--primary)]`}>Manage</button>
+                <button type="button" aria-expanded={open === m.id} aria-label={`Manage ${m.name}`} onClick={() => setOpen(open === m.id ? null : m.id)} className={`${small} text-[var(--text-muted)]`}>Manage</button>
               )}
               {open === m.id && manageable && (
                 <div className="basis-full space-y-2">
@@ -640,7 +643,7 @@ function GroupInfo({ api, group, tick, suspended, onBack, onChanged, onLeft, say
         )}
 
         <div className={`mt-6 space-y-2 ${tab === 'members' ? 'hidden' : ''}`}>
-          <button type="button" className={`${outline} w-full !text-red-600`} onClick={() => setAsk({
+          <button type="button" className="min-h-[46px] w-full text-sm font-semibold text-red-600" onClick={() => setAsk({
             title: `Leave ${group.name}?`,
             text: group.isAdmin ? (group.members > 1 ? 'The longest-standing member becomes the admin.' : 'You are the only member, so the group will be removed.') : 'You will stop receiving its messages.',
             action: 'Leave', run: () => { leaving(() => api.leave(group.id), 'You left the group'); },

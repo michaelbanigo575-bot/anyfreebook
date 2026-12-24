@@ -5,8 +5,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FocusPopup } from '@/components/ShareSheet';
 import { REPORT_REASONS, chatErrorText } from '@/lib/chat/types';
 import { ACCEPT, FILE_PAGE, fileSize, type FileRules, type FilesApi, type SharedFile } from '@/lib/chat/files';
-import { card, outline, primary } from './ChatScreen';
+import { outline } from './ChatScreen';
 
+const card = 'border-b border-[var(--border-subtle)]';
+const primary = 'min-h-[46px] px-5 rounded-full bg-[#cbb27c] text-black text-sm font-semibold disabled:opacity-50';
 const small = 'min-h-[40px] px-2 text-xs font-semibold';
 // one matching outline icon per file type, instead of emoji
 
@@ -75,7 +77,7 @@ export function GroupFiles({ api, groupId, canPost, isAdmin, say }: { api: Files
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <ul className="space-y-2">
         {files.map(f => (
-          <li key={f.id} className={`${card} p-3`}>
+          <li key={f.id} className={`${card} py-3`}>
             <div className="flex items-start gap-3">
               <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-secondary)] text-[var(--text-secondary)]"><Icon name={fileIcon(f.name)} size={20} /></span>
               <div className="flex-1 min-w-0">

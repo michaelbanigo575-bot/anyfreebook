@@ -22,7 +22,9 @@ import { isBigEmoji } from '@/lib/chat/emojiSet';
 import { useAuth } from '@/components/AuthProvider';
 import { useCalls } from './CallParts';
 import { notifyMessage } from '@/lib/push/client';
-import { Avatar, Back, Composer, DayDivider, MessagesSwitch, SuspendedNotice, card, outline, primary, when, useChatLook, lookStyle } from './ChatScreen';
+import { ChatList } from './ChatList';
+import type { ChatApi } from '@/lib/chat/types';
+import { Avatar, Back, Composer, DayDivider, SuspendedNotice, card, outline, primary, when, useChatLook, lookStyle } from './ChatScreen';
 import { chatTime, exactTime, sameDay } from '@/lib/time';
 
 /** One group bubble: tap for options, double-tap for a heart, swipe right to reply. */
@@ -775,7 +777,7 @@ function Discover({ api, tick, suspended, onOpen, onJoined, fail }: {
 
 // ---------------------------------------------------------------- the screen
 
-export function GroupScreen({ api, view, onView }: { api: GroupApi; view: GroupView; onView: (v: GroupView) => void }) {
+export function GroupScreen({ api, view, onView, chatApi }: { api: GroupApi; view: GroupView; onView: (v: GroupView) => void; chatApi?: ChatApi }) {
   const [state, setState] = useState<'loading' | 'ready' | 'needs-setup' | 'unavailable' | 'error'>('loading');
   const [groups, setGroups] = useState<GroupSummary[] | null>(null);
   const [suspended, setSuspended] = useState(false);
@@ -818,7 +820,6 @@ export function GroupScreen({ api, view, onView }: { api: GroupApi; view: GroupV
     return () => clearTimeout(timer);
   }, [note]);
 
-  const [showArchived, setShowArchived] = useState(false);
   const tab = view.kind === 'discover' ? 'discover' : 'mine';
   const open = view.kind !== 'list' && view.kind !== 'discover';
   useEffect(() => {
@@ -846,62 +847,16 @@ export function GroupScreen({ api, view, onView }: { api: GroupApi; view: GroupV
 
   return (
     <div className="content-wrapper py-3 max-w-5xl mx-auto">
-      <div className="md:grid md:grid-cols-[320px_minmax(0,1fr)] md:gap-4 md:h-[calc(100vh-215px)] md:min-h-[460px]">
-        <section aria-label="Group list" className="flex flex-col min-h-0">
-          <div className="flex items-center justify-between mb-2">
-            <h1 className="text-2xl font-display font-bold text-[var(--text)]">Chats</h1>
-            <button type="button" onClick={() => onView({ kind: 'create' })} className="min-h-[36px] px-4 rounded-full accent-gradient text-sm font-semibold">+ New group</button>
-          </div>
-          <MessagesSwitch active="groups" />
-          {suspended && <p role="status" className="mb-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-[var(--text)]">Your chat is suspended. You can read, report and leave, but not send or join.</p>}
-          <div role="tablist" className="flex gap-2 mb-2">
-            {([['mine', 'My groups'], ['discover', 'Discover']] as const).map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} onClick={() => onView({ kind: id === 'mine' ? 'list' : 'discover' })} className={`min-h-[32px] px-3 rounded-full text-xs font-semibold ${tab === id ? 'bg-[var(--primary-light)] text-[var(--primary)]' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}>{label}</button>
-            ))}
-          </div>
-          {tab === 'discover' ? <Discover api={api} tick={tick} suspended={suspended} onOpen={id => onView({ kind: 'group', id })} onJoined={openGroup} fail={setNote} /> : (
-            <>
-              <ul className="md:overflow-y-auto md:min-h-0 md:pr-1">
-                {(groups || []).filter(g => !!g.archived === showArchived).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)).map(g => {
-                  const badge = g.unread + g.waiting;
-                  return (
-                    <li key={g.id}>
-                      {g.pending ? (
-                        <div className={`${card} flex items-center gap-3 p-3`}>
-                          <Avatar name={g.name} />
-                          <span className="flex-1 min-w-0"><span className="block truncate font-semibold text-[var(--text)]">{g.name}</span><span className="block text-xs text-[var(--text-muted)]">Waiting for approval</span></span>
-                          <button type="button" onClick={async () => { try { await api.leave(g.id); setNote('Request cancelled'); await changedHere(); } catch (e) { setNote(chatErrorText(e, 'group')); } }} className={`${small} text-red-600`}>Cancel</button>
-                        </div>
-                      ) : (
-                        <button type="button" onClick={() => onView({ kind: 'group', id: g.id })} aria-current={current?.id === g.id || undefined} className={`w-full flex items-center gap-3 px-1 py-3 text-left hover:bg-[var(--surface-hover)] ${current?.id === g.id ? 'bg-[var(--surface-hover)]' : ''}`}>
-                          <Avatar name={g.name} />
-                          <span className="flex-1 min-w-0 self-stretch flex flex-col justify-center border-b border-[var(--border-subtle)] pb-3 -mb-3">
-                            <span className="flex items-baseline justify-between gap-2">
-                              <span className="truncate font-semibold text-[var(--text)]">{g.name}</span>
-                              <span className={`flex-shrink-0 text-[11px] ${g.unread && !g.muted ? 'font-semibold text-[var(--primary)]' : 'text-[var(--text-muted)]'}`}>{when(g.lastAt)}</span>
-                            </span>
-                            <span className="flex items-center gap-2">
-                              <span className={`flex-1 truncate text-sm ${g.unread && !g.muted ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>{g.lastBody ? `${g.lastSender}: ${shownText(g.lastBody)}` : 'No messages yet'}</span>
-                              {g.muted && <span aria-label="Muted" className="flex-shrink-0 text-xs">🔕</span>}
-                              {g.pinned && <span aria-label="Pinned" className="flex-shrink-0 text-xs">📌</span>}
-                              {badge > 0 && <span aria-label={`${g.unread} unread${g.waiting ? `, ${g.waiting} waiting to join` : ''}`} className={`flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full text-xs font-bold flex items-center justify-center ${g.muted && !g.waiting ? 'bg-[var(--bg-secondary)] text-[var(--text-muted)]' : 'accent-gradient'}`}>{badge > 99 ? '99+' : badge}</span>}
-                            </span>
-                          </span>
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              {(groups || []).some(g => g.archived) && (
-                <button type="button" onClick={() => setShowArchived(v => !v)} className="mt-2 min-h-[44px] w-full rounded-xl text-sm font-semibold text-[var(--primary)] hover:bg-[var(--surface-hover)]">
-                  {showArchived ? '← Back to my groups' : `Archived (${(groups || []).filter(g => g.archived).length})`}
-                </button>
-              )}
-              {groups?.length === 0 && <p className="py-8 text-center text-sm text-[var(--text-muted)]">You’re not in any groups yet. Create one, or look in Discover.</p>}
-            </>
-          )}
-        </section>
+      <div className="md:grid md:grid-cols-[376px_minmax(0,1fr)] md:gap-4 md:h-[calc(100vh-215px)] md:min-h-[460px]">
+        {tab === 'discover' ? (
+          <section aria-label="Find groups" className="flex flex-col min-h-0">
+            <PanelHeader title="Find groups" onBack={back} />
+            <Discover api={api} tick={tick} suspended={suspended} onOpen={id => onView({ kind: 'group', id })} onJoined={openGroup} fail={setNote} />
+          </section>
+        ) : (
+          <ChatList groups={groups} chatApi={chatApi} selected={current?.id} suspended={suspended} onGroup={id => onView({ kind: 'group', id })}
+            onCancel={async id => { try { await api.leave(id); setNote('Request cancelled'); await changedHere(); } catch (e) { setNote(chatErrorText(e, 'group')); } }} />
+        )}
 
         <div className={open
           ? 'fixed inset-0 z-[75] bg-[var(--bg)] md:static md:z-auto md:min-h-0 md:rounded-2xl md:overflow-hidden md:border md:border-[var(--border-subtle)]'

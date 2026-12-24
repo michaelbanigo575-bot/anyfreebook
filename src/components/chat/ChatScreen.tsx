@@ -2,14 +2,14 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { FocusPopup } from '@/components/ShareSheet';
 import {
   MESSAGE_LIMIT, REPORT_REASONS, REQUEST_LIMIT, chatErrorText,
   type ChatApi, type Message, type Person, type ReportReason, type Thread,
 } from '@/lib/chat/types';
+import { ChatList } from './ChatList';
+import type { GroupApi } from '@/lib/chat/groups';
 import { CHAT_CHANGED, watchChat } from '@/lib/chat/watch';
-import { Badge, groupsUnread, useChatUnread } from './Unread';
 import { MediaBubble, MediaShelf, useMediaTools } from './MediaParts';
 import type { MediaTarget } from '@/lib/chat/media';
 import { notifyMessage } from '@/lib/push/client';
@@ -292,20 +292,6 @@ export function SuspendedNotice() {
 }
 
 /** Switches between one-to-one chats and groups. */
-export function MessagesSwitch({ active }: { active: 'chats' | 'groups' }) {
-  // the developer preview keeps its own pair of addresses
-  const base = (usePathname() || '').startsWith('/messages/preview') ? '/messages/preview' : '/messages';
-  const counts = useChatUnread();
-  const waiting = { chats: counts.messages + counts.requests, groups: groupsUnread(counts) };
-  return (
-    <nav aria-label="Message type" className="flex gap-2 mb-3">
-      {([['chats', 'Direct', base], ['groups', 'Groups', `${base}/groups`]] as const).map(([id, label, href]) => (
-        <Link key={id} href={href} aria-current={active === id ? 'page' : undefined}
-          className={`min-h-[36px] px-4 flex items-center justify-center rounded-full text-sm font-semibold ${active === id ? 'accent-gradient' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>{label}<Badge count={waiting[id]} className="ml-1.5" /></Link>
-      ))}
-    </nav>
-  );
-}
 
 function ReportDialog({ name, onClose, onSubmit }: { name: string; onClose: () => void; onSubmit: (r: ReportReason, details: string, alsoBlock: boolean) => Promise<void> }) {
   const [reason, setReason] = useState<ReportReason | null>(null);
@@ -833,11 +819,9 @@ function TurnOn({ onEnable }: { onEnable: () => Promise<void> }) {
   );
 }
 
-export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView; onView: (v: ChatView) => void }) {
+export function ChatScreen({ api, view, onView, groupApi }: { api: ChatApi; view: ChatView; onView: (v: ChatView) => void; groupApi?: GroupApi }) {
   const [state, setState] = useState<'loading' | 'ready' | 'needs-setup' | 'unavailable' | 'error'>('loading');
   const [threads, setThreads] = useState<Thread[] | null>(null);
-  const [tab, setTab] = useState<'chats' | 'requests' | 'archived'>('chats');
-  const [find, setFind] = useState('');
   const [note, setNote] = useState('');
   const [suspended, setSuspended] = useState(false);
 
@@ -902,77 +886,20 @@ export function ChatScreen({ api, view, onView }: { api: ChatApi; view: ChatView
   if (state === 'error') return message('Messages didn’t load', 'Check your connection and try again.', true);
   if (state === 'needs-setup') return <TurnOn onEnable={async () => { await api.enable(); await boot(); }} />;
 
-  const chats = (threads || []).filter(t => !t.isRequest && !t.archived).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
-  const archived = (threads || []).filter(t => !t.isRequest && t.archived);
-  const requests = (threads || []).filter(t => t.isRequest);
-  const q = find.trim().toLowerCase();
-  const shown = (tab === 'chats' ? chats : tab === 'archived' ? archived : requests).filter(t => !q || t.name.toLowerCase().includes(q) || (t.lastBody || '').toLowerCase().includes(q));
   const current = view.kind === 'thread' ? (threads || []).find(t => t.id === view.id) : undefined;
   const back = () => onView({ kind: 'inbox' });
 
   return (
     <div className="content-wrapper py-3 max-w-5xl mx-auto">
-      <div className="md:grid md:grid-cols-[320px_minmax(0,1fr)] md:gap-4 md:h-[calc(100vh-215px)] md:min-h-[460px]">
+      <div className="md:grid md:grid-cols-[376px_minmax(0,1fr)] md:gap-4 md:h-[calc(100vh-215px)] md:min-h-[460px]">
         {/* Inbox */}
-        <section aria-label="Inbox" className="flex flex-col min-h-0">
-          <div className="flex items-center justify-between mb-2">
-            <h1 className="text-2xl font-display font-bold text-[var(--text)]">Chats</h1>
-            <button type="button" onClick={() => onView({ kind: 'settings' })} aria-label="Chat settings" className="min-h-[44px] px-3 text-xl text-[var(--text-secondary)]">⋮</button>
-          </div>
-          <input type="search" value={find} onChange={e => setFind(e.target.value)} placeholder="Search chats" aria-label="Search chats"
-            className="mb-3 w-full rounded-full bg-[var(--bg-secondary)] px-4 py-2.5 text-sm text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]" />
-          <MessagesSwitch active="chats" />
-          {suspended && <p role="status" className="mb-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-[var(--text)]">Your chat is suspended. You can read, block and report, but not send. <Link href="/contact" className="font-semibold text-[var(--primary)]">Contact us</Link></p>}
-          <div role="tablist" className="flex gap-2 mb-2">
-            {(['chats', 'requests', ...(archived.length ? ['archived' as const] : [])] as const).map(id => (
-              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-[40px] px-4 rounded-full text-sm font-semibold capitalize ${tab === id ? 'bg-[var(--primary-light)] text-[var(--primary)]' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}>
-                {id}{id === 'requests' && requests.length > 0 && <span className="ml-1.5 inline-block min-w-[20px] px-1.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)] text-xs">{requests.length}</span>}
-              </button>
-            ))}
-          </div>
-          <ul className="md:overflow-y-auto md:min-h-0 md:pr-1" aria-label={tab === 'requests' ? 'Message requests' : tab === 'archived' ? 'Archived chats' : 'Chats'}
-            onKeyDown={e => {
-              if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-              const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > li > button'));
-              const i = items.indexOf(document.activeElement as HTMLButtonElement);
-              const next = items[Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
-              if (next) { e.preventDefault(); next.focus(); }
-            }}>
-            {shown.map(t => (
-              <li key={t.id}>
-                <button type="button" onClick={() => onView({ kind: 'thread', id: t.id })} aria-current={current?.id === t.id || undefined}
-                  aria-label={`${t.name}${t.pinned ? ', pinned' : ''}${isMuted(t) ? ', muted' : ''}${t.unread ? `, ${t.unread} unread` : ''}. ${t.lastMine ? 'You: ' : ''}${t.lastBody}. ${when(t.lastAt)}`}
-                  className={`w-full flex items-center gap-3 px-1 py-3 text-left hover:bg-[var(--surface-hover)] ${current?.id === t.id ? 'bg-[var(--surface-hover)]' : ''}`}>
-                  <Avatar name={t.name} src={t.avatar} />
-                  <span className="flex-1 min-w-0 self-stretch flex flex-col justify-center border-b border-[var(--border-subtle)] pb-3 -mb-3">
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className="truncate font-semibold text-[var(--text)]">{t.name}</span>
-                      <span className={`flex-shrink-0 text-[11px] ${t.unread ? 'font-semibold text-[var(--primary)]' : 'text-[var(--text-muted)]'}`}>{when(t.lastAt)}</span>
-                    </span>
-                    <span className="flex items-center gap-2">
-                      <span className={`flex-1 min-w-0 text-[13px] flex items-center gap-1.5 ${t.unread ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>
-                        <span className="truncate">{t.lastMine ? '✓ ' : ''}{shownText(t.lastBody ?? '')}</span>
-                      </span>
-                      {isMuted(t) && <span aria-label="Muted" className="text-xs">🔕</span>}
-                      {t.pinned && <span aria-label="Pinned" className="text-xs">📌</span>}
-                      {t.unread > 0 && <span className={`flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full ${isMuted(t) ? 'bg-[var(--text-muted)] text-white' : 'accent-gradient'} text-[11px] font-bold flex items-center justify-center`} aria-label={`${t.unread} unread`}>{t.unread}</span>}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {shown.length === 0 && (
-            <div className="py-8 text-center text-sm text-[var(--text-muted)]">
-              {tab === 'chats' ? <>No chats yet. <Link href="/creators/discover" className="font-semibold text-[var(--primary)]">Find authors</Link></> : 'No message requests.'}
-            </div>
-          )}
-        </section>
+        <ChatList threads={threads} groupApi={groupApi} selected={current?.id} suspended={suspended}
+          onThread={id => onView({ kind: 'thread', id })} onNewChat={to => onView({ kind: 'new', to })} onSettings={() => onView({ kind: 'settings' })} />
 
         {/* Open chat: full screen on phones, beside the inbox on desktop */}
         <div className={open
-          ? 'fixed inset-0 z-[75] bg-[var(--bg)] md:static md:z-auto md:min-h-0 md:rounded-2xl md:overflow-hidden md:border md:border-[var(--border-subtle)]'
-          : 'hidden md:flex md:items-center md:justify-center md:rounded-2xl md:border md:border-dashed md:border-[var(--border)]'}>
+          ? 'fixed inset-0 z-[75] bg-[var(--bg)] md:static md:z-auto md:min-h-0 md:overflow-hidden md:border-l md:border-[var(--border-subtle)]'
+          : 'hidden md:flex md:items-center md:justify-center'}>
           {view.kind === 'inbox' && <p className="text-sm text-[var(--text-muted)]">Choose a chat to read it here.</p>}
           {view.kind === 'thread' && (current
             ? <Conversation key={current.id} api={api} suspended={suspended} thread={current} onBack={back} say={setNote} onChanged={async closed => { await changedHere(); if (closed) back(); }} />

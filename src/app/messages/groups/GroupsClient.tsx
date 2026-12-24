@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { GroupScreen, type GroupView } from '@/components/chat/GroupScreen';
 import { supabaseGroupApi } from '@/lib/chat/supabaseGroupApi';
+import { supabaseChatApi } from '@/lib/chat/supabaseApi';
 import { SignInGate } from '@/components/SignInGate';
 
 const address = (v: GroupView) => {
@@ -22,6 +23,7 @@ function Live({ userId }: { userId: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const api = useMemo(() => supabaseGroupApi(userId), [userId]);
+  const chatApi = useMemo(() => supabaseChatApi(userId), [userId]);
   const g = params.get('g');
   const invite = params.get('invite');
   const page = params.get('view');
@@ -30,7 +32,7 @@ function Live({ userId }: { userId: string }) {
       : page === 'create' || page === 'discover' ? { kind: page } : { kind: 'list' };
 
   return (
-    <GroupScreen api={api} view={view} onView={v => {
+    <GroupScreen api={api} chatApi={chatApi} view={view} onView={v => {
       // switching between chat and study does not pile up history
       if (v.kind === 'list' || v.kind === 'discover' || v.kind === 'study' || (v.kind === 'group' && view.kind === 'study')) router.replace(address(v), { scroll: false });
       else router.push(address(v), { scroll: false });

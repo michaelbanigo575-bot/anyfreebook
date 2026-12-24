@@ -855,3 +855,8 @@ button:not(:disabled):active, [role="button"]:active { opacity: 0.75; }
 .cover-live .o { animation: cover-drift 5s ease-in-out infinite alternate; }
 @keyframes cover-drift { to { transform: translate(8px, -12px); } }
 @media (prefers-reduced-motion: reduce) { .cover-live .o { animation: none; } }
+
+/* chats list: no scrollbar, soft edges */
+.chat-list { scrollbar-width: none; overscroll-behavior: contain; }
+.chat-list::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) { .chat-list { -webkit-mask-image: linear-gradient(transparent, #000 8px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(transparent, #000 8px, #000 calc(100% - 18px), transparent); } }

@@ -175,7 +175,7 @@ export function MobileBottomNav() {
   const chat = useChatUnread();
   const notices = useNotifications();
   const pathname = usePathname();
-  const { user, profile, signOut } = useAuth();
+  const { user, profile } = useAuth();
   const [meOpen, setMeOpen] = useState(false);
   const isAdmin = useIsAdmin();
   const close = () => setMeOpen(false);
@@ -248,12 +248,6 @@ export function MobileBottomNav() {
 <Row href="/from-authors" onClick={close}>From authors</Row>
         <Row href="/study-plan" onClick={close}>Study plan</Row>
         <Row href="/settings" onClick={close}>Settings</Row>
-        <button
-          onClick={() => { close(); void signOut(); }}
-          className="w-full mt-3 py-3.5 rounded-xl bg-red-600/10 text-red-600 dark:text-red-400 text-[15px] font-bold active:scale-[0.98] transition-transform"
-        >
-          Sign out
-        </button>
       </Sheet>
     </>
   );

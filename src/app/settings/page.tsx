@@ -1,5 +1,6 @@
 'use client';
 
+import { useAuth } from '@/components/AuthProvider';
 import { FeedPerSetting } from '@/components/FeedSnap';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -98,6 +99,7 @@ export default function SettingsPage() {
   // phones: the list of groups first, then one section at a time
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const { user, signOut } = useAuth();
 
   useEffect(() => { setSettings(loadSettings()); }, []);
   useEffect(() => {
@@ -379,12 +381,19 @@ export default function SettingsPage() {
 
           {activeSection === 'account' && (
             <SettingsSection title="Account">
+              {user ? (
+                <div className="space-y-2">
+                  <p className="truncate text-sm text-[var(--text-secondary)]">Signed in as {user.email}</p>
+                  <button type="button" onClick={() => void signOut()} className="w-full rounded-xl bg-red-600/10 py-3.5 text-[15px] font-bold text-red-600 dark:text-red-400">Sign out</button>
+                </div>
+              ) : (
               <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-center">
                 <p className="text-sm text-[var(--text-secondary)] mb-3">Sign in to sync your library and reading progress across devices. The preferences on this page are stored on this device only.</p>
                 <a href="/login" className="inline-flex px-6 py-2.5 rounded-xl accent-gradient text-sm font-semibold shadow-md transition-all">
                   Sign in
                 </a>
               </div>
+              )}
               <div className="mt-4 space-y-2">
                 <button onClick={exportData} className="w-full text-left px-4 py-3 rounded-xl border border-[var(--border-subtle)] text-sm text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] transition-colors">
                   Export my data

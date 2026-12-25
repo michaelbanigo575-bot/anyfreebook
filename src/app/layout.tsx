@@ -3,7 +3,6 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import { Navbar } from '@/components/Navbar';
-import { Footer } from '@/components/Footer';
 import { AudioProvider, AudioPlayerBar } from '@/components/AudioPlayer';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import ThemeFavicon from '@/components/ThemeFavicon';
@@ -139,7 +138,6 @@ export default function RootLayout({
               <ErrorMonitor />
               <PublicOnly><IncomingCall /></PublicOnly>
               <PublicOnly><ReadingReminderProvider /></PublicOnly>
-              <PublicOnly><NotInChat><Footer /></NotInChat></PublicOnly>
             </CallHost>
             </AudioProvider>
           </ThemeProvider>

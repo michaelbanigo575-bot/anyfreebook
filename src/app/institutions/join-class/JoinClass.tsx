@@ -1,0 +1,52 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { useAuth } from '@/components/AuthProvider';
+import { createClient } from '@/lib/supabase/client';
+
+const field = 'mt-3 w-full border-b border-[var(--border)] bg-transparent py-3 text-[16px] text-[var(--text)] outline-none focus:border-[#cbb27c]';
+const gold = 'mt-8 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#cbb27c] px-6 text-sm font-semibold text-[#1c1608] disabled:opacity-60';
+
+export function JoinClass({ initialCode }: { initialCode: string }) {
+  const { user, loading } = useAuth();
+  const [code, setCode] = useState(initialCode);
+  const [name, setName] = useState('');
+  const [matric, setMatric] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState<{ course: string; institution: string; status: string } | null>(null);
+
+  const join = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setError('');
+    const { data, error: failed } = await createClient().rpc('join_course', { p_code: code, p_name: name, p_matric: matric });
+    setBusy(false);
+    if (failed) { setError(failed.message); return; }
+    setDone((data as { course: string; institution: string; status: string }[])[0]);
+  };
+
+  return (
+    <div className="content-wrapper mx-auto max-w-sm py-8">
+      <h1 className="text-2xl font-semibold text-[var(--text)]">Join your class</h1>
+      {!loading && !user ? (
+        <Link href={`/login?redirect=${encodeURIComponent(`/institutions/join-class?code=${initialCode}`)}`} className={gold}>Sign in to join</Link>
+      ) : done ? (
+        <div className="mt-6">
+          <p className="text-lg text-[var(--text)]">{done.course}</p>
+          <p className="text-sm text-[var(--text-muted)]">{done.institution}</p>
+          <p className="mt-4 text-sm text-[var(--text)]">{done.status === 'active' ? 'You are in.' : 'Waiting for your lecturer to approve you.'}</p>
+        </div>
+      ) : (
+        <form onSubmit={join}>
+          <input required value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="Class code" aria-label="Class code" className={field} autoCapitalize="characters" />
+          <input required value={name} onChange={e => setName(e.target.value)} placeholder="Full name" aria-label="Full name" className={field} autoComplete="name" />
+          <input required value={matric} onChange={e => setMatric(e.target.value)} placeholder="Matric number" aria-label="Matric number" className={field} />
+          <p className="mt-4 text-xs text-[var(--text-muted)]">Your lecturers and school will see your name, matric number and class work. Not your private reading or chats. <Link href="/privacy" className="underline">Privacy</Link></p>
+          {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
+          <button type="submit" disabled={busy} className={gold}>{busy ? 'Joining…' : 'I agree, join'}</button>
+        </form>
+      )}
+    </div>
+  );
+}

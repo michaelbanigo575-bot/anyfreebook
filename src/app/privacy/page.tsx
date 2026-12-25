@@ -18,6 +18,7 @@ export default function PrivacyPage() {
           <li><strong>What you share:</strong> publications, files, posts, classroom messages and attendance, and institution membership.</li>
           <li><strong>Messages and groups:</strong> messages, message requests, group membership and roles, reactions, blocks, time-outs, study notes, questions, answers, sessions and files you share in groups (kept in private file storage that only current members can open). Profile photos, banners and institution logos you upload are public. We also record your answer to the 18-or-over question and which rules you agreed to.</li>
           <li><strong>Safety:</strong> reports of posts, comments, works, classes and chats (with a copy of the content reported and who reported it), the people you block, suspensions, group closures and administrators’ notes.</li>
+          <li><strong>Schools:</strong> if you join a school’s class, your full name, matric number and class membership are shared with that class’s lecturers, its head of department and the school’s administrators. A school may upload a list of its students’ matric numbers and names to check who joins.</li>
           <li><strong>Creator payments:</strong> payout details you give us.</li>
           <li><strong>Technical:</strong> error reports (including the page address and browser type), and information such as your IP address that our systems and providers process to deliver the site and limit abuse.</li>
         </List>

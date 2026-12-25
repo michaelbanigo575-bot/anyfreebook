@@ -35,7 +35,7 @@ function slugify(s: string): string {
 
 function randomToken(len: number): string {
   const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-  return Array.from({ length: len }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  return Array.from(crypto.getRandomValues(new Uint32Array(len)), n => chars[n % chars.length]).join('');
 }
 
 export async function createInstitution(input: {
@@ -168,27 +168,6 @@ export async function createInvite(institutionId: string, role: 'admin' | 'teach
   });
   if (error) return { error: error.message };
   return { error: null, token };
-}
-
-/** Self-serve join: current user redeems an invite token and becomes a member with its role. */
-export async function joinViaInvite(token: string): Promise<{ error: string | null; institutionSlug?: string }> {
-  const sb = createClient();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return { error: 'Sign in first' };
-
-  const { data: invite } = await sb.from('institution_invites').select('institution_id, role, expires_at').eq('token', token).maybeSingle();
-  if (!invite) return { error: 'Invite link is invalid or has expired' };
-  if (invite.expires_at && new Date(invite.expires_at) < new Date()) return { error: 'This invite link has expired' };
-
-  const { error } = await sb.from('institution_members').upsert({
-    institution_id: invite.institution_id,
-    profile_id: user.id,
-    role: invite.role,
-  }, { onConflict: 'institution_id,profile_id', ignoreDuplicates: true });
-  if (error) return { error: error.message };
-
-  const { data: institution } = await sb.from('institutions').select('slug').eq('id', invite.institution_id).single();
-  return { error: null, institutionSlug: institution?.slug };
 }
 
 export interface StudyPlanTemplate {

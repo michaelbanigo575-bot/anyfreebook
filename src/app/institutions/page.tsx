@@ -25,6 +25,7 @@ export default async function InstitutionsPage() {
           <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">🏛 Institutions</h1>
           <p className="text-[var(--text-muted)] mt-1">Schools, universities, libraries and NGOs building free reading and classes on ANYFREEBOOK.</p>
         </div>
+        <Link href="/institutions/join-class" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[#8a6d2f] dark:text-[#cbb27c]">Join your class</Link>
         <Link href="/institutions/new" className="px-5 py-2.5 rounded-full accent-gradient text-sm font-semibold transition-all whitespace-nowrap">
           + Add your institution
         </Link>

@@ -18,8 +18,19 @@ export function JoinClass({ initialCode }: { initialCode: string }) {
   const [done, setDone] = useState<{ course: string; institution: string; status: string } | null>(null);
   const [mine, setMine] = useState<{ course_id: string; status: string; courses: { code: string; title: string } | null }[]>([]);
 
+  const [due, setDue] = useState<{ id: string; course_id: string; title: string; due_at: string; courses: { code: string } | null }[]>([]);
+
   useEffect(() => {
     if (!user) return;
+    const sb = createClient();
+    // handed-in work is left out
+    sb.from('course_posts').select('id, course_id, title, due_at, courses(code)').eq('kind', 'assignment')
+      .gt('due_at', new Date().toISOString()).order('due_at').limit(20)
+      .then(async ({ data }) => {
+        const list = (data || []) as unknown as typeof due;
+        const { data: sent } = await sb.from('course_submissions').select('post_id').eq('student_id', user.id);
+        setDue(list.filter(x => !sent?.some(s => s.post_id === x.id)));
+      });
     createClient().from('course_students').select('course_id, status, courses(code, title)').eq('profile_id', user.id)
       .then(({ data }) => setMine((data || []) as unknown as typeof mine));
   }, [user, done]);
@@ -54,13 +65,24 @@ export function JoinClass({ initialCode }: { initialCode: string }) {
           <button type="submit" disabled={busy} className={gold}>{busy ? 'Joining…' : 'I agree, join'}</button>
         </form>
       )}
+      {due.some(d => mine.some(m => m.course_id === d.course_id)) && (
+        <div className="mt-10">
+          <h2 className="text-xs font-semibold text-[var(--text-muted)]">Due</h2>
+          {due.filter(d => mine.some(m => m.course_id === d.course_id)).map(d => (
+            <Link key={d.id} href={`/institutions/courses/${d.course_id}`} className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--border-subtle)] text-sm text-[var(--text)]">
+              <span>{d.courses?.code} · {d.title}</span>
+              <span className="text-xs text-[var(--text-muted)]">{new Date(d.due_at).toLocaleDateString()}</span>
+            </Link>
+          ))}
+        </div>
+      )}
       {mine.length > 0 && (
         <div className="mt-10">
           <h2 className="text-xs font-semibold text-[var(--text-muted)]">My classes</h2>
           {mine.map(c => (
             <Link key={c.course_id} href={`/institutions/courses/${c.course_id}`} className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--border-subtle)] text-sm text-[var(--text)]">
               <span>{c.courses?.code} · {c.courses?.title}</span>
-              <span className="text-xs text-[var(--text-muted)]">{c.status === 'active' ? 'Mock exams' : 'Waiting'}</span>
+              <span className="text-xs text-[var(--text-muted)]">{c.status === 'active' ? 'Open' : 'Waiting'}</span>
             </Link>
           ))}
         </div>

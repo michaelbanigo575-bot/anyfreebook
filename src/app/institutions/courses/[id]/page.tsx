@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { TeachExams } from './TeachExams';
-import { StudentExams } from './StudentExams';
+import { CourseTabs } from './CourseTabs';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Mock exams', robots: { index: false } };
+export const metadata: Metadata = { title: 'Class', robots: { index: false } };
 
 export default async function CoursePage(props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
@@ -19,9 +18,9 @@ export default async function CoursePage(props: { params: Promise<{ id: string }
 
   return (
     <div className="content-wrapper mx-auto max-w-2xl py-6">
-      <p className="text-sm text-[var(--text-muted)]">{course.code} · {course.title}</p>
-      <h1 className="mb-5 text-2xl font-semibold text-[var(--text)]">Mock exams</h1>
-      {teaches ? <TeachExams courseId={id} userId={user.id} /> : <StudentExams courseId={id} />}
+      <p className="text-sm text-[var(--text-muted)]">{course.code}</p>
+      <h1 className="mb-3 text-2xl font-semibold text-[var(--text)]">{course.title}</h1>
+      <CourseTabs courseId={id} userId={user.id} teaches={!!teaches} />
     </div>
   );
 }

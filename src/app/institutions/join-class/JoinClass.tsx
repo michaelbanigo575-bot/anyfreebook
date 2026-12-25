@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { createClient } from '@/lib/supabase/client';
@@ -16,6 +16,13 @@ export function JoinClass({ initialCode }: { initialCode: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState<{ course: string; institution: string; status: string } | null>(null);
+  const [mine, setMine] = useState<{ course_id: string; status: string; courses: { code: string; title: string } | null }[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    createClient().from('course_students').select('course_id, status, courses(code, title)').eq('profile_id', user.id)
+      .then(({ data }) => setMine((data || []) as unknown as typeof mine));
+  }, [user, done]);
 
   const join = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,6 +53,17 @@ export function JoinClass({ initialCode }: { initialCode: string }) {
           {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
           <button type="submit" disabled={busy} className={gold}>{busy ? 'Joining…' : 'I agree, join'}</button>
         </form>
+      )}
+      {mine.length > 0 && (
+        <div className="mt-10">
+          <h2 className="text-xs font-semibold text-[var(--text-muted)]">My classes</h2>
+          {mine.map(c => (
+            <Link key={c.course_id} href={`/institutions/courses/${c.course_id}`} className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--border-subtle)] text-sm text-[var(--text)]">
+              <span>{c.courses?.code} · {c.courses?.title}</span>
+              <span className="text-xs text-[var(--text-muted)]">{c.status === 'active' ? 'Mock exams' : 'Waiting'}</span>
+            </Link>
+          ))}
+        </div>
       )}
     </div>
   );

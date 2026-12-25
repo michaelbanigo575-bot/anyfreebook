@@ -69,3 +69,11 @@ export async function askModel(ask: Ask, keys: { atlas?: string; gemini?: string
   if (first || !keys.gemini) return first;
   return askJson(prompt, keys.gemini, check, started);
 }
+
+/** The cheaper model first, Gemini as the backup, for any JSON task. */
+export async function askBest<T>(prompt: { system: string; user: string }, keys: { atlas?: string; gemini?: string }, check: (raw: unknown) => T | null): Promise<T | null> {
+  const started = Date.now();
+  const first = keys.atlas ? await askAtlas(prompt, keys.atlas, check) : null;
+  if (first || !keys.gemini) return first;
+  return askJson(prompt, keys.gemini, check, started);
+}

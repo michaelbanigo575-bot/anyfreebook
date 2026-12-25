@@ -10,9 +10,10 @@ import {
   type Institution, type InstitutionMember, type InstitutionRole, type StudyPlanTemplate,
 } from '@/lib/institutions/client';
 import { Departments } from './Departments';
+import { Partners } from './Partners';
 import type { InstitutionPublication, InstitutionClassroom, InstitutionComment } from '@/lib/institutions/server';
 
-type Tab = 'departments' | 'members' | 'content' | 'community' | 'study-plans';
+type Tab = 'departments' | 'partners' | 'members' | 'content' | 'community' | 'study-plans';
 
 export function DashboardClient({
   institution, myRole, initialMembers, publications, classrooms, comments, templates,
@@ -78,7 +79,7 @@ export function DashboardClient({
 
       <div className="flex gap-1 mb-6 border-b border-[var(--border-subtle)] overflow-x-auto">
         {([
-          ['departments', 'Departments'], ['members', 'Members'], ['content', 'Content'], ['community', 'Community'], ['study-plans', 'Study Plans'],
+          ['departments', 'Departments'], ...(canManage ? [['partners', 'Partners']] : []), ['members', 'Members'], ['content', 'Content'], ['community', 'Community'], ['study-plans', 'Study Plans'],
         ] as [Tab, string][]).map(([id, label]) => (
           <button
             key={id}
@@ -91,6 +92,7 @@ export function DashboardClient({
       </div>
 
       {tab === 'departments' && user && <Departments institution={institution} myRole={myRole} myId={user.id} members={members} />}
+      {tab === 'partners' && canManage && <Partners institution={institution} />}
       {tab === 'members' && (
         <MembersTab members={members} canManage={canManage} institutionId={institution.id} onChangeRole={changeRole} onKick={kickMember} />
       )}

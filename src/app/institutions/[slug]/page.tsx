@@ -35,6 +35,14 @@ export default async function InstitutionProfilePage(props: { params: Promise<{ 
     getBanner('institutions', institution.id),
   ]);
 
+  // only running partnerships are visible to the public
+  const { data: links } = await sb.from('institution_partnerships')
+    .select('id, from_id, ends_at, from:institutions!institution_partnerships_from_id_fkey(name, slug), to:institutions!institution_partnerships_to_id_fkey(name, slug)')
+    .eq('status', 'active').or(`from_id.eq.${institution.id},to_id.eq.${institution.id}`).limit(50);
+  const partners = ((links || []) as unknown as { id: string; from_id: string; ends_at: string; from: { name: string; slug: string }; to: { name: string; slug: string } }[])
+    .filter(l => new Date(l.ends_at) > new Date())
+    .map(l => ({ id: l.id, ...(l.from_id === institution.id ? l.to : l.from) }));
+
   const published = publications.filter(p => p.status === 'published');
   const upcomingClasses = classrooms.filter(c => c.status !== 'ended');
 
@@ -77,6 +85,13 @@ export default async function InstitutionProfilePage(props: { params: Promise<{ 
         <a href={institution.website} target="_blank" rel="noopener noreferrer" className="text-sm text-[var(--primary)] hover:underline mb-8 inline-block">
           {institution.website.replace(/^https?:\/\//,'')} ↗
         </a>
+      )}
+
+      {partners.length > 0 && (
+        <section className="mb-5">
+          <h2 className="mb-1 text-sm font-bold uppercase tracking-widest text-[var(--text-muted)]">Partners</h2>
+          {partners.map(p => <Link key={p.id} href={`/institutions/${p.slug}`} className="flex min-h-[44px] items-center border-b border-[var(--border-subtle)] text-sm text-[var(--text)]">{p.name}</Link>)}
+        </section>
       )}
 
       {upcomingClasses.length > 0 && (

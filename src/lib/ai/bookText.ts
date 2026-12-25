@@ -146,6 +146,16 @@ export async function readBookFile(url: string): Promise<FileSource> {
   if (bytes === 'too-large') return { kind: 'too-large' };
   if (!bytes) return { kind: 'unreachable' };
 
+  return readBytes(bytes);
+}
+
+/** The text of an uploaded Word, PowerPoint, EPUB or text file; null for anything else, PDFs included. */
+export async function fileText(bytes: Uint8Array): Promise<string | null> {
+  const source = await readBytes(bytes);
+  return source.kind === 'text' ? source.text : null;
+}
+
+async function readBytes(bytes: Uint8Array): Promise<FileSource> {
   const magic = String.fromCharCode(...Array.from(bytes.subarray(0, 4)));
   if (magic === '%PDF') return { kind: 'pdf', bytes };
   try {

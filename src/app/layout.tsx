@@ -17,7 +17,7 @@ import { AuthProvider } from '@/components/AuthProvider';
 import { IncomingCall } from '@/components/chat/IncomingCall';
 import { CallHost } from '@/components/chat/CallHost';
 import { BackButton } from '@/components/BackButton';
-import { PublicOnly } from '@/components/PublicChrome';
+import { PublicOnly, NotInChat } from '@/components/PublicChrome';
 import { themeBootstrapScript } from '@/lib/themes';
 import { preferencesBootstrapScript } from '@/lib/preferences';
 import { websiteSchema, organizationSchema } from '@/lib/schema';
@@ -139,7 +139,7 @@ export default function RootLayout({
               <ErrorMonitor />
               <PublicOnly><IncomingCall /></PublicOnly>
               <PublicOnly><ReadingReminderProvider /></PublicOnly>
-              <PublicOnly><Footer /></PublicOnly>
+              <PublicOnly><NotInChat><Footer /></NotInChat></PublicOnly>
             </CallHost>
             </AudioProvider>
           </ThemeProvider>

@@ -12,3 +12,8 @@ export function PublicOnly({ children }: { children: React.ReactNode }) {
   if (pathname?.startsWith('/admin')) return null;
   return <>{children}</>;
 }
+
+/** Chat screens stay clean: the footer's links are under Settings. */
+export function NotInChat({ children }: { children: React.ReactNode }) {
+  return usePathname()?.startsWith('/messages') ? null : <>{children}</>;
+}

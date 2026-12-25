@@ -1,11 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import type { ChatApi, Thread } from '@/lib/chat/types';
 import type { GroupApi, GroupSummary } from '@/lib/chat/groups';
+import { supabaseChatApi } from '@/lib/chat/supabaseApi';
+import { supabaseGroupApi } from '@/lib/chat/supabaseGroupApi';
 import { watchChat } from '@/lib/chat/watch';
 import { shownText } from '@/lib/chat/stickers';
 import { listTime } from '@/lib/time';
@@ -25,6 +27,9 @@ const TAB_ICON = {
   people: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 0 0 0-6M19 15c2 .8 3 2.6 3 5',
 };
 
+/** label, save it, which chat, what changes on screen */
+type Choice = [string, () => Promise<unknown>, string, Partial<Thread> & Partial<GroupSummary>];
+
 function Face({ name, src }: { name: string; src?: string | null }) {
   const [broken, setBroken] = useState(false);
   const words = name.replace(/^(Dr|Prof|Mr|Mrs|Ms)\.?\s+/i, '').trim().split(/\s+/);
@@ -40,15 +45,46 @@ function Face({ name, src }: { name: string; src?: string | null }) {
   );
 }
 
-function Row({ name, src, sub, at, unread, muted, pinned, current, onClick, strong, tag, ring, action }: {
+function Row({ name, src, sub, at, unread, muted, pinned, current, onClick, strong, tag, ring, action, onHold, swipe }: {
   name: string; src?: string | null; sub: string; at?: string; unread?: number; muted?: boolean; pinned?: boolean; current?: boolean; strong?: boolean; onClick: () => void;
-  tag?: string; ring?: 'live' | 'creator'; action?: string;
+  tag?: string; ring?: 'live' | 'creator'; action?: string; onHold?: () => void;
+  /** Swipe right runs the first choice, swipe left the second. */
+  swipe?: [[string, () => void], [string, () => void]];
 }) {
+  // Tap and hold (or right-click) opens the row's choices; the tap that follows must not also open the chat.
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const held = useRef(false);
+  const from = useRef({ x: 0, y: 0 });
+  const stop = () => { if (timer.current) clearTimeout(timer.current); timer.current = null; };
+  useEffect(() => stop, []);
+  const [dx, setDx] = useState(0);
+  const dragging = useRef(false);
+  const end = (run: boolean) => {
+    stop();
+    if (dragging.current && run && swipe && Math.abs(dx) >= 80) swipe[dx > 0 ? 0 : 1][1]();
+    dragging.current = false; setDx(0);
+  };
+  const hold = () => { held.current = true; stop(); navigator.vibrate?.(15); onHold?.(); };
   return (
     <li className="relative">
+      {dx !== 0 && swipe && (
+        <span aria-hidden className={`absolute inset-y-0 flex items-center px-4 text-[13px] font-extrabold ${dx > 0 ? 'left-0' : 'right-0'} ${Math.abs(dx) >= 80 ? gold : 'text-[var(--text-muted)]'}`}>{swipe[dx > 0 ? 0 : 1][0]}</span>
+      )}
       {!!unread && <span aria-hidden className={`absolute left-0 top-3 h-8 w-[5px] ${goldBg} [clip-path:polygon(0_0,100%_0,100%_100%,50%_84%,0_100%)]`} />}
-      <button type="button" onClick={onClick} aria-current={current || undefined}
-        className={`flex min-h-[64px] w-full items-center gap-3 px-3 py-2 text-left hover:bg-[var(--surface-hover)] ${current ? 'bg-[var(--surface-hover)]' : ''}`}>
+      <button type="button" aria-current={current || undefined}
+        onClick={() => { if (held.current) { held.current = false; return; } onClick(); }}
+        onPointerDown={e => { held.current = false; dragging.current = false; if (!onHold || e.button !== 0) return; from.current = { x: e.clientX, y: e.clientY }; stop(); timer.current = setTimeout(hold, 450); }}
+        onPointerMove={e => {
+          const x = e.clientX - from.current.x, y = e.clientY - from.current.y;
+          if (Math.hypot(x, y) > 10) stop();
+          if (!swipe || (held.current && !dragging.current) || e.pointerType === 'mouse' || e.buttons === 0) return;
+          if (!dragging.current && Math.abs(x) > 14 && Math.abs(x) > Math.abs(y) * 1.5) { dragging.current = true; held.current = true; e.currentTarget.setPointerCapture(e.pointerId); }
+          if (dragging.current) setDx(Math.max(-120, Math.min(120, x)));
+        }}
+        onPointerUp={() => end(true)} onPointerCancel={() => end(false)} onPointerLeave={() => { if (!dragging.current) stop(); }}
+        style={dx ? { transform: `translateX(${dx}px)` } : undefined}
+        onContextMenu={e => { if (!onHold) return; e.preventDefault(); if (!held.current) hold(); }}
+        className={`relative touch-pan-y select-none [-webkit-touch-callout:none] active:scale-[0.98] active:bg-[var(--surface-hover)] motion-safe:transition-transform flex min-h-[64px] w-full items-center gap-3 px-3 py-2 text-left hover:bg-[var(--surface-hover)] ${current ? 'bg-[var(--surface-hover)]' : ''}`}>
         <span className={`flex flex-shrink-0 rounded-full p-[2px] ring-2 ${ring === 'live' ? 'animate-pulse ring-[#ff5d5d]' : ring === 'creator' ? 'ring-[#b8933f] dark:ring-[#d9bd7c]' : 'ring-transparent'}`}><Face name={name} src={src} /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-bold text-[var(--text)]">{name}{tag && <span className={`ml-1.5 text-[9px] font-extrabold uppercase tracking-wider ${gold}`}>{tag}</span>}</span>
@@ -96,8 +132,10 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
     return watchChat(api, () => { load().catch(() => {}); });
   }, [chatApi, groupApi, load]);
 
-  const threads = ownThreads ?? otherThreads;
-  const groups = ownGroups ?? otherGroups;
+  // A swipe or hold shows its result at once; the server catches up behind it.
+  const [patch, setPatch] = useState<Record<string, Partial<Thread> & Partial<GroupSummary>>>({});
+  const threads = (ownThreads ?? otherThreads)?.map(t => ({ ...t, ...(patch[t.id] as Partial<Thread>) }));
+  const groups = (ownGroups ?? otherGroups)?.map(g => ({ ...g, ...(patch[g.id] as Partial<GroupSummary>) }));
   const toThread = onThread ?? ((id: string) => router.push(`/messages?c=${encodeURIComponent(id)}`));
   const toGroup = onGroup ?? ((id: string) => router.push(`/messages/groups?g=${encodeURIComponent(id)}`));
   const toNew = onNewChat ?? ((id: string) => router.push(`/messages?to=${encodeURIComponent(id)}`));
@@ -190,6 +228,37 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
       .then(({ data }) => setCreators(c => new Set([...c, ...(data || []).map(p => p.id as string)])));
   }, [threadIds]);
 
+  const [held, setHeld] = useState<{ title: string; actions: Choice[] } | null>(null);
+  const [failed, setFailed] = useState('');
+  useEffect(() => {
+    if (!held && !menu) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setHeld(null); setMenu(false); } };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [held, menu]);
+  const run = async ([, action, id, change]: Choice) => {
+    setHeld(null); setFailed('');
+    const before = patch[id];
+    setPatch(p => ({ ...p, [id]: { ...p[id], ...change } }));
+    try { await action(); await load(); }
+    catch { setPatch(p => ({ ...p, [id]: before ?? {} })); setFailed('That did not work. Try again.'); }
+  };
+  const chats = async () => chatApi ?? supabaseChatApi((await createClient().auth.getUser()).data.user!.id);
+  const rooms = async () => groupApi ?? supabaseGroupApi((await createClient().auth.getUser()).data.user!.id);
+  const threadActions = (t: Thread): Choice[] => [
+    [t.pinned ? 'Unpin' : 'Pin to top', async () => (await chats()).setPrefs?.(t.id, { pinned: !t.pinned }), t.id, { pinned: !t.pinned }],
+    [isMuted(t) ? 'Turn alerts on' : 'Mute', async () => (await chats()).setPrefs?.(t.id, { muted_until: isMuted(t) ? null : new Date(Date.now() + 365 * 864e5).toISOString() }), t.id, { mutedUntil: isMuted(t) ? null : '2999-01-01' }],
+    [t.archived ? 'Unarchive' : 'Archive', async () => (await chats()).setPrefs?.(t.id, { archived: !t.archived }), t.id, { archived: !t.archived }],
+  ];
+  const holdThread = (t: Thread) => setHeld({ title: t.name, actions: threadActions(t) });
+  const swipes = (a: Choice[]): [[string, () => void], [string, () => void]] => [[a[0][0], () => void run(a[0])], [a[2][0], () => void run(a[2])]];
+  const groupActions = (g: GroupSummary): Choice[] => [
+    [g.pinned ? 'Unpin' : 'Pin to top', async () => (await rooms()).setPrefs?.(g.id, { pinned: !g.pinned }), g.id, { pinned: !g.pinned }],
+    [g.muted ? 'Turn alerts on' : 'Mute', async () => (await rooms()).mute(g.id, !g.muted), g.id, { muted: !g.muted }],
+    [g.archived ? 'Unarchive' : 'Archive', async () => (await rooms()).setPrefs?.(g.id, { archived: !g.archived }), g.id, { archived: !g.archived }],
+  ];
+  const holdGroup = (g: GroupSummary) => setHeld({ title: g.name, actions: groupActions(g) });
+
   const requests = threads.filter(t => t.isRequest);
   const archivedCount = threads.filter(t => !t.isRequest && t.archived).length + groups.filter(g => g.archived).length;
   const q = find.trim().toLowerCase();
@@ -199,7 +268,7 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
     ...threads.filter(t => (filter === 'requests' ? t.isRequest : !t.isRequest && !!t.archived === (filter === 'archived')) && filter !== 'classes' && (filter !== 'unread' || t.unread > 0) && (filter !== 'creators' || creators.has(t.otherId)))
       .filter(t => match(t.name, t.lastBody || ''))
       .map(t => ({ key: t.id, pinned: !!t.pinned, at: t.lastAt, pending: false, row: (
-        <Row key={t.id} name={t.name} src={t.avatar} sub={`${t.lastMine ? 'You: ' : ''}${shownText(t.lastBody ?? '')}`} at={t.lastAt} unread={t.unread} strong={t.unread > 0}
+        <Row key={t.id} onHold={t.isRequest ? undefined : () => holdThread(t)} swipe={t.isRequest ? undefined : swipes(threadActions(t))} name={t.name} src={t.avatar} sub={`${t.lastMine ? 'You: ' : ''}${shownText(t.lastBody ?? '')}`} at={t.lastAt} unread={t.unread} strong={t.unread > 0}
           muted={isMuted(t)} pinned={t.pinned} current={selected === t.id}
           tag={marks.lecturers.has(t.otherId) ? 'Lecturer' : creators.has(t.otherId) ? 'Creator' : undefined} ring={creators.has(t.otherId) ? 'creator' : undefined} onClick={() => toThread(t.id)} />) })),
     ...groups.filter(g => filter !== 'requests' && filter !== 'people' && filter !== 'creators' && !!g.archived === (filter === 'archived') && (filter !== 'unread' || g.unread + g.waiting > 0))
@@ -211,7 +280,7 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
           {onCancel && <button type="button" onClick={() => onCancel(g.id)} className={`min-h-[44px] px-2 text-xs font-semibold ${gold}`}>Cancel</button>}
         </li>
       ) : (
-        <Row key={g.id} name={g.name} sub={g.lastBody ? `${g.lastSender}: ${shownText(g.lastBody)}` : 'No messages yet'} at={g.lastAt} unread={g.unread + g.waiting} strong={g.unread > 0}
+        <Row key={g.id} onHold={() => holdGroup(g)} swipe={swipes(groupActions(g))} name={g.name} sub={g.lastBody ? `${g.lastSender}: ${shownText(g.lastBody)}` : 'No messages yet'} at={g.lastAt} unread={g.unread + g.waiting} strong={g.unread > 0}
           muted={g.muted} pinned={g.pinned} current={selected === g.id} tag={marks.classes.has(g.id) ? 'Class' : undefined} onClick={() => toGroup(g.id)} />) })),
   ].sort((a, b) => Number(b.pinned) - Number(a.pinned) || Date.parse(b.at) - Date.parse(a.at));
 
@@ -244,6 +313,7 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
             {onSettings && <button type="button" aria-label="Chat settings" onClick={onSettings} className={`${icon} text-lg`}>⋮</button>}
           </span>
         </div>
+        {menu && <button type="button" tabIndex={-1} aria-label="Close" onClick={() => setMenu(false)} className="fixed inset-0 z-20 cursor-default bg-black/50" />}
         {menu && (
           <div className="absolute inset-x-0 bottom-12 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg)] py-2 text-right">
             <button type="button" onClick={() => { setMenu(false); setTab('people'); }} className="block min-h-[44px] w-full px-2 text-right text-[15px] font-bold">New chat</button>
@@ -256,6 +326,19 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
           <input type="search" value={find} onChange={e => setFind(e.target.value)} placeholder="Search people, classes, books" aria-label="Search"
             className="h-11 min-w-0 flex-1 !border-0 !bg-transparent !p-0 text-[16px] text-[var(--text)] !shadow-none outline-none !ring-0 placeholder:text-[var(--text-muted)]" />
         </label>
+        {held && (
+          <>
+            <button type="button" tabIndex={-1} aria-label="Close" onClick={() => setHeld(null)} className="fixed inset-0 z-[60] cursor-default bg-black/60" />
+            <div role="dialog" aria-label={held.title} className="fixed inset-x-0 bottom-0 z-[61] mx-auto max-w-md bg-[var(--bg)] px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4">
+              <p className="truncate pb-1 text-[13px] text-[var(--text-muted)]">{held.title}</p>
+              {held.actions.map(choice => { const [label] = choice; return (
+                <button key={label} type="button" onClick={() => void run(choice)} className="block min-h-[52px] w-full text-left text-[17px] font-bold active:opacity-60">{label}</button>
+              ); })}
+              <button type="button" onClick={() => setHeld(null)} className={`block min-h-[52px] w-full text-left text-[17px] font-bold ${gold}`}>Cancel</button>
+            </div>
+          </>
+        )}
+        {failed && <p role="alert" className="px-3 text-[13px] text-[#e5484d]">{failed}</p>}
         {suspended && <p role="status" className="my-2 text-xs text-amber-500">Your chat is suspended. You can read and report, but not send. <Link href="/contact" className="font-semibold">Contact us</Link></p>}
 
         {tab === 'chats' && (

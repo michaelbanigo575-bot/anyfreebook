@@ -12,7 +12,7 @@ import { pop } from '@/lib/sound';
 interface C { id: string; user_id: string; body: string; created_at: string; profiles: { display_name: string | null } | null }
 
 /** Heart and comment buttons for a feed post: stacked in the Learn video rail, or side by side under a post card (`row`). Tap the heart to like; tap the bubble to read and write comments. */
-export function LearnActions({ postId, likes, comments, row }: { postId: string; likes: number; comments: number; row?: boolean }) {
+export function LearnActions({ postId, likes, comments, row, bar, onCount }: { postId: string; likes: number; comments: number; row?: boolean; bar?: boolean; onCount?: (n: number) => void }) {
   const { user } = useAuth();
   const router = useRouter();
   const [liked, setLiked] = useState(false);
@@ -23,15 +23,16 @@ export function LearnActions({ postId, likes, comments, row }: { postId: string;
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
   const busy = useRef(false);
-  const login = () => router.push('/login?redirect=' + encodeURIComponent(row ? '/feed' : '/feed?tab=learn'));
+  const login = () => router.push('/login?redirect=' + encodeURIComponent(row || bar ? '/feed' : '/feed?tab=learn'));
+  useEffect(() => { onCount?.(count); }, [count, onCount]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || bar) return;
     let live = true;
     createClient().from('feed_post_likes').select('post_id').eq('post_id', postId).eq('user_id', user.id).maybeSingle()
       .then(({ data }) => { if (live) setLiked(!!data); });
     return () => { live = false; };
-  }, [user, postId]);
+  }, [user, postId, bar]);
 
   const like = async () => {
     if (!user) { login(); return; }
@@ -75,11 +76,11 @@ export function LearnActions({ postId, likes, comments, row }: { postId: string;
   const size = row ? 19 : 26;
   return (
     <>
-      <button type="button" onClick={like} aria-label={liked ? 'Unlike' : 'Like'} aria-pressed={liked} className={btn}>
+      {!bar && <button type="button" onClick={like} aria-label={liked ? 'Unlike' : 'Like'} aria-pressed={liked} className={btn}>
         <span key={String(liked)} className={liked ? 'beat' : ''}><Icon name="heart" size={size} filled={liked} /></span>
         <span className={liked ? 'text-[#FE2C55]' : ''}>{likeN}</span>
-      </button>
-      <button type="button" onClick={show} aria-label="Comments" className={btn}><Icon name="comment" size={size} />{count}</button>
+      </button>}
+      <button type="button" onClick={show} aria-label="Comments" className={bar ? 'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-h-[52px] rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]' : btn}><Icon name="comment" size={bar ? undefined : size} />{bar ? 'Comment' : count}</button>
       {err && !open && <span role="alert" className="absolute right-14 bottom-2 rounded bg-black/80 px-2 py-1 text-[11px] font-normal">{err}</span>}
       {open && createPortal(
         <div className="fixed inset-0 z-[90] flex items-end bg-black/50" onClick={() => setOpen(false)}>

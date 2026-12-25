@@ -28,6 +28,7 @@ export function PushSettings() {
   const [problem, setProblem] = useState('');
   const [prefs, setPrefs] = useState<Prefs>(DEFAULTS);
   const [ready, setReady] = useState(false);
+  const [updates, setUpdates] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -40,6 +41,8 @@ export function PushSettings() {
       const row = Array.isArray(data) ? data[0] : data;
       if (row) setPrefs({ messages: row.messages, calls: row.calls, classes: row.classes, quiet_start: row.quiet_start, quiet_end: row.quiet_end });
       setReady(true);
+      const u = await createClient().rpc('push_get_updates');
+      if (alive && !u.error) setUpdates(u.data !== false);
     })().catch(() => setReady(true));
     return () => { alive = false; };
   }, [user]);
@@ -89,6 +92,12 @@ export function PushSettings() {
                 <input type="checkbox" role="switch" checked={prefs[key]} onChange={e => save({ ...prefs, [key]: e.target.checked })} className="h-5 w-5 shrink-0 accent-[var(--primary)]" />
               </label>
             ))}
+            {updates !== null && (
+              <label className={row}>
+                <span><span className="block text-sm font-semibold text-[var(--text)]">Updates</span><span className="block text-xs text-[var(--text-muted)]">Invites, school notices, new books and follows</span></span>
+                <input type="checkbox" role="switch" checked={updates} onChange={e => { setUpdates(e.target.checked); void createClient().rpc('push_set_updates', { p_on: e.target.checked }); }} className="h-5 w-5 shrink-0 accent-[var(--primary)]" />
+              </label>
+            )}
           </div>
 
           <div>

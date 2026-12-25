@@ -10,7 +10,8 @@ import { CategoryMenu } from './CategoryMenu';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { useTheme } from './ThemeProvider';
 import { MoreMenu, AccountMenu } from './NavMenus';
-import { MobileMenuSheet, MobileBottomNav } from './MobileNav';
+import { MobileMenuSheet, MobileBottomNav, onOpenMenu } from './MobileNav';
+import { AskNotify } from './AskNotify';
 import { BackButton } from './BackButton';
 import { LogoFestive } from './festive/FestiveTouches';
 import BookLogo from './BookLogo';
@@ -27,6 +28,7 @@ export function Navbar() {
   const { user, profile } = useAuth();
   const section = useSection();
   const notices = useNotifications();
+  useEffect(() => onOpenMenu(() => setMobileMenuOpen(true)), []);
   // one red count on Menu for everything still unread
   const waiting = notices.unread + totalUnread(useChatUnread());
   const [scrolled, setScrolled] = useState(false);
@@ -185,6 +187,7 @@ export function Navbar() {
 
       <MobileMenuSheet notices={notices} open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} isDark={isDark} onToggleTheme={toggleTheme} />
       <MobileBottomNav />
+      <AskNotify />
 
       {/* Spacer for fixed navbar */}
       {/* header row (56/64px); the home tabs add a row on home pages, and on large screens everywhere */}

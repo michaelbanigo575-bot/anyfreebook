@@ -69,32 +69,33 @@ function pageViews(pathname: string) {
   return null;
 }
 
-/** One square in the menu's grid: an icon over a short name. */
-function Tile({ href, icon, label, onClick, tag, badge }: { href: string; icon: IconName; label: string; onClick: () => void; tag?: string; badge?: number }) {
-  return (
-    <Link prefetch={false} href={href} onClick={onClick} className="relative flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-1 text-center active:scale-95 transition-transform">
-      <span className="text-[var(--primary)]"><Icon name={icon} size={24} /></span>
-      <span className="text-[12px] font-semibold leading-tight text-[var(--text)]">{label}</span>
-      {tag && <span className="absolute right-1 top-1 rounded-full bg-[#C9A45C] px-1.5 text-[9px] font-bold uppercase text-[#0B1224]">{tag}</span>}
-      {!!badge && <Badge count={badge} className="absolute right-2 top-2" />}
-    </Link>
-  );
-}
+const OPEN_MENU = 'anyfreebook:menu';
+export const onOpenMenu = (fn: () => void) => { window.addEventListener(OPEN_MENU, fn); return () => window.removeEventListener(OPEN_MENU, fn); };
 
-const Group = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section aria-label={title} className="mb-4">
-    <h2 className="mb-2 px-1 text-[11px] font-bold uppercase tracking-[.18em] text-[var(--text-muted)]">{title}</h2>
-    <div className="grid grid-cols-3 gap-2">{children}</div>
-  </section>
-);
+type Item = [string, string, string];
+/** Everything the app does, in a few places. Readers never see the creator tools. */
+function groups(creator: boolean): { name: string; about: string; icon: IconName; items: Item[] }[] {
+  return [
+    { name: 'Library', about: 'Books, audio and guides', icon: 'book', items: [
+      ['/explore', 'Explore', 'Books, research, new and trending'], ['/audiobooks', 'Listen', 'Audiobooks'], ['/library', 'My library', 'Saved books and collections'],
+      ['/from-authors', 'From authors', 'New work from people you follow'], ['/guides', 'Guides', 'Free guides and articles']] },
+    { name: 'Study', about: 'AI, practice and plans', icon: 'sparkles', items: [
+      ['/ai', 'AI tutor', 'Ask about what you read'], ['/cbt', 'Practice exams', 'CBT, WAEC and JAMB'], ['/study-plan', 'Study plan', 'Your daily goal'], ['/rewards', 'Rewards', 'What you have earned']] },
+    { name: 'School', about: 'Classes and institutions', icon: 'folder', items: [
+      ['/classrooms', 'Live classes', 'Join a class live'], ['/institutions', 'Institutions', 'Your school, results and notices'],
+      ['/institutions/join-class', 'Join with a code', 'Class or department'], ['/creators/discover', 'Find authors', 'Teachers and writers to follow']] },
+    ...(creator ? [{ name: 'Create', about: 'Publish and teach', icon: 'send' as IconName, items: [
+      ['/creators/dashboard', 'Studio', 'Your books and readers'], ['/feed/new', 'Write a post', 'Share with your followers'], ['/classrooms/new', 'Start a class', 'Teach live']] as Item[] }] : []),
+  ];
+}
 
 /** The "Menu" sheet: who you are, then everything in three short groups. */
 export function MobileMenuSheet({ open, onClose, isDark, onToggleTheme, notices }: { open: boolean; onClose: () => void; isDark: boolean; onToggleTheme: () => void; notices: ReturnType<typeof useNotifications> }) {
   const pathname = usePathname();
   const [showNotices, setShowNotices] = useState(false);
+  const [openGroup, setOpenGroup] = useState('');
   useEffect(() => { if (!open) setShowNotices(false); }, [open]);
   const views = pageViews(pathname);
-  const chat = useChatUnread();
   const { user, profile } = useAuth();
   const isAdmin = useIsAdmin();
   const name = profile?.display_name || user?.email?.split('@')[0] || '';
@@ -130,29 +131,43 @@ export function MobileMenuSheet({ open, onClose, isDark, onToggleTheme, notices 
         </nav>
       )}
 
-      <Group title="Read">
-        <Tile href="/explore" icon="book" label="Explore" onClick={onClose} />
-        <Tile href="/audiobooks" icon="headphones" label="Audiobooks" onClick={onClose} />
-        <Tile href="/guides" icon="file" label="Free guides" onClick={onClose} />
-        <Tile href="/library" icon="bookmark" label="My library" onClick={onClose} />
-        <Tile href="/study-plan" icon="layout" label="Study plan" onClick={onClose} />
-        <Tile href="/from-authors" icon="send" label="From authors" onClick={onClose} />
-        <Tile href="/cbt" icon="monitor" label="CBT practice" onClick={onClose} />
-        <Tile href="/ai" icon="sparkles" label="AI tutor" onClick={onClose} />
-      </Group>
-      <Group title="Learn together">
-        <Tile href="/classrooms" icon="video" label="Live classes" onClick={onClose} />
-        {CHAT_ENABLED && user && <Tile href="/messages" icon="comment" label="Messages" onClick={onClose} badge={totalUnread(chat)} />}
-        <Tile href="/creators/discover" icon="users" label="Find authors" onClick={onClose} />
-        <Tile href="/institutions" icon="folder" label="Institutions" onClick={onClose} />
-      </Group>
-      <Group title="Teach and publish">
-        <Tile href={profile?.is_creator ? '/creators/dashboard' : '/creators'} icon="send" label={profile?.is_creator ? 'My studio' : 'Publish'} onClick={onClose} />
-        <Tile href="/a" icon="bulb" label="My A" onClick={onClose} tag="Soon" />
-        <Tile href="/rewards" icon="heart" label="Rewards" onClick={onClose} />
-      </Group>
+      {CHAT_ENABLED && user && (
+        <Link prefetch={false} href="/messages" onClick={onClose} className="mb-2 block border-b border-[var(--border-subtle)] pb-3">
+          <span className="block text-[17px] font-extrabold text-[var(--text)]">Peek, then reply</span>
+          <span className="block text-[12.5px] text-[var(--text-muted)]">Hold a chat picture to read it quietly.</span>
+        </Link>
+      )}
+      {groups(!!profile?.is_creator).map(g => (
+        <section key={g.name}>
+          <button type="button" aria-expanded={openGroup === g.name} onClick={() => setOpenGroup(o => o === g.name ? '' : g.name)} className="flex min-h-[56px] w-full items-center gap-3.5 text-left">
+            <span className="text-[#b8933f]"><Icon name={g.icon} size={22} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[18px] font-extrabold text-[var(--text)]">{g.name}</span>
+              <span className="block text-[12px] text-[var(--text-muted)]">{g.about}</span>
+            </span>
+            <span aria-hidden className="text-xl text-[var(--text-muted)]">{openGroup === g.name ? '\u2212' : '+'}</span>
+          </button>
+          {openGroup === g.name && (
+            <div className="sheet-up pb-2 pl-9">
+              {g.items.map(([href, label, about]) => (
+                <Link prefetch={false} key={href} href={href} onClick={onClose} className="block py-2 active:opacity-60">
+                  <span className="block text-[15px] font-bold text-[var(--text)]">{label}</span>
+                  <span className="block text-[11.5px] text-[var(--text-muted)]">{about}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      ))}
+      {!profile?.is_creator && (
+        <Link prefetch={false} href="/creators" onClick={onClose} className="mt-1 block border-t border-[var(--border-subtle)] py-3">
+          <span className="block text-[16px] font-extrabold text-[#b8933f]">Become a creator</span>
+          <span className="block text-[12px] text-[var(--text-muted)]">Publish books and teach your own classes. Needs approval.</span>
+        </Link>
+      )}
 
       <div className="rounded-2xl border border-[var(--border-subtle)]">
+        {user && <Row href="/profile" onClick={onClose}>My profile</Row>}
         <Row href="/settings" onClick={onClose}>Settings</Row>
         <Row href="/settings?tab=links" onClick={onClose}>Help and links</Row>
       </div>
@@ -176,9 +191,6 @@ export function MobileBottomNav() {
   const notices = useNotifications();
   const pathname = usePathname();
   const { user, profile } = useAuth();
-  const [meOpen, setMeOpen] = useState(false);
-  const isAdmin = useIsAdmin();
-  const close = () => setMeOpen(false);
   const name = profile?.display_name || user?.email || 'Account';
 
   // Home holds Discover, For you, Following and Live as tabs at the top.
@@ -217,7 +229,7 @@ export function MobileBottomNav() {
             );
           })}
           {user ? (
-            <button onClick={() => setMeOpen(true)} aria-haspopup="dialog" className={tabClass(meOpen)}>
+            <button onClick={() => window.dispatchEvent(new Event(OPEN_MENU))} aria-haspopup="dialog" className={tabClass(false)}>
               <span className="relative w-6 h-6 rounded-full accent-gradient text-xs font-bold flex items-center justify-center">
                 {name[0].toUpperCase()}
                 {CHAT_ENABLED && <Badge count={totalUnread(chat)} className="absolute -top-2 left-3.5" />}
@@ -234,21 +246,6 @@ export function MobileBottomNav() {
         </div>
       </nav>
 
-      <Sheet open={meOpen && !!user} onClose={close} title={name}>
-        {user?.email && name !== user.email && <p className="text-xs text-[var(--text-muted)] -mt-1 mb-2 text-center truncate">{user.email}</p>}
-        {isAdmin && <Row href="/admin" onClick={close}>Admin dashboard</Row>}
-        <Row href="/profile" onClick={close}>My profile</Row>
-        <Row href="/library" onClick={close}>My library</Row>
-        {profile?.is_creator && <Row href="/feed/new" onClick={close}>Write a post</Row>}
-        {CHAT_ENABLED && <Row href="/messages" onClick={close}><span aria-label={unreadLabel(chat)} className="flex items-center gap-2">Messages<Badge count={totalUnread(chat)} /></span></Row>}
-        <Row href={profile?.is_creator ? '/creators/dashboard' : '/creators'} onClick={close}>
-          {profile?.is_creator ? 'Creator dashboard' : 'Become a creator'}
-        </Row>
-        <Row href="/classrooms" onClick={close}>My classrooms</Row>
-<Row href="/from-authors" onClick={close}>From authors</Row>
-        <Row href="/study-plan" onClick={close}>Study plan</Row>
-        <Row href="/settings" onClick={close}>Settings</Row>
-      </Sheet>
     </>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { JoinClass } from './JoinClass';
 
-export const metadata: Metadata = { title: 'Join your class', robots: { index: false } };
+export const metadata: Metadata = { title: 'My classes', robots: { index: false } };
 
 export default async function JoinClassPage(props: { searchParams?: Promise<{ code?: string }> }) {
   const code = (await props.searchParams)?.code || '';

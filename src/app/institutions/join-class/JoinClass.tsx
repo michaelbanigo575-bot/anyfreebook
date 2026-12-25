@@ -54,7 +54,7 @@ export function JoinClass({ initialCode }: { initialCode: string }) {
 
   return (
     <div className="content-wrapper mx-auto max-w-sm py-8">
-      <h1 className="text-2xl font-semibold text-[var(--text)]">Join your class</h1>
+      <h1 className="text-2xl font-semibold text-[var(--text)]">My classes</h1>
       {!loading && !user ? (
         <Link href={`/login?redirect=${encodeURIComponent(`/institutions/join-class?code=${initialCode}`)}`} className={gold}>Sign in to join</Link>
       ) : done ? (

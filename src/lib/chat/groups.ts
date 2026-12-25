@@ -80,6 +80,8 @@ export interface NewGroup { name: string; description: string; visibility: Visib
 
 /** Everything the group screens need. The screens do not know where the data comes from. */
 export interface GroupApi {
+  /** The last group list this app loaded, if any. */
+  cached?(): GroupSummary[] | null;
   study: StudyApi;
   state(): Promise<'ready' | 'needs-setup' | 'unavailable'>;
   suspended(): Promise<boolean>;

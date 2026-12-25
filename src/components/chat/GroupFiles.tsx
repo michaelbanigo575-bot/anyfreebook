@@ -1,5 +1,6 @@
 'use client';
 
+import { shrinkImage } from '@/lib/chat/image';
 import { Icon, fileIcon } from '@/components/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FocusPopup } from '@/components/ShareSheet';
@@ -44,7 +45,7 @@ export function GroupFiles({ api, groupId, canPost, isAdmin, say }: { api: Files
   const share = async (file: File) => {
     if (file.size > rules.fileLimit) { setError(`That file is too big. The limit is ${fileSize(rules.fileLimit)}.`); return; }
     setBusy(file.name);
-    await act(() => api.upload(groupId, file), 'File shared');
+    await act(async () => api.upload(groupId, /\.(jpe?g|png|webp)$/i.test(file.name) ? await shrinkImage(file) : file), 'File shared');
     setBusy('');
   };
   const download = async (file: SharedFile) => {

@@ -118,8 +118,8 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
   const [filter, setFilter] = useState<Filter>(ownGroups !== undefined ? 'classes' : 'all');
   const [find, setFind] = useState('');
   const [menu, setMenu] = useState(false);
-  const [otherThreads, setOtherThreads] = useState<Thread[]>([]);
-  const [otherGroups, setOtherGroups] = useState<GroupSummary[]>([]);
+  const [otherThreads, setOtherThreads] = useState<Thread[]>(() => chatApi?.cached?.() ?? []);
+  const [otherGroups, setOtherGroups] = useState<GroupSummary[]>(() => groupApi?.cached?.() ?? []);
   const [calls, setCalls] = useState<Call[] | null>(null);
   const [follows, setFollows] = useState<Person[]>([]);
 

@@ -57,6 +57,8 @@ export interface ChatApi {
   /** True while this person's chat is suspended. */
   suspended(): Promise<boolean>;
   inbox(): Promise<Thread[]>;
+  /** The last inbox this app loaded, if any. */
+  cached?(): Thread[] | null;
   unread(): Promise<Unread>;
   /** Calls onChange when something may be new. onLive says whether the live connection is up. Returns a way to stop. */
   subscribe(onChange: () => void, onLive: (live: boolean) => void): () => void;

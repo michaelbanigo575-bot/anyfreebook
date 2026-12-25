@@ -1,4 +1,5 @@
 'use client';
+import { lastThreads } from './lastSeenLists';
 
 import { createClient } from '@/lib/supabase/client';
 import type { ChatApi, Message, Person, Thread, Unread } from './types';
@@ -34,7 +35,9 @@ export function supabaseChatApi(userId: string): ChatApi {
     },
     enable: () => call('chat_enable', { p_is_adult: true }),
     suspended: async () => !!(await call('chat_am_suspended')),
+    cached: () => lastThreads.get(userId) ?? null,
     async inbox() {
+      const list = await (async (): Promise<Thread[]> => {
       const [rows, prefs] = await Promise.all([
         call<Record<string, unknown>[]>('chat_inbox'),
         // missing until the settings script has run; chats still show
@@ -58,6 +61,9 @@ export function supabaseChatApi(userId: string): ChatApi {
         lastAt: String(r.last_message_at),
         unread: Number(r.unread || 0),
       }));
+      })();
+      lastThreads.set(userId, list);
+      return list;
     },
     async unread() {
       const [rows, groups] = await Promise.all([

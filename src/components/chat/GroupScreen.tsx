@@ -795,8 +795,8 @@ function Discover({ api, tick, suspended, onOpen, onJoined, fail }: {
 // ---------------------------------------------------------------- the screen
 
 export function GroupScreen({ api, view, onView, chatApi }: { api: GroupApi; view: GroupView; onView: (v: GroupView) => void; chatApi?: ChatApi }) {
-  const [state, setState] = useState<'loading' | 'ready' | 'needs-setup' | 'unavailable' | 'error'>('loading');
-  const [groups, setGroups] = useState<GroupSummary[] | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'needs-setup' | 'unavailable' | 'error'>(() => api.cached?.() ? 'ready' : 'loading');
+  const [groups, setGroups] = useState<GroupSummary[] | null>(() => api.cached?.() ?? null);
   const [suspended, setSuspended] = useState(false);
   const [tick, setTick] = useState(0);
   const [note, setNote] = useState('');
@@ -817,10 +817,13 @@ export function GroupScreen({ api, view, onView, chatApi }: { api: GroupApi; vie
   }, [refresh]);
 
   const boot = useCallback(async () => {
-    setState('loading');
+    if (!api.cached?.()) setState('loading');
     try {
+      // ask for the list at the same moment as the check, instead of one after the other
+      const first = refresh();
+      first.catch(() => {});
       const s = await api.state();
-      if (s === 'ready') await refresh();
+      if (s === 'ready') await first;
       setState(s);
     } catch { setState('error'); }
   }, [api, refresh]);

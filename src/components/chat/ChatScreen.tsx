@@ -820,8 +820,8 @@ function TurnOn({ onEnable }: { onEnable: () => Promise<void> }) {
 }
 
 export function ChatScreen({ api, view, onView, groupApi }: { api: ChatApi; view: ChatView; onView: (v: ChatView) => void; groupApi?: GroupApi }) {
-  const [state, setState] = useState<'loading' | 'ready' | 'needs-setup' | 'unavailable' | 'error'>('loading');
-  const [threads, setThreads] = useState<Thread[] | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'needs-setup' | 'unavailable' | 'error'>(() => api.cached?.() ? 'ready' : 'loading');
+  const [threads, setThreads] = useState<Thread[] | null>(() => api.cached?.() ?? null);
   const [note, setNote] = useState('');
   const [suspended, setSuspended] = useState(false);
 
@@ -842,10 +842,13 @@ export function ChatScreen({ api, view, onView, groupApi }: { api: ChatApi; view
   }, [refresh]);
 
   const boot = useCallback(async () => {
-    setState('loading');
+    if (!api.cached?.()) setState('loading');
     try {
+      // ask for the list at the same moment as the check, instead of one after the other
+      const first = refresh();
+      first.catch(() => {});
       const s = await api.state();
-      if (s === 'ready') await refresh();
+      if (s === 'ready') await first;
       setState(s);
     } catch { setState('error'); }
   }, [api, refresh]);

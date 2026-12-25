@@ -1,5 +1,6 @@
 'use client';
 
+import { shrinkImage } from '@/lib/chat/image';
 import type { PubDetails } from './types';
 import { createClient } from '@/lib/supabase/client';
 import { pingIndexNow } from '@/lib/indexnow';
@@ -212,6 +213,8 @@ export async function uploadCoverImage(file: File): Promise<{ error: string | nu
   const sb = createClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return { error: 'Not signed in' };
+  // a phone photo of several MB becomes a few hundred KB before it is sent
+  file = await shrinkImage(file);
   if (file.size > COVER_MAX_BYTES) return { error: 'That image is too large (max 5 MB).' };
 
   const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];

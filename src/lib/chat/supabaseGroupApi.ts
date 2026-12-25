@@ -1,4 +1,5 @@
 'use client';
+import { lastGroups } from './lastSeenLists';
 
 import { createClient } from '@/lib/supabase/client';
 import { supabaseChatApi } from './supabaseApi';
@@ -34,7 +35,9 @@ export function supabaseGroupApi(userId: string): GroupApi {
       throw new Error(error.message);
     },
     suspended: chat.suspended,
+    cached: () => lastGroups.get(userId) ?? null,
     async mine() {
+      const list = await (async (): Promise<GroupSummary[]> => {
       const [list, prefs] = await Promise.all([
         rows('chat_my_groups'),
         sb.from('chat_group_prefs').select('group_id, pinned, archived, cleared_before').then(r => (r.error ? [] : (r.data as { group_id: string; pinned: boolean; archived: boolean; cleared_before: number }[]))),
@@ -59,6 +62,9 @@ export function supabaseGroupApi(userId: string): GroupApi {
         lastAt: String(r.last_message_at),
         unread: Number(r.unread || 0),
       }));
+      })();
+      lastGroups.set(userId, list);
+      return list;
     },
     async discover(search) {
       return (await rows('chat_groups_public', { p_search: search })).map((r): PublicGroup => ({

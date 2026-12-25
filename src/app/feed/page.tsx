@@ -285,9 +285,8 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
                   </div>
                 )}
 
-                <div className="px-4 py-2 mt-auto border-t border-[var(--border-subtle)] flex items-center gap-5 text-xs text-[var(--text-muted)]">
-                  <span className="inline-flex items-center gap-1.5"><Icon name="heart" size={17} />{post.like_count}</span>
-                  <span className="inline-flex items-center gap-1.5"><Icon name="comment" size={17} />{post.comment_count}</span>
+                <div className="relative px-4 py-2 mt-auto border-t border-[var(--border-subtle)] flex items-center gap-3 text-xs text-[var(--text-muted)]">
+                  <LearnActions row postId={post.id} likes={post.like_count} comments={post.comment_count} />
                   <span>{post.view_count} reads</span>
                   <ShareButton path="/feed" title={post.title} className="ml-auto inline-flex items-center gap-1.5 min-h-[44px] px-2 font-semibold text-[var(--text-secondary)]"><Icon name="share" size={17} />Share</ShareButton>
                 </div>

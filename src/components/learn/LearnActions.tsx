@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/components/AuthProvider';
 import { Icon } from '@/components/icons';
@@ -10,8 +11,8 @@ import { pop } from '@/lib/sound';
 
 interface C { id: string; user_id: string; body: string; created_at: string; profiles: { display_name: string | null } | null }
 
-/** The heart and the comment button in the Learn video rail. Tap the heart to like; tap the bubble to read and write comments. */
-export function LearnActions({ postId, likes, comments }: { postId: string; likes: number; comments: number }) {
+/** Heart and comment buttons for a feed post: stacked in the Learn video rail, or side by side under a post card (`row`). Tap the heart to like; tap the bubble to read and write comments. */
+export function LearnActions({ postId, likes, comments, row }: { postId: string; likes: number; comments: number; row?: boolean }) {
   const { user } = useAuth();
   const router = useRouter();
   const [liked, setLiked] = useState(false);
@@ -22,7 +23,7 @@ export function LearnActions({ postId, likes, comments }: { postId: string; like
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
   const busy = useRef(false);
-  const login = () => router.push('/login?redirect=' + encodeURIComponent('/feed?tab=learn'));
+  const login = () => router.push('/login?redirect=' + encodeURIComponent(row ? '/feed' : '/feed?tab=learn'));
 
   useEffect(() => {
     if (!user) return;
@@ -68,16 +69,19 @@ export function LearnActions({ postId, likes, comments }: { postId: string; like
     setCount(n => Math.max(0, n - 1)); setList(l => (l || []).filter(x => x.id !== c.id));
   };
 
-  const btn = 'flex h-12 min-w-[44px] flex-col items-center justify-center drop-shadow';
+  const btn = row
+    ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-2 font-semibold text-[var(--text-secondary)]'
+    : 'flex h-12 min-w-[44px] flex-col items-center justify-center drop-shadow';
+  const size = row ? 19 : 26;
   return (
     <>
       <button type="button" onClick={like} aria-label={liked ? 'Unlike' : 'Like'} aria-pressed={liked} className={btn}>
-        <span key={String(liked)} className={liked ? 'beat' : ''}><Icon name="heart" size={26} filled={liked} /></span>
+        <span key={String(liked)} className={liked ? 'beat' : ''}><Icon name="heart" size={size} filled={liked} /></span>
         <span className={liked ? 'text-[#FE2C55]' : ''}>{likeN}</span>
       </button>
-      <button type="button" onClick={show} aria-label="Comments" className={btn}><Icon name="comment" size={26} />{count}</button>
+      <button type="button" onClick={show} aria-label="Comments" className={btn}><Icon name="comment" size={size} />{count}</button>
       {err && !open && <span role="alert" className="absolute right-14 bottom-2 rounded bg-black/80 px-2 py-1 text-[11px] font-normal">{err}</span>}
-      {open && (
+      {open && createPortal(
         <div className="fixed inset-0 z-[90] flex items-end bg-black/50" onClick={() => setOpen(false)}>
           <div role="dialog" aria-modal="true" aria-label="Comments" onClick={e => e.stopPropagation()}
             className="flex max-h-[75dvh] w-full flex-col rounded-t-2xl bg-[#161618] text-left font-normal text-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
@@ -112,7 +116,8 @@ export function LearnActions({ postId, likes, comments }: { postId: string; like
               ) : <button type="button" onClick={login} className="min-h-[44px] flex-1 rounded-full bg-[#1F1F22] text-sm font-semibold text-[var(--primary)]">Sign in to comment</button>}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

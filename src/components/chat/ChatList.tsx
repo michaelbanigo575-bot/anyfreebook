@@ -30,6 +30,8 @@ const TAB_ICON = {
 /** label, save it, which chat, what changes on screen */
 type Choice = [string, () => Promise<unknown>, string, Partial<Thread> & Partial<GroupSummary>];
 
+type PeekLine = { id: number; who: string; mine: boolean; text: string };
+
 function Face({ name, src }: { name: string; src?: string | null }) {
   const [broken, setBroken] = useState(false);
   const words = name.replace(/^(Dr|Prof|Mr|Mrs|Ms)\.?\s+/i, '').trim().split(/\s+/);
@@ -228,7 +230,7 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
       .then(({ data }) => setCreators(c => new Set([...c, ...(data || []).map(p => p.id as string)])));
   }, [threadIds]);
 
-  const [held, setHeld] = useState<{ title: string; actions: Choice[] } | null>(null);
+  const [held, setHeld] = useState<{ title: string; actions: Choice[]; lines: PeekLine[] | null } | null>(null);
   const [failed, setFailed] = useState('');
   useEffect(() => {
     if (!held && !menu) return;
@@ -250,14 +252,26 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
     [isMuted(t) ? 'Turn alerts on' : 'Mute', async () => (await chats()).setPrefs?.(t.id, { muted_until: isMuted(t) ? null : new Date(Date.now() + 365 * 864e5).toISOString() }), t.id, { mutedUntil: isMuted(t) ? null : '2999-01-01' }],
     [t.archived ? 'Unarchive' : 'Archive', async () => (await chats()).setPrefs?.(t.id, { archived: !t.archived }), t.id, { archived: !t.archived }],
   ];
-  const holdThread = (t: Thread) => setHeld({ title: t.name, actions: threadActions(t) });
+  // Holding a chat shows its latest messages. Nothing is marked read, so the other side is not told.
+  const peek = async (title: string, actions: Choice[], read: () => Promise<PeekLine[]>) => {
+    setHeld({ title, actions, lines: null });
+    const lines = await read().catch(() => [] as PeekLine[]);
+    setHeld(h => h && h.title === title ? { ...h, lines } : h);
+  };
+  const holdThread = (t: Thread) => void peek(t.name, threadActions(t), async () =>
+    (await (await chats()).messages(t.id)).filter(m => m.id > (t.clearedBefore ?? 0)).slice(-8).map(m => ({
+      id: m.id, who: m.mine ? 'You' : t.name, mine: m.mine, text: m.deleted ? 'Message deleted' : m.mediaId ? 'File or voice note' : shownText(m.body),
+    })));
   const swipes = (a: Choice[]): [[string, () => void], [string, () => void]] => [[a[0][0], () => void run(a[0])], [a[2][0], () => void run(a[2])]];
   const groupActions = (g: GroupSummary): Choice[] => [
     [g.pinned ? 'Unpin' : 'Pin to top', async () => (await rooms()).setPrefs?.(g.id, { pinned: !g.pinned }), g.id, { pinned: !g.pinned }],
     [g.muted ? 'Turn alerts on' : 'Mute', async () => (await rooms()).mute(g.id, !g.muted), g.id, { muted: !g.muted }],
     [g.archived ? 'Unarchive' : 'Archive', async () => (await rooms()).setPrefs?.(g.id, { archived: !g.archived }), g.id, { archived: !g.archived }],
   ];
-  const holdGroup = (g: GroupSummary) => setHeld({ title: g.name, actions: groupActions(g) });
+  const holdGroup = (g: GroupSummary) => void peek(g.name, groupActions(g), async () =>
+    (await (await rooms()).messages(g.id, 8)).messages.filter(m => m.id > (g.clearedBefore ?? 0)).map(m => ({
+      id: m.id, who: m.mine ? 'You' : m.sender, mine: m.mine, text: m.mediaId ? 'File or voice note' : shownText(m.body),
+    })));
 
   const requests = threads.filter(t => t.isRequest);
   const archivedCount = threads.filter(t => !t.isRequest && t.archived).length + groups.filter(g => g.archived).length;
@@ -330,11 +344,23 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
           <>
             <button type="button" tabIndex={-1} aria-label="Close" onClick={() => setHeld(null)} className="fixed inset-0 z-[60] cursor-default bg-black/60" />
             <div role="dialog" aria-label={held.title} className="fixed inset-x-0 bottom-0 z-[61] mx-auto max-w-md bg-[var(--bg)] px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4">
-              <p className="truncate pb-1 text-[13px] text-[var(--text-muted)]">{held.title}</p>
+              <p className="truncate pb-1 text-[15px] font-extrabold">{held.title}</p>
+              <p className="pb-2 text-[11px] text-[var(--text-muted)]">Just looking. It stays unread.</p>
+              <div className="flex max-h-[38dvh] flex-col-reverse overflow-y-auto pb-2">
+                <div>
+                  {held.lines === null && <p className="py-3 text-[13px] text-[var(--text-muted)]">Loading…</p>}
+                  {held.lines?.length === 0 && <p className="py-3 text-[13px] text-[var(--text-muted)]">Nothing to show.</p>}
+                  {held.lines?.map(l => (
+                    <p key={l.id} className={`break-words py-1 text-[14px] ${l.mine ? 'text-right text-[var(--text-muted)]' : 'text-[var(--text)]'}`}>
+                      <span className={`block text-[10px] font-extrabold ${l.mine ? '' : gold}`}>{l.who}</span>{l.text}
+                    </p>
+                  ))}
+                </div>
+              </div>
               {held.actions.map(choice => { const [label] = choice; return (
-                <button key={label} type="button" onClick={() => void run(choice)} className="block min-h-[52px] w-full text-left text-[17px] font-bold active:opacity-60">{label}</button>
+                <button key={label} type="button" onClick={() => void run(choice)} className="block min-h-[44px] w-full text-left text-[16px] font-bold active:opacity-60">{label}</button>
               ); })}
-              <button type="button" onClick={() => setHeld(null)} className={`block min-h-[52px] w-full text-left text-[17px] font-bold ${gold}`}>Cancel</button>
+              <button type="button" onClick={() => setHeld(null)} className={`block min-h-[44px] w-full text-left text-[16px] font-bold ${gold}`}>Cancel</button>
             </div>
           </>
         )}

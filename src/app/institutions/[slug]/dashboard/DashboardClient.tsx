@@ -12,9 +12,11 @@ import {
 import { Departments } from './Departments';
 import { Partners } from './Partners';
 import { Reports } from './Reports';
+import { Today } from './Today';
+import { PhoneTabs } from '@/components/institutions/PhoneTabs';
 import type { InstitutionPublication, InstitutionClassroom, InstitutionComment } from '@/lib/institutions/server';
 
-type Tab = 'departments' | 'reports' | 'partners' | 'members' | 'content' | 'community' | 'study-plans';
+type Tab = 'today' | 'more' | 'departments' | 'reports' | 'partners' | 'members' | 'content' | 'community' | 'study-plans';
 
 export function DashboardClient({
   institution, myRole, initialMembers, publications, classrooms, comments, templates,
@@ -28,7 +30,7 @@ export function DashboardClient({
   templates: StudyPlanTemplate[];
 }) {
   const { user } = useAuth();
-  const [tab, setTab] = useState<Tab>('departments');
+  const [tab, setTab] = useState<Tab>('today');
   const [members, setMembers] = useState(initialMembers);
   const [commentList, setCommentList] = useState(comments);
   const canManage = myRole === 'owner' || myRole === 'admin';
@@ -51,46 +53,29 @@ export function DashboardClient({
   };
 
   return (
-    <div className="content-wrapper py-5 max-w-4xl mx-auto">
-      <div className="flex items-center gap-3 mb-2">
-        <Link href={`/institutions/${institution.slug}`} className="text-sm text-[var(--text-muted)] hover:text-[var(--text)]">← {institution.name}</Link>
-      </div>
-      <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)] mb-6">Dashboard</h1>
-
-      {user && canManage && (
-        <div className="mb-6 empty:hidden">
-          <MyProfileImages userId={user.id} institutionId={institution.id} fallback={institution.name.slice(0, 1).toUpperCase()} />
+    <div className="content-wrapper mx-auto max-w-2xl pb-24 pt-2 md:pb-8">
+      <Link href={`/institutions/${institution.slug}`} className="inline-flex min-h-[44px] items-center text-[10px] uppercase tracking-widest text-[var(--text-muted)]">‹ {institution.name}</Link>
+      <h1 className="mb-4 text-3xl font-extrabold tracking-tight text-[var(--text)]">{{ today: 'Today', departments: 'Departments', reports: 'Reports', more: 'More', partners: 'Partners', members: 'Members', content: 'Content', community: 'Community', 'study-plans': 'Study plans' }[tab]}</h1>
+      <PhoneTabs
+        on={['partners', 'members', 'content', 'community', 'study-plans'].includes(tab) ? 'more' : tab}
+        pick={id => setTab(id as Tab)}
+        tabs={[{ id: 'today', label: 'Today', icon: 'bulb' }, { id: 'departments', label: 'Departments', icon: 'folder' }, { id: 'reports', label: 'Reports', icon: 'layout' }, { id: 'more', label: 'More', icon: 'users' }]}
+      />
+      {tab === 'today' && <Today institution={institution} canManage={canManage} pick={id => setTab(id as Tab)} />}
+      {tab === 'more' && (
+        <div>
+          {user && canManage && (
+            <div className="mb-4 empty:hidden">
+              <MyProfileImages userId={user.id} institutionId={institution.id} fallback={institution.name.slice(0, 1).toUpperCase()} />
+            </div>
+          )}
+          {([...(canManage ? [['partners', 'Partners', '']] : []), ['members', 'Members', members.length], ['content', 'Content', publications.length + classrooms.length], ['community', 'Community', ''], ['study-plans', 'Study plans', '']] as [Tab, string, number | string][]).map(([id, label, n]) => (
+            <button key={id} type="button" onClick={() => setTab(id)} className="flex min-h-[60px] w-full items-center justify-between border-t border-[var(--border-subtle)] text-left text-[15px] font-bold text-[var(--text)]">
+              {label}<span className="text-sm font-normal text-[var(--text-muted)]">{n || '›'}</span>
+            </button>
+          ))}
         </div>
       )}
-
-      <div className="grid grid-cols-3 gap-3 mb-8">
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 text-center">
-          <div className="text-2xl font-bold font-mono text-[var(--text)]">{members.length}</div>
-          <div className="text-xs text-[var(--text-muted)]">Members</div>
-        </div>
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 text-center">
-          <div className="text-2xl font-bold font-mono text-[var(--text)]">{publications.length}</div>
-          <div className="text-xs text-[var(--text-muted)]">Publications</div>
-        </div>
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 text-center">
-          <div className="text-2xl font-bold font-mono text-[var(--text)]">{classrooms.length}</div>
-          <div className="text-xs text-[var(--text-muted)]">Classes</div>
-        </div>
-      </div>
-
-      <div className="flex gap-1 mb-6 border-b border-[var(--border-subtle)] overflow-x-auto">
-        {([
-          ['departments', 'Departments'], ['reports', 'Reports'], ...(canManage ? [['partners', 'Partners']] : []), ['members', 'Members'], ['content', 'Content'], ['community', 'Community'], ['study-plans', 'Study Plans'],
-        ] as [Tab, string][]).map(([id, label]) => (
-          <button
-            key={id}
-            onClick={() => setTab(id)}
-            className={`px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${tab === id ? 'border-[var(--primary)] text-[var(--text)]' : 'border-transparent text-[var(--text-muted)]'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
 
       {tab === 'departments' && user && <Departments institution={institution} myRole={myRole} myId={user.id} members={members} />}
       {tab === 'reports' && <Reports institution={institution} />}

@@ -13,6 +13,29 @@ interface Results {
   reported: string[];
 }
 
+async function pdfText(file: File) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = `/pdf.worker.legacy.min.mjs?v=${pdfjs.version}`;
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  const doc = await task.promise;
+  let out = '';
+  for (let n = 1; n <= doc.numPages && out.length < 400000; n++) {
+    const content = await (await doc.getPage(n)).getTextContent();
+    out += content.items.map(i => ('str' in i ? i.str : '')).join(' ') + '\n';
+  }
+  void task.destroy();
+  return out.trim().slice(0, 400000);
+}
+
+/** A phone photo is several megabytes; this is enough to read and quick to send. */
+async function smaller(file: File) {
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
+  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return new Promise<Blob>((ok, no) => canvas.toBlob(b => (b ? ok(b) : no(new Error('Could not use that photo.'))), 'image/jpeg', 0.82));
+}
+
 export function TeachExams({ courseId, userId }: { courseId: string; userId: string }) {
   const [materials, setMaterials] = useState<Material[]>([]);
   const [exams, setExams] = useState<Exam[] | null>(null);
@@ -36,12 +59,28 @@ export function TeachExams({ courseId, userId }: { courseId: string; userId: str
   useEffect(() => { void load(); }, [load]);
 
   const addFile = async (file: File) => {
-    setBusy(true); setMessage('Reading the file…');
-    const res = await fetch('/api/institutions/material-text', { method: 'POST', body: file });
-    const json = await res.json().catch(() => ({}));
+    setBusy(true); setMessage(file.type.startsWith('image/') ? 'Reading your photo…' : 'Reading the file…');
+    try {
+      let text: string;
+      if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+        text = await pdfText(file); // read on the phone, nothing is uploaded
+        if (text.length < 100) throw new Error('This PDF is pictures of pages. Take photos of them instead.');
+      } else {
+        const photo = file.type.startsWith('image/');
+        const body = photo ? await smaller(file) : file;
+        const res = await fetch('/api/institutions/material-text', { method: 'POST', body, headers: photo ? { 'Content-Type': 'image/jpeg' } : {} });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.error || 'Could not read that file.');
+        text = json.text;
+      }
+      // several photos, one after another, make one set of notes
+      setNotes(n => (file.type.startsWith('image/') && n ? `${n}\n\n${text}` : text));
+      setTitle(t => t || (file.type.startsWith('image/') ? 'Notes from photos' : file.name.replace(/\.[^.]+$/, '')));
+      setMessage('Check the text, then save it.');
+    } catch (e) {
+      setMessage(e instanceof Error && e.message ? e.message : 'Could not read that file.');
+    }
     setBusy(false);
-    if (!res.ok) { setMessage(json.error || 'Could not read that file.'); return; }
-    setNotes(json.text); setTitle(t => t || file.name.replace(/\.[^.]+$/, '')); setMessage('Check the text, then save it.');
   };
 
   const exam = exams?.find(x => x.id === open);
@@ -73,9 +112,14 @@ export function TeachExams({ courseId, userId }: { courseId: string; userId: str
         <input required value={title} onChange={e => setTitle(e.target.value)} maxLength={160} placeholder="Title, e.g. Week 3 notes" aria-label="Material title" className={`${field} w-full`} />
         <textarea required value={notes} onChange={e => setNotes(e.target.value)} rows={4} placeholder="Paste your notes, or choose a file" aria-label="Material text" className={`${field} w-full`} />
         <div className="flex flex-wrap items-center gap-3">
+          <label className={`${gold} flex w-full cursor-pointer items-center justify-center`}>
+            Photograph my notes
+            <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy}
+              onChange={e => { const f = e.target.files?.[0]; if (f) void addFile(f); e.target.value = ''; }} />
+          </label>
           <label className={`${link} flex cursor-pointer items-center`}>
-            Choose a Word, PowerPoint or text file
-            <input type="file" accept=".docx,.pptx,.epub,.txt,.md" className="sr-only" disabled={busy}
+            Choose a PDF, Word or PowerPoint
+            <input type="file" accept=".pdf,.docx,.pptx,.epub,.txt,.md" className="sr-only" disabled={busy}
               onChange={e => { const f = e.target.files?.[0]; if (f) void addFile(f); e.target.value = ''; }} />
           </label>
           <button type="submit" disabled={busy} className={gold}>Save material</button>

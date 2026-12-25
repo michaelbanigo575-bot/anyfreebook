@@ -18,6 +18,7 @@ export function CourseWork({ courseId, userId, teaches }: { courseId: string; us
   const [body, setBody] = useState('');
   const [due, setDue] = useState('');
   const [note, setNote] = useState('');
+  const [writing, setWriting] = useState(false);
 
   const load = useCallback(async () => {
     const sb = createClient();
@@ -40,7 +41,8 @@ export function CourseWork({ courseId, userId, teaches }: { courseId: string; us
   return (
     <div>
       {note && <p role="status" className="mb-3 text-sm text-[var(--text)]">{note}</p>}
-      {teaches && (
+      {teaches && !writing && <button type="button" className={`${gold} mb-4 w-full`} onClick={() => { setWriting(true); setNote(''); }}>Post to class</button>}
+      {teaches && writing && (
         <form className="mb-6" onSubmit={async e => {
           e.preventDefault();
           const { error } = await createClient().from('course_posts').insert({
@@ -48,7 +50,7 @@ export function CourseWork({ courseId, userId, teaches }: { courseId: string; us
             due_at: kind === 'assignment' && due ? new Date(due).toISOString() : null,
           });
           if (error) { setNote('Could not post.'); return; }
-          setTitle(''); setBody(''); setDue(''); setNote('Posted.'); void load();
+          setTitle(''); setBody(''); setDue(''); setWriting(false); setNote('Posted.'); void load();
         }}>
           <div className="flex gap-5">
             {(['notice', 'assignment'] as const).map(k => (
@@ -58,12 +60,13 @@ export function CourseWork({ courseId, userId, teaches }: { courseId: string; us
           <input required minLength={2} maxLength={160} value={title} onChange={e => setTitle(e.target.value)} placeholder="Title" aria-label="Title" className={`${field} w-full`} />
           <textarea value={body} onChange={e => setBody(e.target.value)} maxLength={5000} rows={3} placeholder={kind === 'notice' ? 'What should the class know?' : 'What should they do?'} aria-label="Details" className={`${field} w-full`} />
           {kind === 'assignment' && <label className={small}>Due<input type="datetime-local" required value={due} onChange={e => setDue(e.target.value)} className={`${field} ml-2`} /></label>}
-          <button type="submit" className={`${gold} mt-2 block`}>Post</button>
+          <button type="submit" className={`${gold} mt-3 w-full`}>Post</button>
+          <button type="button" className="min-h-[44px] w-full text-sm text-[var(--text-muted)]" onClick={() => setWriting(false)}>Cancel</button>
         </form>
       )}
       {posts === null ? <p className={small}>Loading…</p> : posts.length === 0 ? <p className="text-sm text-[var(--text-muted)]">Nothing posted yet.</p> : posts.map(p => (
         <article key={p.id} className={row}>
-          <p className="text-sm font-semibold text-[var(--text)]">{p.title}</p>
+          <p className="text-lg font-extrabold tracking-tight text-[var(--text)]">{p.title}</p>
           <p className={small}>{p.kind === 'notice' ? `Notice · ${when(p.created_at)}` : `Assignment${p.due_at ? ` · due ${when(p.due_at)}` : ''}`}</p>
           {p.body && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[var(--text)]">{p.body}</p>}
           {p.kind === 'assignment' && (teaches

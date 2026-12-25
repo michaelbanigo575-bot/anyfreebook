@@ -96,16 +96,16 @@ export function StudentExams({ courseId }: { courseId: string }) {
         <span>Question {current.position} of {current.total}</span>
         <span className="tabular-nums" aria-label="Time left">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
       </div>
-      <p className="mt-4 text-lg text-[var(--text)]">{current.question}</p>
+      <p className="py-4 text-[23px] font-extrabold leading-tight tracking-tight text-[var(--text)]">{current.question}</p>
       {current.options?.map((o, i) => (
-        <button key={i} type="button" aria-pressed={choice === i} onClick={() => setChoice(i)} className={`${row} flex w-full justify-between gap-3 text-left text-sm ${choice === i ? 'font-semibold text-[#8a6d2f] dark:text-[#cbb27c]' : 'text-[var(--text)]'}`}>
+        <button key={i} type="button" aria-pressed={choice === i} onClick={() => setChoice(i)} className={`${row} flex min-h-[56px] w-full items-center justify-between gap-3 text-left text-[15px] ${choice === i ? 'font-semibold text-[#8a6d2f] dark:text-[#cbb27c]' : 'text-[var(--text)]'}`}>
           <span>{o}</span><span aria-hidden>{choice === i ? '●' : '○'}</span>
         </button>
       ))}
       {note}
-      <div className="mt-5 flex justify-between gap-3">
-        <button type="button" className={link} disabled={busy} onClick={() => void answer(-1)}>Skip</button>
-        <button type="button" className={gold} disabled={busy || choice === null} onClick={() => void answer(choice!)}>{current.position === current.total ? 'Finish' : 'Next'}</button>
+      <div className="sticky bottom-16 z-10 bg-[var(--bg)] py-2 md:bottom-0 mt-3 flex justify-between gap-3">
+        <button type="button" className={`${link} flex-1`} disabled={busy} onClick={() => void answer(-1)}>Skip</button>
+        <button type="button" className={`${gold} flex-[2]`} disabled={busy || choice === null} onClick={() => void answer(choice!)}>{current.position === current.total ? 'Finish' : 'Next'}</button>
       </div>
       <p className={`${small} mt-3`}>You cannot go back to a question.</p>
     </div>
@@ -114,7 +114,7 @@ export function StudentExams({ courseId }: { courseId: string }) {
   if (review) return (
     <div>
       <button type="button" className={link} onClick={() => { setReview(null); setAttempt(null); void load(); }}>‹ All exams</button>
-      <p className="text-2xl font-semibold text-[var(--text)]">{review.score} of {review.total}</p>
+      <p className="text-6xl font-extrabold tracking-tighter text-[#8a6d2f] dark:text-[#cbb27c]">{review.score}/{review.total}</p>
       <p className={small}>Practice only. It is not a school result.</p>
       {review.items.map(i => (
         <div key={i.position} className={row}>
@@ -141,7 +141,7 @@ export function StudentExams({ courseId }: { courseId: string }) {
         const running = tries.some(m => !m.finished);
         return (
           <div key={e.id} className={row}>
-            <p className="text-sm text-[var(--text)]">{e.title}</p>
+            <p className="text-lg font-extrabold text-[var(--text)]">{e.title}</p>
             <p className={small}>{e.per_student} questions · {e.minutes} minutes · {tries.length} of {e.attempts} attempts used</p>
             <div className="flex flex-wrap items-center gap-4">
               {e.status === 'open' && (running || tries.length < e.attempts) && <button type="button" className={gold} disabled={busy} onClick={() => void start(e.id)}>{running ? 'Carry on' : 'Start'}</button>}

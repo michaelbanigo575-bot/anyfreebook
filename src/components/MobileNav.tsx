@@ -197,7 +197,8 @@ export function MobileBottomNav() {
   const tabClass = (active: boolean) =>
     `relative flex flex-col items-center justify-center gap-1 flex-1 h-full text-[11px] font-medium transition-colors ${active ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'}`;
 
-  if (pathname?.startsWith('/admin')) return null;
+  // these pages bring their own bottom bar
+  if (pathname?.startsWith('/admin') || /^\/institutions\/(courses\/|[^/]+\/dashboard)/.test(pathname || '')) return null;
 
   return (
     <>

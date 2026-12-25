@@ -61,11 +61,12 @@ export function Reports({ institution }: { institution: Institution }) {
 
   return (
     <div>
-      <h2 className={`${small} font-semibold`}>Students who need help ({atRisk.length})</h2>
+      <p className="text-6xl font-extrabold leading-none tracking-tighter text-[#8a6d2f] dark:text-[#cbb27c]">{atRisk.length}</p>
+      <h2 className="mb-2 text-base font-bold text-[var(--text)]">Students who need help</h2>
       {atRisk.length === 0 && <p className={`${row} ${small}`}>No warnings. A student appears here after a low mock average, a missed exam or a missed assignment.</p>}
       {(all ? atRisk : atRisk.slice(0, 15)).map(s => (
         <div key={s.course_id + s.matric} className={row}>
-          <p className="text-sm text-[var(--text)]">{s.name} · {s.matric}</p>
+          <p className="text-[15px] font-bold text-[var(--text)]">{s.name}<span className={`ml-2 font-normal ${small}`}>{s.matric}</span></p>
           <p className={small}>{s.code}: {reasons(s)}</p>
         </div>
       ))}

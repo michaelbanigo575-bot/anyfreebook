@@ -65,7 +65,7 @@ drop trigger if exists trg_ping_new_notices on public.notifications;
 create trigger trg_ping_new_notices after insert on public.notifications
   referencing new table as added for each statement execute function public.ping_new_notices();
 
--- A course class going live, and a mock exam opening, now tell the students.
+-- A course class going live now tells the students. (A mock exam opening already does, since 058.)
 create or replace function public.tell_course_live() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -82,15 +82,8 @@ end $$;
 drop trigger if exists trg_tell_course_live on public.classrooms;
 create trigger trg_tell_course_live after update on public.classrooms for each row execute function public.tell_course_live();
 
-create or replace function public.tell_exam_open() returns trigger
-language plpgsql security definer set search_path = public as $$
-begin
-  if new.status = 'open' and old.status is distinct from 'open' then
-    perform tell_class(new.course_id, 'mock exam is open, ' || new.title);
-  end if;
-  return null;
-end $$;
+-- remove an earlier draft of this script's second exam alert
 drop trigger if exists trg_tell_exam_open on public.mock_exams;
-create trigger trg_tell_exam_open after update on public.mock_exams for each row execute function public.tell_exam_open();
+drop function if exists public.tell_exam_open();
 
 notify pgrst, 'reload schema';

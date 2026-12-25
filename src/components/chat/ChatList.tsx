@@ -14,10 +14,16 @@ const gold = 'text-[#8a6d2f] dark:text-[#cbb27c]';
 const goldBg = 'bg-[#8a6d2f] dark:bg-[#cbb27c]';
 const isMuted = (t: Thread) => !!t.mutedUntil && Date.parse(t.mutedUntil) > Date.now();
 const TONES = ['#24403c', '#38324d', '#4a3b2a', '#26364f', '#4a2b34', '#33383f'];
-type Filter = 'all' | 'unread' | 'groups' | 'requests' | 'archived';
+type Filter = 'all' | 'unread' | 'people' | 'classes' | 'creators' | 'requests' | 'archived';
 type Tab = 'chats' | 'calls' | 'people';
 interface Person { id: string; name: string; avatar: string | null; note: string }
 interface Call { id: string; thread: string; name: string; avatar: string | null; words: string; at: string; missed: boolean }
+
+const TAB_ICON = {
+  chats: 'M21 12a8 8 0 0 1-11.5 7.2L4 20.5l1.4-4.6A8 8 0 1 1 21 12z',
+  calls: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
+  people: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 0 0 0-6M19 15c2 .8 3 2.6 3 5',
+};
 
 function Face({ name, src }: { name: string; src?: string | null }) {
   const [broken, setBroken] = useState(false);
@@ -25,7 +31,7 @@ function Face({ name, src }: { name: string; src?: string | null }) {
   const letters = words.slice(0, 2).map(w => Array.from(w)[0] ?? '').join('').toUpperCase() || '?';
   const tone = TONES[Array.from(name).reduce((n, c) => n + (c.codePointAt(0) ?? 0), 0) % TONES.length];
   return (
-    <span aria-hidden className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full text-[12px] font-medium tracking-wide text-[#ecebe7]" style={{ background: tone }}>
+    <span aria-hidden className="flex h-[50px] w-[50px] flex-shrink-0 items-center justify-center overflow-hidden rounded-full text-[17px] font-extrabold tracking-wide text-[#ecebe7]" style={{ background: tone }}>
       {src?.startsWith('https://') && !broken
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="h-full w-full object-cover" />
@@ -34,24 +40,26 @@ function Face({ name, src }: { name: string; src?: string | null }) {
   );
 }
 
-function Row({ name, src, sub, at, unread, muted, pinned, current, onClick, strong }: {
+function Row({ name, src, sub, at, unread, muted, pinned, current, onClick, strong, tag, ring, action }: {
   name: string; src?: string | null; sub: string; at?: string; unread?: number; muted?: boolean; pinned?: boolean; current?: boolean; strong?: boolean; onClick: () => void;
+  tag?: string; ring?: 'live' | 'creator'; action?: string;
 }) {
   return (
-    <li>
+    <li className="relative">
+      {!!unread && <span aria-hidden className={`absolute left-0 top-3 h-8 w-[5px] ${goldBg} [clip-path:polygon(0_0,100%_0,100%_100%,50%_84%,0_100%)]`} />}
       <button type="button" onClick={onClick} aria-current={current || undefined}
-        className={`flex min-h-[52px] w-full items-center gap-3 rounded-lg px-1 py-1.5 text-left hover:bg-[var(--surface-hover)] ${current ? 'bg-[var(--surface-hover)]' : ''}`}>
-        <Face name={name} src={src} />
+        className={`flex min-h-[64px] w-full items-center gap-3 px-3 py-2 text-left hover:bg-[var(--surface-hover)] ${current ? 'bg-[var(--surface-hover)]' : ''}`}>
+        <span className={`flex flex-shrink-0 rounded-full p-[2px] ring-2 ${ring === 'live' ? 'animate-pulse ring-[#ff5d5d]' : ring === 'creator' ? 'ring-[#b8933f] dark:ring-[#d9bd7c]' : 'ring-transparent'}`}><Face name={name} src={src} /></span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14px] font-semibold text-[var(--text)]">{name}</span>
-          <span className={`block truncate text-[12px] ${strong ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>{sub}</span>
+          <span className="block truncate text-[15px] font-bold text-[var(--text)]">{name}{tag && <span className={`ml-1.5 text-[9px] font-extrabold uppercase tracking-wider ${gold}`}>{tag}</span>}</span>
+          <span className={`mt-0.5 block truncate text-[12.5px] ${strong ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>{sub}</span>
         </span>
-        <span className="flex flex-shrink-0 flex-col items-end gap-1 text-[11px] text-[var(--text-muted)]">
-          {at && <span>{listTime(at)}</span>}
-          <span className="flex items-center gap-1">
+        <span className={`flex flex-shrink-0 flex-col items-end gap-1 text-[11px] ${unread ? gold : 'text-[var(--text-muted)]'}`}>
+          {action ? <span className={`text-[13px] font-extrabold ${ring === 'live' ? 'text-[#e5484d]' : gold}`}>{action}</span> : at && <span>{listTime(at)}</span>}
+          <span className="flex items-center gap-1 text-[var(--text-muted)]">
             {pinned && <span aria-label="Pinned">•&#xFE0E; pinned</span>}
             {muted && <span aria-label="Muted">muted</span>}
-            {!!unread && <span aria-label={`${unread} unread`} className={`flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white dark:text-black ${muted ? 'bg-[var(--text-muted)]' : goldBg}`}>{unread}</span>}
+            {!!unread && <span aria-label={`${unread} unread`} className={`text-[13px] font-extrabold ${muted ? '' : gold}`}>{unread}</span>}
           </span>
         </span>
       </button>
@@ -69,9 +77,8 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('chats');
-  const [filter, setFilter] = useState<Filter>(ownGroups !== undefined ? 'groups' : 'all');
+  const [filter, setFilter] = useState<Filter>(ownGroups !== undefined ? 'classes' : 'all');
   const [find, setFind] = useState('');
-  const [searching, setSearching] = useState(false);
   const [menu, setMenu] = useState(false);
   const [otherThreads, setOtherThreads] = useState<Thread[]>([]);
   const [otherGroups, setOtherGroups] = useState<GroupSummary[]>([]);
@@ -157,18 +164,45 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
     })().catch(() => {});
   }, [tab]);
 
+  const [marks, setMarks] = useState<{ lecturers: Set<string>; classes: Set<string>; live: { code: string; title: string; course: string }[] }>({ lecturers: new Set(), classes: new Set(), live: [] });
+  const threadIds = threads.map(t => t.otherId).join(',');
+  useEffect(() => {
+    void (async () => {
+      const sb = createClient();
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return;
+      // group_id arrives with script 061; without courses there is simply nothing to mark
+      const { data: courses } = await sb.from('courses').select('id, code, lecturer_id, group_id').limit(100);
+      const ids = (courses || []).map(c => c.id as string);
+      const { data: rooms } = ids.length
+        ? await sb.from('classrooms').select('room_code, title, course_id').in('course_id', ids).eq('status', 'live').limit(5)
+        : { data: [] };
+      setMarks({
+        lecturers: new Set((courses || []).filter(c => c.lecturer_id && c.lecturer_id !== user.id).map(c => c.lecturer_id as string)),
+        classes: new Set((courses || []).map(c => c.group_id as string).filter(Boolean)),
+        live: (rooms || []).map(r => ({ code: r.room_code as string, title: r.title as string, course: (courses || []).find(c => c.id === r.course_id)?.code as string || 'Class' })),
+      });
+    })().catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (!threadIds) return;
+    createClient().from('profiles').select('id').in('id', threadIds.split(',').slice(0, 100)).eq('is_creator', true)
+      .then(({ data }) => setCreators(c => new Set([...c, ...(data || []).map(p => p.id as string)])));
+  }, [threadIds]);
+
   const requests = threads.filter(t => t.isRequest);
   const archivedCount = threads.filter(t => !t.isRequest && t.archived).length + groups.filter(g => g.archived).length;
   const q = find.trim().toLowerCase();
   const match = (...parts: string[]) => !q || parts.some(p => p.toLowerCase().includes(q));
 
   const items = [
-    ...threads.filter(t => (filter === 'requests' ? t.isRequest : !t.isRequest && !!t.archived === (filter === 'archived')) && filter !== 'groups' && (filter !== 'unread' || t.unread > 0))
+    ...threads.filter(t => (filter === 'requests' ? t.isRequest : !t.isRequest && !!t.archived === (filter === 'archived')) && filter !== 'classes' && (filter !== 'unread' || t.unread > 0) && (filter !== 'creators' || creators.has(t.otherId)))
       .filter(t => match(t.name, t.lastBody || ''))
       .map(t => ({ key: t.id, pinned: !!t.pinned, at: t.lastAt, pending: false, row: (
         <Row key={t.id} name={t.name} src={t.avatar} sub={`${t.lastMine ? 'You: ' : ''}${shownText(t.lastBody ?? '')}`} at={t.lastAt} unread={t.unread} strong={t.unread > 0}
-          muted={isMuted(t)} pinned={t.pinned} current={selected === t.id} onClick={() => toThread(t.id)} />) })),
-    ...groups.filter(g => filter !== 'requests' && !!g.archived === (filter === 'archived') && (filter !== 'unread' || g.unread + g.waiting > 0))
+          muted={isMuted(t)} pinned={t.pinned} current={selected === t.id}
+          tag={marks.lecturers.has(t.otherId) ? 'Lecturer' : creators.has(t.otherId) ? 'Creator' : undefined} ring={creators.has(t.otherId) ? 'creator' : undefined} onClick={() => toThread(t.id)} />) })),
+    ...groups.filter(g => filter !== 'requests' && filter !== 'people' && filter !== 'creators' && !!g.archived === (filter === 'archived') && (filter !== 'unread' || g.unread + g.waiting > 0))
       .filter(g => match(g.name, g.lastBody))
       .map(g => ({ key: g.id, pinned: !!g.pinned, at: g.lastAt, pending: g.pending, row: g.pending ? (
         <li key={g.id} className="flex min-h-[52px] items-center gap-3 px-1">
@@ -178,7 +212,7 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
         </li>
       ) : (
         <Row key={g.id} name={g.name} sub={g.lastBody ? `${g.lastSender}: ${shownText(g.lastBody)}` : 'No messages yet'} at={g.lastAt} unread={g.unread + g.waiting} strong={g.unread > 0}
-          muted={g.muted} pinned={g.pinned} current={selected === g.id} onClick={() => toGroup(g.id)} />) })),
+          muted={g.muted} pinned={g.pinned} current={selected === g.id} tag={marks.classes.has(g.id) ? 'Class' : undefined} onClick={() => toGroup(g.id)} />) })),
   ].sort((a, b) => Number(b.pinned) - Number(a.pinned) || Date.parse(b.at) - Date.parse(a.at));
 
   const people: Person[] = [
@@ -196,8 +230,7 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
       .filter(p => match(p.name, p.note) && !seen.has(p.id) && !!seen.add(p.id)),
   })).filter(g => g.list.length);
 
-  const filters: [Filter, string][] = [['all', 'All'], ['unread', 'Unread'], ['groups', 'Groups'], ['requests', requests.length ? `Requests ${requests.length}` : 'Requests'],
-    ...(archivedCount ? [['archived', 'Archived'] as [Filter, string]] : [])];
+  const filters: [Filter, string][] = [['all', 'All'], ['unread', 'Unread'], ['people', 'People'], ['classes', 'Classes'], ['creators', 'Creators']];
   const icon = 'flex h-11 w-11 items-center justify-center text-[var(--text-muted)]';
   const line = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const };
   const empty = (text: string) => <p className="py-10 text-center text-sm text-[var(--text-muted)]">{text}</p>;
@@ -206,41 +239,43 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
     <section aria-label="Chats" className="flex min-h-[calc(100dvh-240px)] flex-col md:min-h-0 md:flex-row md:gap-3">
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text)]">{tab === 'chats' ? 'Chats' : tab === 'calls' ? 'Calls' : 'People'}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)]">{tab === 'chats' ? 'Chats' : tab === 'calls' ? 'Calls' : 'People'}</h1>
           <span className="flex">
-            <button type="button" aria-label="Search" aria-expanded={searching} onClick={() => { setSearching(s => !s); setFind(''); }} className={icon}>
-              <svg {...line}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-            </button>
-            <button type="button" aria-label="New" aria-expanded={menu} onClick={() => setMenu(m => !m)} className={icon}>
-              <svg {...line}><path d="M12 5v14M5 12h14" /></svg>
-            </button>
             {onSettings && <button type="button" aria-label="Chat settings" onClick={onSettings} className={`${icon} text-lg`}>⋮</button>}
           </span>
         </div>
         {menu && (
-          <div className="absolute right-0 top-11 z-20 rounded-xl bg-[var(--surface)] py-1 text-right shadow-xl">
-            <button type="button" onClick={() => { setMenu(false); setTab('people'); }} className="block min-h-[44px] w-full px-4 text-sm">New chat</button>
-            <Link href="/messages/groups?view=create" onClick={() => setMenu(false)} className="flex min-h-[44px] items-center justify-end px-4 text-sm">New group or class</Link>
-            <Link href="/messages/groups?view=discover" onClick={() => setMenu(false)} className="flex min-h-[44px] items-center justify-end px-4 text-sm">Find groups</Link>
+          <div className="absolute inset-x-0 bottom-12 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg)] py-2 text-right">
+            <button type="button" onClick={() => { setMenu(false); setTab('people'); }} className="block min-h-[44px] w-full px-2 text-right text-[15px] font-bold">New chat</button>
+            <Link href="/messages/groups?view=create" onClick={() => setMenu(false)} className="flex min-h-[44px] items-center justify-end px-2 text-[15px] font-bold">New group or class</Link>
+            <Link href="/messages/groups?view=discover" onClick={() => setMenu(false)} className="flex min-h-[44px] items-center justify-end px-2 text-[15px] font-bold">Find groups</Link>
           </div>
         )}
-        {(searching || tab !== 'chats') && <input type="search" value={find} onChange={e => setFind(e.target.value)} placeholder="Search" aria-label="Search"
-          className="w-full bg-transparent py-1 text-base text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]" />}
+        <label className="flex items-center gap-2.5 text-[var(--text-muted)]">
+          <svg {...line} aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+          <input type="search" value={find} onChange={e => setFind(e.target.value)} placeholder="Search people, classes, books" aria-label="Search"
+            className="h-11 min-w-0 flex-1 !border-0 !bg-transparent !p-0 text-[16px] text-[var(--text)] !shadow-none outline-none !ring-0 placeholder:text-[var(--text-muted)]" />
+        </label>
         {suspended && <p role="status" className="my-2 text-xs text-amber-500">Your chat is suspended. You can read and report, but not send. <Link href="/contact" className="font-semibold">Contact us</Link></p>}
 
         {tab === 'chats' && (
-          <div role="tablist" className="flex gap-1 overflow-x-auto">
+          <div role="tablist" className="flex justify-between gap-2 overflow-x-auto">
             {filters.map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={filter === id} onClick={() => setFilter(id)}
-                className={`min-h-[40px] flex-shrink-0 px-2 text-[12px] font-medium ${filter === id ? gold : 'text-[var(--text-muted)]'}`}>{label}</button>
+                className={`min-h-[40px] flex-shrink-0 text-[13px] ${filter === id ? `font-extrabold ${gold}` : 'font-semibold text-[var(--text-muted)]'}`}>{label}</button>
             ))}
           </div>
         )}
 
         <ul className="chat-list min-h-0 flex-1 overflow-y-auto">
+          {tab === 'chats' && filter === 'all' && !find && marks.live.map(r => (
+            <Row key={r.code} name={`${r.course} · ${r.title}`} sub="Live now" tag="Class" ring="live" action="Join" strong onClick={() => router.push(`/class/${r.code}`)} />
+          ))}
+          {tab === 'chats' && filter === 'all' && requests.length > 0 && <li><button type="button" onClick={() => setFilter('requests')} className={`min-h-[44px] w-full px-3 text-left text-[13px] font-bold ${gold}`}>Message requests · {requests.length}</button></li>}
           {tab === 'chats' && items.map(i => i.row)}
+          {tab === 'chats' && filter === 'all' && archivedCount > 0 && <li><button type="button" onClick={() => setFilter('archived')} className="min-h-[44px] w-full px-3 text-left text-[13px] text-[var(--text-muted)]">Archived · {archivedCount}</button></li>}
           {tab === 'calls' && (calls || []).filter(c => match(c.name)).map(c => (
-            <Row key={c.id} name={c.name} src={c.avatar} sub={c.words} at={c.at} strong={c.missed} onClick={() => toThread(c.thread)} />
+            <Row key={c.id} name={c.name} src={c.avatar} sub={`${c.words} · ${listTime(c.at)}`} action="Call" strong={c.missed} onClick={() => toThread(c.thread)} />
           ))}
           {tab === 'people' && groupsOfPeople.map(g => [
             <li key={g.title} className="pb-1 pt-4 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">{g.title}</li>,
@@ -249,6 +284,7 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
             )),
           ])}
         </ul>
+        <button type="button" aria-label="New" aria-expanded={menu} onClick={() => setMenu(m => !m)} className={`sticky bottom-32 z-20 mr-2 min-h-[44px] self-end text-lg font-extrabold [text-shadow:0_0_10px_var(--bg),0_0_6px_var(--bg)] md:bottom-3 ${gold}`}>New</button>
         {tab === 'chats' && !items.length && empty(filter === 'requests' ? 'No requests' : filter === 'unread' ? 'Nothing unread' : 'No chats yet')}
         {tab === 'calls' && !calls?.length && empty(calls ? 'No calls yet' : 'Loading…')}
         {tab === 'people' && (<>
@@ -261,7 +297,9 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
       <nav aria-label="Chats, calls and people" className="sticky bottom-16 z-10 flex bg-[var(--bg)] md:static md:order-first md:w-14 md:flex-col md:justify-start">
         {(['chats', 'calls', 'people'] as const).map(t => (
           <button key={t} type="button" aria-current={tab === t || undefined} onClick={() => setTab(t)}
-            className={`min-h-[48px] flex-1 text-[11px] font-medium capitalize tracking-wide md:flex-none ${tab === t ? gold : 'text-[var(--text-muted)]'}`}>{t}</button>
+            className={`flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-bold capitalize md:flex-none ${tab === t ? gold : 'text-[var(--text-muted)]'}`}>
+            <svg {...line} width={21} height={21} aria-hidden><path d={TAB_ICON[t]} /></svg>{t}
+          </button>
         ))}
       </nav>
     </section>

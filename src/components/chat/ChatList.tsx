@@ -305,7 +305,7 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
   const empty = (text: string) => <p className="py-10 text-center text-sm text-[var(--text-muted)]">{text}</p>;
 
   return (
-    <section aria-label="Chats" className="flex min-h-[calc(100dvh-240px)] flex-col md:min-h-0 md:flex-row md:gap-3">
+    <section aria-label="Chats" className="flex min-h-[calc(100dvh-180px)] flex-col md:min-h-0 md:flex-row md:gap-3">
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div className="flex items-center justify-between">
           <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)]">{tab === 'chats' ? 'Chats' : tab === 'calls' ? 'Calls' : 'People'}</h1>
@@ -315,7 +315,7 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
         </div>
         {menu && <button type="button" tabIndex={-1} aria-label="Close" onClick={() => setMenu(false)} className="fixed inset-0 z-20 cursor-default bg-black/50" />}
         {menu && (
-          <div className="absolute inset-x-0 bottom-12 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg)] py-2 text-right">
+          <div className="fixed inset-x-0 bottom-14 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg)] py-2 text-right">
             <button type="button" onClick={() => { setMenu(false); setTab('people'); }} className="block min-h-[44px] w-full px-2 text-right text-[15px] font-bold">New chat</button>
             <Link href="/messages/groups?view=create" onClick={() => setMenu(false)} className="flex min-h-[44px] items-center justify-end px-2 text-[15px] font-bold">New group or class</Link>
             <Link href="/messages/groups?view=discover" onClick={() => setMenu(false)} className="flex min-h-[44px] items-center justify-end px-2 text-[15px] font-bold">Find groups</Link>
@@ -367,7 +367,7 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
             )),
           ])}
         </ul>
-        <button type="button" aria-label="New" aria-expanded={menu} onClick={() => setMenu(m => !m)} className={`sticky bottom-32 z-20 mr-2 min-h-[44px] self-end text-lg font-extrabold [text-shadow:0_0_10px_var(--bg),0_0_6px_var(--bg)] md:bottom-3 ${gold}`}>New</button>
+        <button type="button" aria-label="New" aria-expanded={menu} onClick={() => setMenu(m => !m)} className={`fixed bottom-20 right-4 z-20 min-h-[44px] self-end text-lg font-extrabold [text-shadow:0_0_10px_var(--bg),0_0_6px_var(--bg)] md:sticky md:bottom-3 md:right-0 ${gold}`}>New</button>
         {tab === 'chats' && !items.length && empty(filter === 'requests' ? 'No requests' : filter === 'unread' ? 'Nothing unread' : 'No chats yet')}
         {tab === 'calls' && !calls?.length && empty(calls ? 'No calls yet' : 'Loading…')}
         {tab === 'people' && (<>
@@ -377,7 +377,7 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
       </div>
 
       {/* bottom bar on phones, slim side menu on a computer */}
-      <nav aria-label="Chats, calls and people" className="sticky bottom-16 z-10 flex bg-[var(--bg)] md:static md:order-first md:w-14 md:flex-col md:justify-start">
+      <nav aria-label="Chats, calls and people" className="fixed inset-x-0 bottom-0 z-10 flex bg-[var(--bg)] pb-[env(safe-area-inset-bottom)] md:inset-auto md:static md:order-first md:w-14 md:flex-col md:justify-start">
         {(['chats', 'calls', 'people'] as const).map(t => (
           <button key={t} type="button" aria-current={tab === t || undefined} onClick={() => setTab(t)}
             className={`flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-bold capitalize md:flex-none ${tab === t ? gold : 'text-[var(--text-muted)]'}`}>

@@ -33,12 +33,21 @@ export default function NewClassroomPage() {
     if (!user) return;
     createClient().from('publications').select('id, title').eq('author_id', user.id).eq('status', 'published')
       .then(({ data }) => setPubs((data as PubOption[]) || []));
-    createClient().rpc('my_class_courses').then(({ data }) => {
+    const loadCourses = async () => {
+      const sb = createClient();
+      const { data } = await sb.rpc('my_class_courses');
       const list = (data || []) as ClassCourse[];
-      setCourses(list);
       const wanted = new URLSearchParams(window.location.search).get('course');
+      // a head or school admin who is not the named lecturer must still get this course, never a public class by mistake
+      if (wanted && !list.some(c => c.id === wanted)) {
+        const { data: may } = await sb.rpc('course_may_host', { p_course: wanted });
+        const { data: one } = may ? await sb.from('courses').select('id, code, title').eq('id', wanted).maybeSingle() : { data: null };
+        if (one) list.unshift({ ...one, school: 'Your school', partners: [] });
+      }
+      setCourses(list);
       if (wanted && list.some(c => c.id === wanted)) setCourseId(wanted);
-    });
+    };
+    void loadCourses();
   }, [user]);
 
   if (!loading && !user) {

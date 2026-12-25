@@ -38,7 +38,7 @@ export default function NewFeedPostPage() {
         <p className="text-5xl mb-4">🚀</p>
         <h1 className="text-xl font-bold text-[var(--text)] mb-2">Become an author to post</h1>
         <p className="text-sm text-[var(--text-muted)] mb-6">The feed is for ANYFREEBOOK authors to share updates with their readers.</p>
-        <a href="/creators/dashboard" className="inline-flex px-6 py-2.5 rounded-full accent-gradient text-sm font-semibold">Get started</a>
+        <a href="/creators" className="inline-flex px-6 py-2.5 rounded-full accent-gradient text-sm font-semibold">Get started</a>
       </div>
     );
   }

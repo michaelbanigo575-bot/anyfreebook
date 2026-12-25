@@ -85,7 +85,7 @@ function groups(creator: boolean): { name: string; about: string; icon: IconName
       ['/classrooms', 'Live classes', 'Join a class live'], ['/institutions', 'Institutions', 'Your school, results and notices'],
       ['/institutions/join-class', 'Join with a code', 'Class or department'], ['/creators/discover', 'Find authors', 'Teachers and writers to follow']] },
     ...(creator ? [{ name: 'Create', about: 'Publish and teach', icon: 'send' as IconName, items: [
-      ['/creators/dashboard', 'Studio', 'Your books and readers'], ['/feed/new', 'Write a post', 'Share with your followers'], ['/classrooms/new', 'Start a class', 'Teach live']] as Item[] }] : []),
+      ['/creators/dashboard', 'Studio', 'Post, and see your readers'], ['/classrooms/new', 'Start a class', 'Teach live']] as Item[] }] : []),
   ];
 }
 

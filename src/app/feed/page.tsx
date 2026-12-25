@@ -89,15 +89,11 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
 
         <div className="min-w-0">
           <h1 className="sr-only">Community</h1>
-          <div className="hidden md:flex justify-end mb-3">
-            <Link href="/feed/new" className="inline-flex items-center min-h-[40px] px-4 rounded-xl border border-[var(--primary)] text-[var(--primary)] text-sm font-semibold">Write a post</Link>
-          </div>
 
       {tab === 'learn' && (
         <div className="mb-4">
           <div className="flex items-center justify-between gap-3">
             <p className="hidden sm:block text-sm text-[var(--text-muted)]">Tutorials and lecture videos from our authors.</p>
-            <Link href="/feed/new" className="ml-auto flex-shrink-0 inline-flex items-center min-h-[44px] px-4 rounded-xl border border-[var(--primary)] text-[var(--primary)] text-sm font-semibold">+ Post a tutorial</Link>
           </div>
           <div className="scrollbar-none mt-2 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Subject">
             {['', ...SUBJECTS].map(s => (
@@ -158,9 +154,9 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
           <p className="text-lg font-medium text-[var(--text-secondary)]">
             {tab === 'learn' ? 'No tutorials here yet' : tab !== 'following' ? 'Nothing in the feed yet' : followed === null ? 'Sign in to see the authors you follow' : 'Nothing from authors you follow yet'}
           </p>
-          <Link href={tab === 'following' ? (followed === null ? '/login?redirect=/feed' : '/feed') : '/feed/new'} className="inline-flex items-center min-h-[44px] mt-5 px-6 rounded-xl accent-gradient text-sm font-semibold">
-            {tab === 'learn' ? 'Post the first tutorial' : tab !== 'following' ? 'Create a post' : followed === null ? 'Sign in' : 'Find authors in For you'}
-          </Link>
+          {tab === 'following' && <Link href={followed === null ? '/login?redirect=/feed' : '/feed'} className="inline-flex items-center min-h-[44px] mt-5 px-6 rounded-xl accent-gradient text-sm font-semibold">
+            {followed === null ? 'Sign in' : 'Find authors in For you'}
+          </Link>}
         </div>
       ) : (
         <FeedSnap>
@@ -293,9 +289,8 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
           {!mayHaveMore && (
             <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[var(--border)] p-6 text-center">
               <p className="text-base font-semibold text-[var(--text)]">{tab === 'learn' ? 'That is every tutorial for now' : 'You are all caught up'}</p>
-              <p className="max-w-xs text-sm text-[var(--text-muted)]">{tab === 'learn' ? 'Know something worth teaching? Share a short video.' : 'Share what you are learning, or teach it in a short video.'}</p>
+              <p className="max-w-xs text-sm text-[var(--text-muted)]">{tab === 'learn' ? 'New tutorials will appear here.' : 'New posts from authors will appear here.'}</p>
               <div className="flex flex-wrap justify-center gap-2">
-                <Link href="/feed/new" className="accent-gradient inline-flex min-h-[44px] items-center rounded-full px-5 text-sm font-semibold">{tab === 'learn' ? 'Post a tutorial' : 'Write a post'}</Link>
                 {tab !== 'learn' && <Link href="/feed?tab=learn" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border)] px-5 text-sm font-semibold text-[var(--text-secondary)]">See tutorials</Link>}
               </div>
             </div>

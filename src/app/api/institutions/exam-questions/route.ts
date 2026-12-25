@@ -36,7 +36,11 @@ export async function POST(request: NextRequest) {
   if (!keys.atlas && !keys.gemini) return reply({ error: 'Question writing is not set up yet.' }, 503);
   const service = createServiceClient();
   const turn = await service.rpc('ai_take', { p_user: user.id });
-  if (turn.error) return reply({ error: 'The daily AI limit is reached. Try again tomorrow, or type questions yourself.' }, 429);
+  if (turn.error) {
+    return /ai:(daily|app)-limit/.test(turn.error.message)
+      ? reply({ error: 'The daily AI limit is reached. Try again tomorrow, or type questions yourself.' }, 429)
+      : reply({ error: 'Question writing is not available right now. You can type questions yourself.' }, 503);
+  }
 
   const share = Math.floor(120_000 / materials.length);
   const prompt = examPrompt((materials as { title: string; body: string }[]).map(m => ({ title: m.title, body: fitToModel(m.body, share) })),

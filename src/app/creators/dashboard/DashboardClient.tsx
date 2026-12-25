@@ -80,7 +80,7 @@ export function DashboardClient({ handle, displayName, posts, classes, comments,
     navigator.clipboard.writeText(link).then(() => setCopied(key)).catch(() => {});
   };
   const create = [
-    ['Publish a book or document', '/creators/new'], ['Post an update, video or file', '/feed/new'], ['Host a class', '/classrooms/new'],
+    ['Post', '/creators/post'], ['Host a class', '/classrooms/new'],
     ['Start a study group', '/messages/groups'], ['Set up an institution', '/institutions/new'],
   ];
   const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });

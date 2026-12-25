@@ -13,6 +13,7 @@ import { FollowButton } from '@/components/FollowButton';
 import { LearnActions } from '@/components/learn/LearnActions';
 import { TutorialVideo } from '@/components/learn/TutorialVideo';
 import { Time } from '@/components/Time';
+import { Briefs } from '@/components/Briefs';
 import { ReportMenu } from '@/components/ReportMenu';
 import { getHiddenForMe } from '@/lib/moderation';
 
@@ -89,6 +90,7 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
 
         <div className="min-w-0">
           <h1 className="sr-only">Community</h1>
+          {(tab === 'foryou' || tab === 'following') && <Briefs />}
 
       {tab === 'learn' && (
         <div className="mb-4">

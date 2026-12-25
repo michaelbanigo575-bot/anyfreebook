@@ -123,14 +123,14 @@ export async function deleteChapter(id: string): Promise<{ error: string | null 
   return { error: error?.message ?? null };
 }
 
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // matches the bucket's 20MB limit
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // matches the bucket's 50MB limit (067)
 
 /** Upload a PDF/EPUB/Word/audio file to the author's folder in Supabase Storage. Returns a public URL. */
 export async function uploadPublicationFile(file: File, alsoAllow: string[] = []): Promise<{ error: string | null; url?: string }> {
   const sb = createClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return { error: 'Not signed in' };
-  if (file.size > MAX_UPLOAD_BYTES) return { error: 'File is too large (max 20 MB).' };
+  if (file.size > MAX_UPLOAD_BYTES) return { error: 'File is too large (max 50 MB).' };
 
   const allowed = [
     'application/pdf',

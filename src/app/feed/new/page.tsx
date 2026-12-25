@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { createBrief } from '@/lib/briefs';
 import { useAuth } from '@/components/AuthProvider';
 import { createFeedPost } from '@/lib/creators/feed';
 import { uploadPublicationFile, uploadTutorialVideo } from '@/lib/creators/client';
@@ -19,6 +20,7 @@ export default function NewFeedPostPage() {
   const [fileUrl, setFileUrl] = useState('');
   const [coverUrl, setCoverUrl] = useState('');
   const [category, setCategory] = useState('General');
+  const [asBrief, setAsBrief] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,8 +74,10 @@ export default function NewFeedPostPage() {
 
     setSaving(true);
     const { error, id } = await createFeedPost({ postType, title, body, videoUrl, fileUrl, coverUrl, category });
+    if (error) { setSaving(false); setError(error); return; }
+    // a failure here never undoes the post
+    if (asBrief) await createBrief({ body: title, mediaUrl: /^https:/.test(coverUrl) ? coverUrl : null, targetUrl: '/feed?tab=community' });
     setSaving(false);
-    if (error) { setError(error); return; }
     router.push('/feed');
     router.refresh();
     void id;
@@ -160,6 +164,8 @@ export default function NewFeedPostPage() {
           placeholder="Cover image URL (optional)"
           className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-xs outline-none focus:border-[var(--primary)]"
         />
+
+        <label className="flex min-h-[44px] items-center gap-2 text-sm text-[var(--text)]"><input type="checkbox" checked={asBrief} onChange={e => setAsBrief(e.target.checked)} /> Also share as a Brief</label>
 
         {error && <p className="text-sm text-[var(--danger)] bg-[var(--bg-secondary)] px-3 py-2 rounded-lg">{error}</p>}
 

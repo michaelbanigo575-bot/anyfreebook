@@ -1,4 +1,4 @@
-export const REPORT_KINDS = ['post', 'publication', 'comment', 'class', 'author_message'] as const;
+export const REPORT_KINDS = ['post', 'publication', 'comment', 'class', 'author_message', 'brief'] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 export const REPORT_REASONS = [
   { id: 'spam', label: 'Spam or scam' },

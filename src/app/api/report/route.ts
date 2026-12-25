@@ -14,6 +14,10 @@ async function lookup(kind: ReportKind, id: string, userId: string) {
     const { data } = await sb.from('feed_posts').select('author_id, title, body').eq('id', id).maybeSingle();
     return data ? { owner: data.author_id as string, copy: `${data.title}\n\n${data.body || ''}` } : null;
   }
+  if (kind === 'brief') {
+    const { data } = await sb.from('briefs').select('author_id, body, media_url').eq('id', id).maybeSingle();
+    return data ? { owner: data.author_id as string, copy: `${data.body}\n\n${data.media_url || ''}` } : null;
+  }
   if (kind === 'publication') {
     const { data } = await sb.from('publications').select('author_id, title, description, slug').eq('id', id).maybeSingle();
     return data ? { owner: data.author_id as string, copy: `${data.title} (/read/${data.slug})\n\n${data.description || ''}` } : null;

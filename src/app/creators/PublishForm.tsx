@@ -1,5 +1,6 @@
 'use client';
 
+import { createBrief } from '@/lib/briefs';
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -48,6 +49,7 @@ export function PublishForm({ existing }: { existing?: Publication }) {
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [asBrief, setAsBrief] = useState(true);
   const [done, setDone] = useState<{ slug: string; card: File | null } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -184,6 +186,8 @@ export function PublishForm({ existing }: { existing?: Publication }) {
       try { localStorage.removeItem(DRAFT); } catch { /* blocked */ }
     }
     if (!publish) { router.push('/creators/dashboard#content'); router.refresh(); return; }
+    // the cover goes into the author's ring; a failure here never undoes the publish
+    if (asBrief && existing?.status !== 'published') await createBrief({ body: title, mediaUrl: coverUrl || null, targetUrl: `/read/${slug}` });
     const card = picture ? await launchCard(picture, title, `https://anyfreebook.com/read/${slug}`).catch(() => null) : null;
     setBusy('');
     setDone({ slug, card });
@@ -224,7 +228,7 @@ export function PublishForm({ existing }: { existing?: Publication }) {
           <input ref={fileRef} type="file" className="hidden" accept=".pdf,.epub,.doc,.docx,.ppt,.pptx,.mp3,.m4a" onChange={e => takeFile(e.target.files?.[0])} />
           <button type="button" disabled={!!busy} onClick={() => fileRef.current?.click()} className={`${secondary} w-full py-3 text-left`}>
             📎 Upload PDF, Word, PowerPoint, EPUB or audio
-            <span className="block text-xs font-normal text-[var(--text-muted)]">Up to 20 MB. The title is filled in from the file name.</span>
+            <span className="block text-xs font-normal text-[var(--text-muted)]">Up to 50 MB. The title is filled in from the file name.</span>
           </button>
           {externalUrl && <p className="flex items-center gap-2 text-xs"><span className="min-w-0 flex-1 truncate text-emerald-500">✓ {externalUrl.split('/').pop()}</span>
             <button type="button" onClick={() => setExternalUrl('')} className="text-red-500">Remove</button></p>}
@@ -315,9 +319,12 @@ export function PublishForm({ existing }: { existing?: Publication }) {
 
       {step < 3 ? (
         <button type="button" disabled={!!busy} onClick={() => go(step + 1)} className={`w-full ${primaryButtonClass()} disabled:opacity-60`}>{step === 2 ? 'Preview' : 'Next'}</button>
-      ) : (
+      ) : (<>
+        {existing?.status !== 'published' && (
+          <label className="flex min-h-[44px] items-center gap-2 text-sm text-[var(--text)]"><input type="checkbox" checked={asBrief} onChange={e => setAsBrief(e.target.checked)} /> Share the cover as a Brief</label>
+        )}
         <button type="button" disabled={!!busy} onClick={() => submit(true)} className={`w-full ${primaryButtonClass()} disabled:opacity-60`}>{existing?.status === 'published' ? 'Update' : 'Publish'}</button>
-      )}
+      </>)}
       {existing?.status !== 'published' && hasContent && <button type="button" disabled={!!busy} onClick={() => submit(false)} className={`${secondary} w-full`}>Save draft</button>}
     </div>
   );

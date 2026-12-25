@@ -22,6 +22,7 @@ export interface Classroom {
   material_url: string | null;
   material_title: string | null;
   created_at: string;
+  course_id?: string | null;
 }
 
 export interface ClassroomMessage {
@@ -107,7 +108,8 @@ export async function createClassroom(input: {
   durationMin?: number;
   visibility: 'public' | 'private';
   publicationId?: string | null;
-  institutionId?: string | null;
+  courseId?: string | null;
+  partnerId?: string | null;
 }): Promise<{ error: string | null; roomCode?: string; inviteToken?: string | null }> {
   const sb = createClient();
   const { data: { user } } = await sb.auth.getUser();
@@ -115,7 +117,7 @@ export async function createClassroom(input: {
   if (!input.title.trim()) return { error: 'Give your class a title' };
 
   const roomCode = randomCode(8);
-  const inviteToken = input.visibility === 'private' ? randomCode(16) : null;
+  const inviteToken = input.visibility === 'private' && !input.courseId ? randomCode(16) : null;
 
   const { data: created, error } = await sb.from('classrooms').insert({
     host_id: user.id,
@@ -126,7 +128,8 @@ export async function createClassroom(input: {
     visibility: input.visibility,
     scheduled_at: input.scheduledAt,
     duration_min: input.durationMin || 60,
-    institution_id: input.institutionId || null,
+    // only sent for a course class, so other classes work before script 062 has run
+    ...(input.courseId ? { course_id: input.courseId, partner_institution_id: input.partnerId || null } : {}),
   }).select('id').single();
 
   if (error || !created) return { error: error?.message ?? 'Could not create class' };
@@ -163,20 +166,13 @@ export async function deleteClassroom(id: string): Promise<{ error: string | nul
 }
 
 /** Attendance: register this browser once per classroom; returns current count. */
-export async function joinAttendance(classroomId: string, sessionKey: string, displayName: string | null): Promise<number> {
+export async function joinAttendance(classroomId: string, sessionKey: string, displayName: string | null, token: string | null = null): Promise<number> {
   const sb = createClient();
   const { data: { user } } = await sb.auth.getUser();
-  await sb.from('classroom_attendance').upsert({
-    classroom_id: classroomId,
-    user_id: user?.id ?? null,
-    // A row made while signed out keeps user_id empty and the insert below never updates it, so a private
-    // class would refuse the same person after they sign in. Signed in, they get a row of their own.
-    session_key: user ? `${sessionKey}:${user.id}` : sessionKey,
-    display_name: displayName,
-  }, { onConflict: 'classroom_id,session_key', ignoreDuplicates: true });
-
-  // Count via a server function: the attendance table itself is not readable for private classes.
-  const { data: count } = await sb.rpc('classroom_attendance_count', { p_classroom: classroomId });
+  // A row made while signed out keeps user_id empty, so a person who signs in gets a row of their own.
+  const { data: count } = await sb.rpc('class_enter', {
+    p_classroom: classroomId, p_token: token, p_session_key: user ? `${sessionKey}:${user.id}` : sessionKey, p_name: displayName,
+  });
   const attendance = typeof count === 'number' ? count : 0;
 
   // Track the high-water mark for the host's analytics (best-effort)
@@ -184,112 +180,9 @@ export async function joinAttendance(classroomId: string, sessionKey: string, di
   return attendance;
 }
 
-/**
- * Start a session for a classroom, or return the one already running.
- *
- * A session is what turns "a classroom" into "a history of sessions". The
- * host starts one when the class goes live; the client records attendees
- * against it; the host ends it and the duration is filled in by a trigger.
- */
-export async function startClassroomSession(
-  classroomId: string,
-  title?: string | null
-): Promise<{ error: string | null; sessionId?: string }> {
-  const sb = createClient();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return { error: 'Sign in first' };
-
-  // Already running? Reuse it, so a refresh mid-class does not start a second
-  // session and split the attendance.
-  const { data: open } = await sb
-    .from('classroom_sessions')
-    .select('id')
-    .eq('classroom_id', classroomId)
-    .is('ended_at', null)
-    .order('started_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (open) return { error: null, sessionId: open.id };
-
-  const { data, error } = await sb
-    .from('classroom_sessions')
-    .insert({
-      classroom_id: classroomId,
-      host_id: user.id,
-      title: title || null,
-    })
-    .select('id')
-    .single();
-  if (error) return { error: error.message };
-  return { error: null, sessionId: data.id };
-}
-
-/** End a session. The database trigger fills in the duration. */
-export async function endClassroomSession(sessionId: string): Promise<{ error: string | null }> {
-  const sb = createClient();
-  const { error } = await sb
-    .from('classroom_sessions')
-    .update({ ended_at: new Date().toISOString() })
-    .eq('id', sessionId);
-  return { error: error?.message ?? null };
-}
-
-/**
- * Record an attendee in a session.
- *
- * Signed-in attendees are stored by profile id; anonymous ones get the stable
- * guest id from `getGuestId()`, so a returning guest is still recognisable.
- * `displayName` is what the host sees — the name the attendee typed, or their
- * profile name when they are signed in.
- */
-export async function recordSessionAttendance(
-  sessionId: string,
-  classroomId: string,
-  displayName: string | null
-): Promise<{ error: string | null }> {
-  const sb = createClient();
-  const { data: { user } } = await sb.auth.getUser();
-
-  const name = (displayName || '').trim().slice(0, 60);
-  const { data: profile } = user
-    ? await sb.from('profiles').select('display_name').eq('id', user.id).maybeSingle()
-    : { data: null };
-
-  const resolved = name || profile?.display_name || (user ? 'Reader' : 'Guest');
-
-  // Upsert on the partial unique index that matches this attendee: the signed
-  // in ones are keyed on user_id, the anonymous ones on guest_id. A single
-  // composite conflict target would not work, because a NULL guest_id never
-  // equals another NULL and would insert a duplicate row on every reconnect.
-  const conflict = user ? 'session_id,user_id' : 'session_id,guest_id';
-
-  const { error } = await sb.from('classroom_session_attendance').upsert(
-    {
-      session_id: sessionId,
-      classroom_id: classroomId,
-      user_id: user?.id ?? null,
-      guest_id: user ? null : getGuestId(),
-      display_name: resolved,
-    },
-    { onConflict: conflict }
-  );
-  return { error: error?.message ?? null };
-}
-
-/** Record how long an attendee stayed. */
-export async function recordSessionWatchTime(
-  sessionId: string,
-  guestId: string | null,
-  userId: string | null,
-  seconds: number
-): Promise<void> {
-  const sb = createClient();
-  const query = sb
-    .from('classroom_session_attendance')
-    .update({ watch_seconds: seconds })
-    .eq('session_id', sessionId);
-  if (userId) await query.eq('user_id', userId);
-  else if (guestId) await query.eq('guest_id', guestId);
+/** Called while in class: opens the session if needed and adds the time since the last call. */
+export async function classCheckin(classroomId: string, token: string | null, displayName: string | null): Promise<void> {
+  await createClient().rpc('class_checkin', { p_classroom: classroomId, p_token: token, p_guest: getGuestId(), p_name: displayName });
 }
 
 /**

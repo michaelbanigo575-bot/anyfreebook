@@ -4,11 +4,12 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { createClassroom } from '@/lib/classrooms/client';
-import { listMyInstitutions, type Institution, type InstitutionMember } from '@/lib/institutions/client';
 import { createClient } from '@/lib/supabase/client';
 import { SignInGate } from '@/components/SignInGate';
 
 interface PubOption { id: string; title: string }
+interface ClassCourse { id: string; code: string; title: string; school: string; partners: { id: string; name: string }[] }
+const choice = (on: boolean) => `block w-full border-t border-[var(--border-subtle)] py-3 text-left text-[15px] ${on ? 'font-extrabold text-[#8a6d2f] dark:text-[#cbb27c]' : 'text-[var(--text)]'}`;
 
 export default function NewClassroomPage() {
   const router = useRouter();
@@ -23,15 +24,20 @@ export default function NewClassroomPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ roomCode: string; inviteToken: string | null } | null>(null);
-  const [hostAsInstitutions, setHostAsInstitutions] = useState<(InstitutionMember & { institution: Institution })[]>([]);
-  const [institutionId, setInstitutionId] = useState('');
+  const [courses, setCourses] = useState<ClassCourse[] | null>(null);
+  const [courseId, setCourseId] = useState('');
+  const [partnerId, setPartnerId] = useState('');
+  const course = courses?.find(c => c.id === courseId);
 
   useEffect(() => {
     if (!user) return;
     createClient().from('publications').select('id, title').eq('author_id', user.id).eq('status', 'published')
       .then(({ data }) => setPubs((data as PubOption[]) || []));
-    listMyInstitutions().then(memberships => {
-      setHostAsInstitutions(memberships.filter(m => ['owner', 'admin', 'teacher'].includes(m.role)));
+    createClient().rpc('my_class_courses').then(({ data }) => {
+      const list = (data || []) as ClassCourse[];
+      setCourses(list);
+      const wanted = new URLSearchParams(window.location.search).get('course');
+      if (wanted && list.some(c => c.id === wanted)) setCourseId(wanted);
     });
   }, [user]);
 
@@ -41,7 +47,8 @@ export default function NewClassroomPage() {
     );
   }
 
-  if (!loading && user && !profile?.is_creator) {
+  // lecturers and guest lecturers may host for their courses without an author account
+  if (!loading && user && !profile?.is_creator && courses !== null && courses.length === 0) {
     return (
       <div className="content-wrapper py-10 text-center max-w-md mx-auto">
         <p className="text-5xl mb-4">🚀</p>
@@ -86,7 +93,7 @@ export default function NewClassroomPage() {
     const { error, roomCode, inviteToken } = await createClassroom({
       title, description, scheduledAt: scheduledAt.toISOString(),
       durationMin: duration, visibility, publicationId: publicationId || null,
-      institutionId: institutionId || null,
+      courseId: courseId || null, partnerId: partnerId || null,
     });
     setSaving(false);
     if (error) { setError(error); return; }
@@ -101,7 +108,7 @@ export default function NewClassroomPage() {
         <p className="text-5xl mb-4">🎉</p>
         <h1 className="text-2xl font-display font-bold text-[var(--text)] mb-2">Class scheduled!</h1>
         <p className="text-sm text-[var(--text-muted)] mb-6">
-          Share this link with your students{visibility === 'private' ? ' — it contains the private invite token' : ''}:
+          {course ? `${course.code} students have been told. Only they can enter.` : `Share this link with your students${visibility === 'private' ? ' — it contains the private invite token' : ''}:`}
         </p>
         <div className="flex items-center gap-2 mb-6">
           <code className="flex-1 px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-xs text-[var(--text)] break-all text-left">{link}</code>
@@ -130,15 +137,24 @@ export default function NewClassroomPage() {
       <p className="text-sm text-[var(--text-muted)] mb-6">Teach from your published work — live video, screen sharing, and chat, right on ANYFREEBOOK.</p>
 
       <div className="space-y-4">
-        {hostAsInstitutions.length > 0 && (
-          <div>
-            <label className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1.5 block">Host as</label>
-            <select value={institutionId} onChange={e => setInstitutionId(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]">
-              <option value="">Myself</option>
-              {hostAsInstitutions.map(m => <option key={m.institution.id} value={m.institution.id}>{m.institution.name}</option>)}
+        <div role="radiogroup" aria-label="Who is this class for?">
+          <p className="text-lg font-extrabold text-[var(--text)]">Who is this class for?</p>
+          {[{ on: !courseId && visibility === 'public', label: 'Everyone', hint: 'Public, under your name', pick: () => { setCourseId(''); setVisibility('public'); } },
+            { on: !courseId && visibility === 'private', label: 'My own people', hint: 'Only people with your private link', pick: () => { setCourseId(''); setVisibility('private'); } },
+            ...(courses || []).map(c => ({ on: courseId === c.id, label: `${c.code} · ${c.title}`, hint: `${c.school} · its students only`, pick: () => { setCourseId(c.id); setPartnerId(''); } })),
+          ].map((o, i) => (
+            <button key={i} type="button" role="radio" aria-checked={o.on} onClick={o.pick} className={choice(o.on)}>
+              {o.on ? '● ' : '○ '}{o.label}<span className="block text-xs font-normal text-[var(--text-muted)]">{o.hint}</span>
+            </button>
+          ))}
+          {course && course.partners.length > 0 && (
+            <select value={partnerId} onChange={e => setPartnerId(e.target.value)} aria-label="Also open to a partner school" className="w-full border-b border-[var(--border)] bg-transparent py-2 text-[16px] text-[var(--text)]">
+              <option value="">Only {course.school}</option>
+              {course.partners.map(p => <option key={p.id} value={p.id}>Also students of {p.name}</option>)}
             </select>
-          </div>
-        )}
+          )}
+          <p className="mt-2 text-xs text-[var(--text-muted)]">{course ? `${course.school} sees that the class was held, how long it ran and who attended. Not the chat. A held class cannot be deleted.` : 'No school sees this class.'}</p>
+        </div>
         <input
           value={title}
           onChange={e => setTitle(e.target.value)}
@@ -178,18 +194,6 @@ export default function NewClassroomPage() {
             {pubs.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
           </select>
           <p className="text-[11px] text-[var(--text-muted)] mt-1">Students get a link to read along while you teach.</p>
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1.5 block">Who can join</label>
-          <div className="flex gap-2">
-            <button onClick={() => setVisibility('public')} className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition-colors ${visibility === 'public' ? 'bg-[var(--primary)] text-white' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
-              🌍 Public — anyone
-            </button>
-            <button onClick={() => setVisibility('private')} className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition-colors ${visibility === 'private' ? 'bg-[var(--primary)] text-white' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
-              🔒 Private — invite link only
-            </button>
-          </div>
         </div>
 
         {error && <p className="text-sm text-red-500 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{error}</p>}

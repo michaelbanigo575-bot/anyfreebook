@@ -68,6 +68,8 @@ export async function GET(request: NextRequest) {
     .eq('room_code', code)
     .single();
   if (!room) return NextResponse.json({ error: 'Class not found' }, { status: 404 });
+  const { data: mayJoin } = await supabase.rpc('classroom_access_ok', { p_code: room.room_code, p_token: request.nextUrl.searchParams.get('t') });
+  if (mayJoin !== true) return NextResponse.json({ error: 'This class is private' }, { status: 403 });
 
   const jitsiUrl = `https://meet.jit.si/anyfreebook-${room.room_code}#userInfo.displayName="${encodeURIComponent(displayName)}"&config.prejoinConfig.enabled=true`;
 

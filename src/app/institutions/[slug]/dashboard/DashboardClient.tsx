@@ -11,6 +11,7 @@ import {
 } from '@/lib/institutions/client';
 import { Departments } from './Departments';
 import { Partners } from './Partners';
+import { LiveRecords } from './LiveRecords';
 import { Reports } from './Reports';
 import { Today } from './Today';
 import { PhoneTabs } from '@/components/institutions/PhoneTabs';
@@ -78,7 +79,7 @@ export function DashboardClient({
       )}
 
       {tab === 'departments' && user && <Departments institution={institution} myRole={myRole} myId={user.id} members={members} />}
-      {tab === 'reports' && <Reports institution={institution} />}
+      {tab === 'reports' && <><LiveRecords institutionId={institution.id} /><Reports institution={institution} /></>}
       {tab === 'partners' && canManage && <Partners institution={institution} />}
       {tab === 'members' && (
         <MembersTab members={members} canManage={canManage} institutionId={institution.id} onChangeRole={changeRole} onKick={kickMember} />

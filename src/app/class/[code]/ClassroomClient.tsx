@@ -7,8 +7,7 @@ import { useAuth } from '@/components/AuthProvider';
 import {
   joinAttendance, sendClassroomMessage, listClassroomMessages, subscribeClassroom,
   setClassroomStatus, deleteClassroom, saveRecordingUrl, trackPresence, bumpPeakAttendance, setClassroomMaterial,
-  startClassroomSession, endClassroomSession, recordSessionAttendance, recordSessionWatchTime,
-  getGuestId,
+  classCheckin,
   type ClassroomMessage,
 } from '@/lib/classrooms/client';
 import { createClient } from '@/lib/supabase/client';
@@ -114,7 +113,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
   // Attendance + chat history + live subscriptions + realtime presence
   useEffect(() => {
     // Chat history is loaded AFTER joining: in private classes only attendees can read it.
-    joinAttendance(room.id, getSessionKey(), displayName)
+    joinAttendance(room.id, getSessionKey(), displayName, inviteToken)
       .then(n => { setAttendance(n); return listClassroomMessages(room.id); })
       .then(setMessages);
     const unsubscribe = subscribeClassroom(
@@ -132,55 +131,15 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
     if (isHost && watching > 0) bumpPeakAttendance(room.id, watching);
   }, [isHost, watching, room.id]);
 
-  // Session history. The host opens a session when the class goes live; every
-  // attendee is recorded against it, so the host can later see who was there
-  // and for how long. Signed-in attendees are recorded by profile id,
-  // anonymous ones by a stable guest id.
-  const [sessionId, setSessionId] = useState<string | null>(null);
-
+  // Attendance: while the class is live, say "still here" every 30 seconds; the database keeps the time.
   useEffect(() => {
     if (room.status !== 'live') return;
-    let cancelled = false;
-    (async () => {
-      // The host starts the session; for everyone else it is started on
-      // demand, and the unique "one open session per classroom" rule means
-      // everybody converges on the same session id.
-      const { sessionId: id } = await startClassroomSession(room.id, room.title);
-      if (cancelled || !id) return;
-      setSessionId(id);
-      await recordSessionAttendance(id, room.id, displayName);
-    })();
-    return () => { cancelled = true; };
+    const beat = () => { void classCheckin(room.id, inviteToken, displayName); };
+    beat();
+    const timer = setInterval(beat, 30_000);
+    return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room.id, room.status]);
-
-  // Close the session when the class ends, so its duration is recorded.
-  useEffect(() => {
-    if (room.status === 'ended' && sessionId) {
-      void endClassroomSession(sessionId);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room.status, sessionId]);
-
-  // How long this attendee stayed. The seconds are counted here and flushed to
-  // the server periodically, so a browser closed mid-class does not lose the
-  // last few minutes.
-  useEffect(() => {
-    if (!sessionId) return;
-    const startedAt = Date.now();
-    const flush = () => {
-      const seconds = Math.round((Date.now() - startedAt) / 1000);
-      void recordSessionWatchTime(sessionId, getGuestId(), user?.id ?? null, seconds);
-    };
-    const timer = setInterval(flush, 30_000);
-    window.addEventListener('beforeunload', flush);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener('beforeunload', flush);
-      flush();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, user?.id]);
+  }, [room.id, room.status, user?.id]);
 
   // Auto-scroll chat
   useEffect(() => {

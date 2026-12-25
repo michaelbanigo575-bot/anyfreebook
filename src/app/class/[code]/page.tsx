@@ -46,10 +46,11 @@ export default async function ClassroomPage(
     return (
       <div className="content-wrapper py-20 text-center max-w-md mx-auto">
         <p className="text-5xl mb-4">🔒</p>
-        <h1 className="text-xl font-bold text-[var(--text)] mb-2">This is a private class</h1>
+        <h1 className="text-xl font-bold text-[var(--text)] mb-2">{room.course_id ? 'This class is for its course students' : 'This is a private class'}</h1>
         <p className="text-sm text-[var(--text-muted)]">
-          You need the invite link from the host to join. Ask them to share it with you.
+          {room.course_id ? 'Sign in with the account you joined the course with.' : 'You need the invite link from the host to join. Ask them to share it with you.'}
         </p>
+        {room.course_id && <a className="mt-4 inline-flex min-h-[44px] items-center font-bold underline" href={`/login?redirect=/class/${room.room_code}`}>Sign in</a>}
       </div>
     );
   }
@@ -59,6 +60,7 @@ export default async function ClassroomPage(
       <div className="content-wrapper flex justify-end">
         <ReportMenu kind="class" id={room.id} ownerId={room.host_id} ownerName={room.host?.display_name || 'the host'} />
       </div>
+      {room.course_id && <p className="content-wrapper text-xs text-[var(--text-muted)]">School class. Your attendance and time in class are recorded for the school.</p>}
       <ClassroomClient room={room} inviteToken={inviteToken} />
     </>
   );

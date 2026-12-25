@@ -8,6 +8,8 @@ import { createClient } from '@/lib/supabase/client';
 const field = 'mt-3 w-full border-b border-[var(--border)] bg-transparent py-3 text-[16px] text-[var(--text)] outline-none focus:border-[#cbb27c]';
 const gold = 'mt-8 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#cbb27c] px-6 text-sm font-semibold text-[#1c1608] disabled:opacity-60';
 
+const deptName = (c: object) => (c as { departments?: { name?: string } | null }).departments?.name;
+
 export function JoinClass({ initialCode }: { initialCode: string }) {
   const { user, loading } = useAuth();
   const [code, setCode] = useState(initialCode);
@@ -24,7 +26,7 @@ export function JoinClass({ initialCode }: { initialCode: string }) {
 
   useEffect(() => {
     if (!user) return;
-    createClient().from('courses').select('id, code, title').eq('lecturer_id', user.id).order('code')
+    createClient().from('courses').select('id, code, title, departments(name)').eq('lecturer_id', user.id).order('code')
       .then(({ data }) => setTeach(data || []));
   }, [user]);
 
@@ -88,7 +90,7 @@ export function JoinClass({ initialCode }: { initialCode: string }) {
         <div className="mt-10">
           <h2 className="text-xs font-semibold text-[var(--text-muted)]">I teach</h2>
           {teach.map(c => (
-            <Link key={c.id} href={`/institutions/courses/${c.id}`} className="flex min-h-[52px] items-center border-b border-[var(--border-subtle)] text-[15px] font-bold text-[var(--text)]">{c.code} · {c.title}</Link>
+            <Link key={c.id} href={`/institutions/courses/${c.id}`} className="flex min-h-[52px] items-center border-b border-[var(--border-subtle)] text-[15px] font-bold text-[var(--text)]"><span className="py-2">{c.code} · {c.title}{deptName(c) && <span className="block text-xs font-normal text-[var(--text-muted)]">{deptName(c)}</span>}</span></Link>
           ))}
         </div>
       )}

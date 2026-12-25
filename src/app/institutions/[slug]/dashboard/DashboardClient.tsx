@@ -55,7 +55,7 @@ export function DashboardClient({
 
   return (
     <div className="content-wrapper mx-auto max-w-2xl pb-24 pt-2 md:pb-8">
-      <Link href={`/institutions/${institution.slug}`} className="hidden min-h-[44px] items-center text-[10px] uppercase tracking-widest text-[var(--text-muted)] md:inline-flex">‹ {institution.name}</Link>
+      <Link href={`/institutions/${institution.slug}`} className="hidden min-h-[44px] items-center text-xs uppercase tracking-widest text-[var(--text-muted)] md:inline-flex">‹ {institution.name}</Link>
       <h1 className="mb-4 text-3xl font-extrabold tracking-tight text-[var(--text)]">{{ today: 'Today', departments: 'Departments', reports: 'Reports', more: 'More', partners: 'Partners', members: 'Members', content: 'Content', community: 'Community', 'study-plans': 'Study plans' }[tab]}</h1>
       <PhoneTabs
         on={['partners', 'members', 'content', 'community', 'study-plans'].includes(tab) ? 'more' : tab}

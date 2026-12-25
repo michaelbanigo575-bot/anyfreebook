@@ -9,7 +9,7 @@ interface Dept { id: string; name: string; head_id: string | null }
 interface Course { id: string; department_id: string; code: string; title: string; lecturer_id: string | null; join_code: string }
 interface Student { course_id: string; profile_id: string; full_name: string; matric: string; status: string }
 
-const field = 'min-w-0 border-b border-[var(--border)] bg-transparent py-2 text-[16px] text-[var(--text)] outline-none focus:border-[#cbb27c]';
+const field = 'min-w-0 border-b border-[var(--border)] bg-transparent py-2.5 text-[16px] text-[var(--text)] outline-none focus:border-[#cbb27c]';
 const link = 'min-h-[44px] text-sm font-semibold text-[#8a6d2f] dark:text-[#cbb27c]';
 const gold = 'min-h-[52px] w-full rounded-2xl bg-[#cbb27c] px-4 text-base font-extrabold md:w-auto text-[#1c1608] disabled:opacity-50';
 const row = 'border-b border-[var(--border-subtle)] py-3';
@@ -128,6 +128,8 @@ export function Departments({ institution, myRole, myId, members }: {
                 <label className="flex items-center gap-2 text-xs text-[var(--text-muted)]">Lecturer
                   <select className={field} value={c.lecturer_id || ''} onChange={e => void run(createClient().from('courses').update({ lecturer_id: e.target.value || null }).eq('id', c.id))}>
                     <option value="">Not assigned</option>
+                    {/* the person already teaching it stays visible, even if they are not on the department's list */}
+                    {c.lecturer_id && !team.some(l => l.profile_id === c.lecturer_id) && <option value={c.lecturer_id}>{nameOf(c.lecturer_id)}</option>}
                     {team.map(l => <option key={l.profile_id} value={l.profile_id}>{nameOf(l.profile_id)}</option>)}
                   </select>
                 </label>
@@ -178,13 +180,17 @@ export function Departments({ institution, myRole, myId, members }: {
       )}
       {depts.length === 0 && institution.verified && <p className="text-sm text-[var(--text-muted)]">No departments yet.</p>}
       {depts.map(d => (
-        <div key={d.id} className={`${row} flex flex-wrap items-center justify-between gap-3`}>
-          <button type="button" className="min-h-[44px] flex-1 text-left" onClick={() => { setOpen(d.id); setNote(''); setShared(''); }}>
+        <div key={d.id} className={`${row} flex flex-col gap-x-4 sm:flex-row sm:items-center sm:justify-between`}>
+          <button type="button" className="min-h-[44px] min-w-0 text-left sm:flex-1" onClick={() => { setOpen(d.id); setNote(''); setShared(''); }}>
             <span className="block text-sm text-[var(--text)]">{d.name}</span>
             <span className="block text-xs text-[var(--text-muted)]">Head: {nameOf(d.head_id)} · {courses.filter(c => c.department_id === d.id).length} courses</span>
           </button>
-          {admin && <button type="button" className={link} onClick={() => void invitePerson('head', d.id)}>{d.head_id ? 'Replace head by email' : 'Invite a head by email'}</button>}
-{admin && <button type="button" className={link} onClick={() => void invite('head', d.id)}>Head link</button>}
+          {admin && (
+            <div className="flex gap-5">
+              <button type="button" className={link} onClick={() => void invitePerson('head', d.id)}>{d.head_id ? 'Replace head by email' : 'Invite a head by email'}</button>
+              <button type="button" className={link} onClick={() => void invite('head', d.id)}>Head link</button>
+            </div>
+          )}
         </div>
       ))}
       {admin && institution.verified && (

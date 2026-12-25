@@ -30,7 +30,7 @@ export default function NewInstitutionPage() {
       <div className="content-wrapper py-10 text-center max-w-md mx-auto">
         <p className="text-5xl mb-4">🏛</p>
         <h1 className="text-xl font-bold text-[var(--text)] mb-2">Sign in to add your institution</h1>
-        <a href="/login?redirect=/institutions/new" className="inline-flex px-6 py-2.5 rounded-full accent-gradient text-sm font-semibold">Sign In</a>
+        <a href="/login?redirect=/institutions/new" className="inline-flex px-6 py-2.5 rounded-full bg-[#cbb27c] text-[#1c1608] text-sm font-bold">Sign In</a>
       </div>
     );
   }
@@ -47,7 +47,7 @@ export default function NewInstitutionPage() {
 
   return (
     <div className="content-wrapper py-5 max-w-xl mx-auto">
-      <h1 className="text-2xl font-display font-bold text-[var(--text)] mb-1">🏛 Add your institution</h1>
+      <h1 className="text-2xl font-display font-bold text-[var(--text)] mb-1">Add your institution</h1>
       <p className="text-sm text-[var(--text-muted)] mb-6">Free forever — manage members, assign reading, host classes, and publish under your institution&apos;s name.</p>
 
       <div className="space-y-4">
@@ -65,7 +65,7 @@ export default function NewInstitutionPage() {
               <button
                 key={t.id}
                 onClick={() => setType(t.id)}
-                className={`py-2.5 rounded-xl text-xs font-semibold transition-colors ${type === t.id ? 'accent-gradient' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}
+                className={`py-2.5 rounded-xl text-xs font-semibold transition-colors ${type === t.id ? 'bg-[#cbb27c] text-[#1c1608]' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}
               >
                 {t.label}
               </button>
@@ -98,7 +98,7 @@ export default function NewInstitutionPage() {
 
         {error && <p className="text-sm text-[var(--danger)] bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{error}</p>}
 
-        <button onClick={submit} disabled={saving} className="w-full py-3 rounded-full accent-gradient font-semibold transition-all disabled:opacity-60">
+        <button onClick={submit} disabled={saving} className="w-full py-3 rounded-full bg-[#cbb27c] text-[#1c1608] font-bold transition-all disabled:opacity-60">
           {saving ?'Creating…' : 'Create institution'}
         </button>
 

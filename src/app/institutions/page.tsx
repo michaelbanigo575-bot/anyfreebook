@@ -22,11 +22,11 @@ export default async function InstitutionsPage() {
     <div className="content-wrapper py-5 max-w-4xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">🏛 Institutions</h1>
+          <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">Institutions</h1>
           <p className="text-[var(--text-muted)] mt-1">Schools, universities, libraries and NGOs building free reading and classes on ANYFREEBOOK.</p>
         </div>
         <Link href="/institutions/join-class" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[#8a6d2f] dark:text-[#cbb27c]">Join your class</Link>
-        <Link href="/institutions/new" className="px-5 py-2.5 rounded-full accent-gradient text-sm font-semibold transition-all whitespace-nowrap">
+        <Link href="/institutions/new" className="inline-flex min-h-[44px] items-center px-5 rounded-full bg-[#cbb27c] text-[#1c1608] text-sm font-bold whitespace-nowrap">
           + Add your institution
         </Link>
       </div>
@@ -41,13 +41,13 @@ export default async function InstitutionsPage() {
       ) : (
         <div className="grid sm:grid-cols-2 gap-3">
           {institutions.map(i => (
-            <Link key={i.id} href={`/institutions/${i.slug}`} className={cardClass()}>
+            <Link key={i.id} href={`/institutions/${i.slug}`} className={`${cardClass()} min-w-0`}>
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-full accent-gradient flex items-center justify-center text-xl flex-shrink-0 overflow-hidden">
                   {i.logo_url ? <img src={i.logo_url} alt="" className="w-full h-full object-cover" /> : TYPE_LABEL[i.type]?.slice(0, 2)}
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-bold text-[var(--text)] truncate">{i.name}{i.verified && <span className="ml-1 text-[var(--primary)]">✓</span>}</h3>
+                  <h3 className="font-bold text-[var(--text)] line-clamp-2 break-words">{i.name}{i.verified && <span className="ml-1 text-[var(--primary)]">✓</span>}</h3>
                   <p className="text-xs text-[var(--text-muted)]">{TYPE_LABEL[i.type] || i.type} · {i.member_count} member{i.member_count === 1 ?'' : 's'}</p>
                 </div>
               </div>

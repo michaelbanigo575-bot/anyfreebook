@@ -98,7 +98,7 @@ export function InstitutionJoin({
           <>
             <Link
               href={`/institutions/${slug}/dashboard`}
-              className="px-5 py-2.5 rounded-full accent-gradient text-sm font-semibold transition-all"
+              className="px-5 py-2.5 rounded-full bg-[#cbb27c] text-[#1c1608] min-h-[44px] inline-flex items-center text-sm font-bold"
             >
               Go to dashboard
             </Link>
@@ -116,7 +116,7 @@ export function InstitutionJoin({
             type="button"
             onClick={onJoin}
             disabled={busy}
-            className="px-5 py-2.5 rounded-full accent-gradient text-sm font-semibold transition-all disabled:opacity-60"
+            className="px-5 py-2.5 rounded-full min-h-[44px] bg-[#cbb27c] text-[#1c1608] text-sm font-bold disabled:opacity-60"
           >
             {busy ?'Joining…' : 'Join this institution'}
           </button>

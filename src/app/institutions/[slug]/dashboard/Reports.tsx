@@ -36,6 +36,8 @@ function download(name: string, rows: (string | number | null)[][]) {
   URL.revokeObjectURL(url);
 }
 
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 export function Reports({ institution }: { institution: Institution }) {
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState('');
@@ -85,8 +87,8 @@ export function Reports({ institution }: { institution: Institution }) {
       <h2 className={head}>Courses and lecturer activity</h2>
       {report.courses.map(c => (
         <div key={c.id} className={row}>
-          <div className="flex justify-between gap-3 text-sm text-[var(--text)]"><Link className="font-bold" href={`/institutions/courses/${c.id}`}>{c.code} · {c.title} ›</Link><span>{c.average === null ? '' : `${c.average}%`}</span></div>
-          <p className={small}>{[c.lecturer || 'No lecturer', `${c.students} students`, `${c.materials} materials`, `${c.exams} mock exams`, `${c.assignments} assignments`, c.waiting ? `${c.waiting} questions waiting` : ''].filter(Boolean).join(' · ')}</p>
+          <div className="flex justify-between gap-3 text-sm text-[var(--text)]"><Link className="flex min-h-[44px] min-w-0 items-center font-bold" href={`/institutions/courses/${c.id}`}>{c.code} · {c.title} ›</Link><span>{c.average === null ? '' : `${c.average}%`}</span></div>
+          <p className={small}>{[c.lecturer || 'No lecturer', count(c.students, 'student'), count(c.materials, 'material'), count(c.exams, 'mock exam'), count(c.assignments, 'assignment'), c.waiting ? `${c.waiting} questions waiting` : ''].filter(Boolean).join(' · ')}</p>
         </div>
       ))}
 

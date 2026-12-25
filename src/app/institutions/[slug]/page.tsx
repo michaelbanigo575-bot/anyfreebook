@@ -53,12 +53,12 @@ export default async function InstitutionProfilePage(props: { params: Promise<{ 
         <img src={banner} alt="" className="w-full aspect-[3/1] object-cover rounded-2xl mb-4 border border-[var(--border-subtle)]" />
       )}
       <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 items-center gap-4">
           <div className="w-16 h-16 rounded-2xl accent-gradient flex items-center justify-center text-2xl flex-shrink-0 overflow-hidden">
             {institution.logo_url ? <img src={institution.logo_url} alt="" className="w-full h-full object-cover" /> : TYPE_LABEL[institution.type]?.slice(0, 2)}
           </div>
           <div>
-            <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">
+            <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)] break-words">
               {institution.name}{institution.verified && <span className="ml-1.5 text-[var(--primary)]">✓</span>}
             </h1>
             <p className="text-sm text-[var(--text-muted)] mt-0.5">
@@ -67,11 +67,6 @@ export default async function InstitutionProfilePage(props: { params: Promise<{ 
             </p>
           </div>
         </div>
-        {myRole && (
-          <Link href={`/institutions/${institution.slug}/dashboard`} className="px-5 py-2.5 rounded-full accent-gradient text-sm font-semibold transition-all whitespace-nowrap">
-            Go to dashboard
-          </Link>
-        )}
       </div>
 
       <InstitutionJoin

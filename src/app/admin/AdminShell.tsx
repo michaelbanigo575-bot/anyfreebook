@@ -9,6 +9,7 @@ import { CHAT_ENABLED } from '@/lib/chat/types';
 const NAV = [
   { href: '/admin', label: 'Home', icon: 'M3 11 12 4l9 7v9H3z' },
   { href: '/admin/people', label: 'People', icon: 'M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 5a3 3 0 0 1 0 6M22 20a6 6 0 0 0-4-5' },
+  { href: '/admin/creators', label: 'Creators', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-4 4-6 8-6s8 2 8 6' },
   { href: '/admin/institutions', label: 'Schools', icon: 'M3 10 12 5l9 5-9 5zM7 13v5c3 2 7 2 10 0v-5' },
   { href: '/admin/ads', label: 'Ads', icon: 'M3 10v4l13 5V5zM19 9v6' },
   ...(CHAT_ENABLED ? [{ href: '/admin/safety', label: 'Safety', icon: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z' }] : []),

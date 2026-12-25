@@ -10,28 +10,6 @@ function slugify(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 70);
 }
 
-/** Turn the current user into a creator (idempotent). Generates a handle from display name/email. */
-export async function becomeCreator(handleSeed: string, bio: string): Promise<{ error: string | null; handle?: string }> {
-  const sb = createClient();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return { error: 'Not signed in' };
-
-  let handle = slugify(handleSeed) || `author-${user.id.slice(0, 6)}`;
-  // Ensure uniqueness with a short suffix if needed
-  const { data: existing } = await sb.from('profiles').select('id').eq('creator_handle', handle).maybeSingle();
-  if (existing && existing.id !== user.id) handle = `${handle}-${user.id.slice(0, 4)}`;
-
-  const { error } = await sb.from('profiles').update({
-    is_creator: true,
-    creator_handle: handle,
-    creator_bio: bio || null,
-    creator_joined_at: new Date().toISOString(),
-  }).eq('id', user.id);
-
-  if (error) return { error: error.message };
-  return { error: null, handle };
-}
-
 export async function createPublication(input: {
   title: string;
   subtitle?: string;

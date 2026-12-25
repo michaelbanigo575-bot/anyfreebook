@@ -112,6 +112,36 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
     return () => { live = false; };
   }, [tab, threads]);
 
+  const [school, setSchool] = useState<{ group: string; person: Person }[]>([]);
+  const [creators, setCreators] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (tab !== 'people') return;
+    void (async () => {
+      const sb = createClient();
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return;
+      // courses you can see: the ones you attend and the ones you teach
+      const [{ data: courses }, { data: depts }] = await Promise.all([
+        sb.from('courses').select('id, code, lecturer_id').limit(100),
+        sb.from('department_lecturers').select('department_id, profile_id').limit(200),
+      ]);
+      const taught = (courses || []).filter(c => c.lecturer_id === user.id);
+      const { data: students } = taught.length
+        ? await sb.from('course_students').select('course_id, profile_id').in('course_id', taught.map(c => c.id)).eq('status', 'active').limit(300)
+        : { data: [] };
+      const mine = new Set((depts || []).filter(d => d.profile_id === user.id).map(d => d.department_id));
+      const found: { group: string; id: string; note: string }[] = [
+        ...(courses || []).filter(c => c.lecturer_id && c.lecturer_id !== user.id).map(c => ({ group: 'Lecturers', id: c.lecturer_id as string, note: `Lecturer · ${c.code}` })),
+        ...(students || []).map(s => ({ group: 'My students', id: s.profile_id as string, note: taught.find(c => c.id === s.course_id)?.code || 'Student' })),
+        ...(depts || []).filter(d => mine.has(d.department_id) && d.profile_id !== user.id).map(d => ({ group: 'Colleagues', id: d.profile_id as string, note: 'Lecturer' })),
+      ];
+      if (!found.length) return;
+      const { data: who } = await sb.from('profiles').select('id, display_name, avatar_url').in('id', [...new Set(found.map(f => f.id))]);
+      const by = new Map((who || []).map(p => [p.id as string, p]));
+      setSchool(found.filter(f => by.has(f.id)).map(f => ({ group: f.group, person: { id: f.id, name: (by.get(f.id)!.display_name as string) || 'Member', avatar: (by.get(f.id)!.avatar_url as string) ?? null, note: f.note } })));
+    })().catch(() => {});
+  }, [tab]);
+
   useEffect(() => {
     if (tab !== 'people') return;
     const sb = createClient();
@@ -121,7 +151,8 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
       const { data } = await sb.from('author_follows').select('author_id').eq('follower_id', user.id).limit(100);
       const ids = (data || []).map(r => r.author_id as string);
       if (!ids.length) return;
-      const { data: people } = await sb.from('profiles').select('id, display_name, avatar_url').in('id', ids);
+      const { data: people } = await sb.from('profiles').select('id, display_name, avatar_url, is_creator').in('id', ids);
+      setCreators(new Set((people || []).filter(p => p.is_creator).map(p => p.id as string)));
       setFollows((people || []).map(p => ({ id: p.id as string, name: (p.display_name as string) || 'Author', avatar: (p.avatar_url as string) ?? null, note: 'You follow' })));
     })().catch(() => {});
   }, [tab]);
@@ -155,6 +186,16 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
     ...follows,
   ].filter((p, i, all) => all.findIndex(x => x.id === p.id) === i).filter(p => match(p.name));
 
+  // each person once, in the first group that fits
+  const seen = new Set<string>();
+  const groupsOfPeople = ['Lecturers', 'My students', 'Colleagues', 'Creators you follow', 'In your chats'].map(title => ({
+    title,
+    list: (title === 'Creators you follow' ? follows.filter(f => creators.has(f.id))
+      : title === 'In your chats' ? people.filter(p => p.note === 'In your chats')
+      : school.filter(s => s.group === title).map(s => s.person))
+      .filter(p => match(p.name, p.note) && !seen.has(p.id) && !!seen.add(p.id)),
+  })).filter(g => g.list.length);
+
   const filters: [Filter, string][] = [['all', 'All'], ['unread', 'Unread'], ['groups', 'Groups'], ['requests', requests.length ? `Requests ${requests.length}` : 'Requests'],
     ...(archivedCount ? [['archived', 'Archived'] as [Filter, string]] : [])];
   const icon = 'flex h-11 w-11 items-center justify-center text-[var(--text-muted)]';
@@ -183,7 +224,7 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
             <Link href="/messages/groups?view=discover" onClick={() => setMenu(false)} className="flex min-h-[44px] items-center justify-end px-4 text-sm">Find groups</Link>
           </div>
         )}
-        {searching && <input autoFocus type="search" value={find} onChange={e => setFind(e.target.value)} placeholder="Search" aria-label="Search"
+        {(searching || tab !== 'chats') && <input type="search" value={find} onChange={e => setFind(e.target.value)} placeholder="Search" aria-label="Search"
           className="w-full bg-transparent py-1 text-base text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]" />}
         {suspended && <p role="status" className="my-2 text-xs text-amber-500">Your chat is suspended. You can read and report, but not send. <Link href="/contact" className="font-semibold">Contact us</Link></p>}
 
@@ -201,14 +242,17 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
           {tab === 'calls' && (calls || []).filter(c => match(c.name)).map(c => (
             <Row key={c.id} name={c.name} src={c.avatar} sub={c.words} at={c.at} strong={c.missed} onClick={() => toThread(c.thread)} />
           ))}
-          {tab === 'people' && people.map(p => (
-            <Row key={p.id} name={p.name} src={p.avatar} sub={p.note} onClick={() => toNew(p.id)} />
-          ))}
+          {tab === 'people' && groupsOfPeople.map(g => [
+            <li key={g.title} className="pb-1 pt-4 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">{g.title}</li>,
+            ...g.list.map(p => (
+              <Row key={p.id} name={p.name} src={p.avatar} sub={g.title !== 'Lecturers' && creators.has(p.id) ? `Creator · ${p.note}` : p.note} onClick={() => toNew(p.id)} />
+            )),
+          ])}
         </ul>
         {tab === 'chats' && !items.length && empty(filter === 'requests' ? 'No requests' : filter === 'unread' ? 'Nothing unread' : 'No chats yet')}
         {tab === 'calls' && !calls?.length && empty(calls ? 'No calls yet' : 'Loading…')}
         {tab === 'people' && (<>
-          {!people.length && empty('No one yet')}
+          {!groupsOfPeople.length && empty('No one yet')}
           <Link href="/creators/discover" className={`py-3 text-center text-sm font-semibold ${gold}`}>Find authors</Link>
         </>)}
       </div>

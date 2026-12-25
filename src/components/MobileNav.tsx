@@ -239,7 +239,7 @@ export function MobileBottomNav() {
         {isAdmin && <Row href="/admin" onClick={close}>Admin dashboard</Row>}
         <Row href="/profile" onClick={close}>My profile</Row>
         <Row href="/library" onClick={close}>My library</Row>
-        <Row href="/feed/new" onClick={close}>Write a post</Row>
+        {profile?.is_creator && <Row href="/feed/new" onClick={close}>Write a post</Row>}
         {CHAT_ENABLED && <Row href="/messages" onClick={close}><span aria-label={unreadLabel(chat)} className="flex items-center gap-2">Messages<Badge count={totalUnread(chat)} /></span></Row>}
         <Row href={profile?.is_creator ? '/creators/dashboard' : '/creators'} onClick={close}>
           {profile?.is_creator ? 'Creator dashboard' : 'Become a creator'}

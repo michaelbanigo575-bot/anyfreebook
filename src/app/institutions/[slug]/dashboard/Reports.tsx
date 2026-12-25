@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import type { Institution } from '@/lib/institutions/client';
 
@@ -39,11 +40,18 @@ export function Reports({ institution }: { institution: Institution }) {
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState('');
   const [all, setAll] = useState(false);
+  const [ids, setIds] = useState<Record<string, string>>({});
 
   useEffect(() => {
     createClient().rpc('institution_report', { p_institution: institution.id }).then(({ data, error }) => {
       if (error) setError(error.message === 'Nothing to report' ? 'No courses for you to report on yet.' : 'Could not load the report.');
-      else setReport(data as Report);
+      else {
+        setReport(data as Report);
+        // who is behind each name, so it can be tapped to send a message
+        const courses = (data as Report).courses.map(c => c.id);
+        if (courses.length) createClient().from('course_students').select('course_id, matric, profile_id').in('course_id', courses).limit(2000)
+          .then(r => setIds(Object.fromEntries((r.data || []).map(x => [x.course_id + x.matric, x.profile_id]))));
+      }
     });
   }, [institution.id]);
 
@@ -68,6 +76,7 @@ export function Reports({ institution }: { institution: Institution }) {
         <div key={s.course_id + s.matric} className={row}>
           <p className="text-[15px] font-bold text-[var(--text)]">{s.name}<span className={`ml-2 font-normal ${small}`}>{s.matric}</span></p>
           <p className={small}>{s.code}: {reasons(s)}</p>
+          {ids[s.course_id + s.matric] && <Link className={`${link} inline-flex items-center`} href={`/messages?to=${ids[s.course_id + s.matric]}`}>Message</Link>}
         </div>
       ))}
       {atRisk.length > 15 && <button type="button" className={link} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${atRisk.length}`}</button>}
@@ -76,7 +85,7 @@ export function Reports({ institution }: { institution: Institution }) {
       <h2 className={head}>Courses and lecturer activity</h2>
       {report.courses.map(c => (
         <div key={c.id} className={row}>
-          <div className="flex justify-between gap-3 text-sm text-[var(--text)]"><span>{c.code} · {c.title}</span><span>{c.average === null ? '' : `${c.average}%`}</span></div>
+          <div className="flex justify-between gap-3 text-sm text-[var(--text)]"><Link className="font-bold" href={`/institutions/courses/${c.id}`}>{c.code} · {c.title} ›</Link><span>{c.average === null ? '' : `${c.average}%`}</span></div>
           <p className={small}>{[c.lecturer || 'No lecturer', `${c.students} students`, `${c.materials} materials`, `${c.exams} mock exams`, `${c.assignments} assignments`, c.waiting ? `${c.waiting} questions waiting` : ''].filter(Boolean).join(' · ')}</p>
         </div>
       ))}

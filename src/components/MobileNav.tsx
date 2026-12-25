@@ -170,9 +170,10 @@ const TabIcon = ({ d }: { d: string }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
 );
 
-/** Phone bottom bar: Home (feed), Discover, Library, Chat, then Me. Quiet, flat, one accent colour. */
+/** Phone bottom bar: Home (feed), Classes, Inbox, Chat, then Me. Quiet, flat, one accent colour. */
 export function MobileBottomNav() {
   const chat = useChatUnread();
+  const notices = useNotifications();
   const pathname = usePathname();
   const { user, profile, signOut } = useAuth();
   const [meOpen, setMeOpen] = useState(false);
@@ -183,11 +184,11 @@ export function MobileBottomNav() {
   // Home holds Discover, For you, Following and Live as tabs at the top.
   const tabs: { label: string; href: string; d: string; also?: string[] }[] = [
     { label: 'Home', href: '/feed', d: 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', also: ['/'] },
-    { label: 'Library', href: '/library', d: 'M4 4v16M9 4v16M14 5l5 15' },
-    { label: 'Post', href: '/feed/new', d: 'M12 5v14M5 12h14' },
+    { label: 'Classes', href: '/institutions/join-class', d: 'M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5', also: ['/classrooms'] },
+    { label: 'Inbox', href: '/inbox', d: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0' },
     CHAT_ENABLED
       ? { label: 'Chat', href: '/messages', d: 'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z' }
-      : { label: 'Classes', href: '/classrooms', d: 'M23 7l-7 5 7 5V7zM1 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H1a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z' },
+      : { label: 'Live', href: '/classrooms', d: 'M23 7l-7 5 7 5V7zM1 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H1a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z' },
   ];
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
@@ -210,6 +211,7 @@ export function MobileBottomNav() {
               <Link key={t.href} href={t.href} aria-current={active ? 'page' : undefined} className={tabClass(active)}>
                 <TabIcon d={t.d} />
                 {t.href === '/messages' && <Badge count={totalUnread(chat)} className="absolute top-1.5 left-1/2 ml-1" />}
+                {t.href === '/inbox' && <Badge count={notices.unread} className="absolute top-1.5 left-1/2 ml-1" />}
                 <span>{t.label}</span>
               </Link>
             );
@@ -236,6 +238,8 @@ export function MobileBottomNav() {
         {user?.email && name !== user.email && <p className="text-xs text-[var(--text-muted)] -mt-1 mb-2 text-center truncate">{user.email}</p>}
         {isAdmin && <Row href="/admin" onClick={close}>Admin dashboard</Row>}
         <Row href="/profile" onClick={close}>My profile</Row>
+        <Row href="/library" onClick={close}>My library</Row>
+        <Row href="/feed/new" onClick={close}>Write a post</Row>
         {CHAT_ENABLED && <Row href="/messages" onClick={close}><span aria-label={unreadLabel(chat)} className="flex items-center gap-2">Messages<Badge count={totalUnread(chat)} /></span></Row>}
         <Row href={profile?.is_creator ? '/creators/dashboard' : '/creators'} onClick={close}>
           {profile?.is_creator ? 'Creator dashboard' : 'Become a creator'}

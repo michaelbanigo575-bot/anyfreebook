@@ -72,6 +72,13 @@ export function Departments({ institution, myRole, myId, members }: {
     if (error) { setNote('Could not make the link.'); return; }
     send(`${window.location.origin}/institutions/join/${token}`, 'Invite link (works once, for 7 days)');
   };
+  const invitePerson = async (role: 'head' | 'teacher', department: string) => {
+    const email = prompt('Email of a person who already uses ANYFREEBOOK')?.trim();
+    if (!email) return;
+    const { data, error } = await createClient().rpc('invite_person', { p_department: department, p_role: role, p_email: email });
+    setShared('');
+    setNote(error ? error.message : data === 'sent' ? 'Invite sent to their inbox.' : 'No account uses that email. Send them a link instead.');
+  };
   const send = (url: string, label: string) => {
     setShared(url);
     navigator.clipboard?.writeText(url).then(() => setNote(`${label} copied.`), () => setNote(`${label}:`));
@@ -150,7 +157,8 @@ export function Departments({ institution, myRole, myId, members }: {
         {team.map(l => <div key={l.profile_id} className={`${row} text-sm text-[var(--text)]`}>{nameOf(l.profile_id)}</div>)}
         {manage && (
           <div className="mt-2 flex flex-wrap items-center gap-4">
-            <button type="button" className={link} onClick={() => void invite('teacher', dept.id)}>Invite a lecturer</button>
+            <button type="button" className={link} onClick={() => void invitePerson('teacher', dept.id)}>Invite by email</button>
+<button type="button" className={link} onClick={() => void invite('teacher', dept.id)}>Invite a lecturer by link</button>
             <select aria-label="Add a lecturer already in the school" className={field} value=""
               onChange={e => { if (e.target.value) void run(createClient().from('department_lecturers').insert({ department_id: dept.id, profile_id: e.target.value })); }}>
               <option value="">Add one already in the school…</option>
@@ -175,7 +183,8 @@ export function Departments({ institution, myRole, myId, members }: {
             <span className="block text-sm text-[var(--text)]">{d.name}</span>
             <span className="block text-xs text-[var(--text-muted)]">Head: {nameOf(d.head_id)} · {courses.filter(c => c.department_id === d.id).length} courses</span>
           </button>
-          {admin && <button type="button" className={link} onClick={() => void invite('head', d.id)}>{d.head_id ? 'Replace head' : 'Invite a head'}</button>}
+          {admin && <button type="button" className={link} onClick={() => void invitePerson('head', d.id)}>{d.head_id ? 'Replace head by email' : 'Invite a head by email'}</button>}
+{admin && <button type="button" className={link} onClick={() => void invite('head', d.id)}>Head link</button>}
         </div>
       ))}
       {admin && institution.verified && (

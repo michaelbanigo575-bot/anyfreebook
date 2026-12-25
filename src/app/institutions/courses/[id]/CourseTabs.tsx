@@ -6,6 +6,7 @@ import { CourseWork } from './CourseWork';
 import { TeachExams } from './TeachExams';
 import { StudentExams } from './StudentExams';
 import { CheckQuestions } from './CheckQuestions';
+import { CourseBooks } from './CourseBooks';
 
 export function CourseTabs({ courseId, userId, teaches }: { courseId: string; userId: string; teaches: boolean }) {
   const [tab, setTab] = useState('work');
@@ -15,8 +16,10 @@ export function CourseTabs({ courseId, userId, teaches }: { courseId: string; us
         { id: 'work', label: 'Class', icon: 'comment' },
         ...(teaches ? [{ id: 'check', label: 'Check', icon: 'bulb' as const }] : []),
         { id: 'exams', label: 'Mock exams', icon: 'file' },
+        { id: 'books', label: 'Books', icon: 'book' },
       ]} />
       {tab === 'work' && <CourseWork courseId={courseId} userId={userId} teaches={teaches} />}
+      {tab === 'books' && <CourseBooks courseId={courseId} userId={userId} teaches={teaches} />}
       {tab === 'check' && <CheckQuestions courseId={courseId} />}
       {tab === 'exams' && (teaches ? <TeachExams courseId={courseId} userId={userId} /> : <StudentExams courseId={courseId} />)}
     </>

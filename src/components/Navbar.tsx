@@ -11,6 +11,7 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { useTheme } from './ThemeProvider';
 import { MoreMenu, AccountMenu } from './NavMenus';
 import { MobileMenuSheet, MobileBottomNav } from './MobileNav';
+import { BackButton } from './BackButton';
 import { LogoFestive } from './festive/FestiveTouches';
 import BookLogo from './BookLogo';
 
@@ -77,6 +78,8 @@ export function Navbar() {
         <div className="content-wrapper">
           <div className="flex items-center justify-between h-14 md:h-16">
             {/* Logo */}
+            <div className="flex items-center gap-1">
+            <BackButton compact />
             <Link prefetch={false} href="/" className="flex items-center gap-2 flex-shrink-0">
               <div className="relative w-8 h-8">
                 <BookLogo size={32} detail="mark" />
@@ -86,6 +89,7 @@ export function Navbar() {
                 ANY<span className="gradient-text">FREE</span>BOOK
               </span>
             </Link>
+            </div>
 
             {/* Desktop nav links */}
             <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">

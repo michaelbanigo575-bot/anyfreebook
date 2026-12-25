@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { field, gold, link, row, small } from './ui';
 
@@ -122,7 +123,7 @@ function Reply({ work, name, done }: { work: Work; name: string; done: () => voi
   const [note, setNote] = useState('');
   return (
     <div className={row}>
-      <p className="text-sm text-[var(--text)]">{name}<span className={`ml-2 ${small}`}>{when(work.submitted_at)}</span></p>
+      <p className="text-sm text-[var(--text)]"><Link className="font-bold underline" href={`/messages?to=${work.student_id}`}>{name}</Link><span className={`ml-2 ${small}`}>{when(work.submitted_at)}</span></p>
       <p className="whitespace-pre-wrap break-words text-sm text-[var(--text)]">{work.body}</p>
       <form className="flex items-end gap-3" onSubmit={async e => {
         e.preventDefault();

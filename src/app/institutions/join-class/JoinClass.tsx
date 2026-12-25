@@ -20,6 +20,14 @@ export function JoinClass({ initialCode }: { initialCode: string }) {
 
   const [due, setDue] = useState<{ id: string; course_id: string; title: string; due_at: string; courses: { code: string } | null }[]>([]);
 
+  const [teach, setTeach] = useState<{ id: string; code: string; title: string }[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    createClient().from('courses').select('id, code, title').eq('lecturer_id', user.id).order('code')
+      .then(({ data }) => setTeach(data || []));
+  }, [user]);
+
   useEffect(() => {
     if (!user) return;
     const sb = createClient();
@@ -76,6 +84,15 @@ export function JoinClass({ initialCode }: { initialCode: string }) {
           ))}
         </div>
       )}
+      {teach.length > 0 && (
+        <div className="mt-10">
+          <h2 className="text-xs font-semibold text-[var(--text-muted)]">I teach</h2>
+          {teach.map(c => (
+            <Link key={c.id} href={`/institutions/courses/${c.id}`} className="flex min-h-[52px] items-center border-b border-[var(--border-subtle)] text-[15px] font-bold text-[var(--text)]">{c.code} · {c.title}</Link>
+          ))}
+        </div>
+      )}
+      <Link href="/classrooms" className="mt-6 flex min-h-[48px] items-center text-sm font-bold text-[#8a6d2f] dark:text-[#cbb27c]">Live classes ›</Link>
       {mine.length > 0 && (
         <div className="mt-10">
           <h2 className="text-xs font-semibold text-[var(--text-muted)]">My classes</h2>

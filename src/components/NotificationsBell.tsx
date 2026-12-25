@@ -9,14 +9,14 @@ import { Time } from '@/components/Time';
 
 interface Notification {
   id: string;
-  type: 'live_class' | 'new_publication' | 'new_post' | 'welcome' | 'author_message' | 'assignment';
+  type: 'live_class' | 'new_publication' | 'new_post' | 'welcome' | 'author_message' | 'assignment' | 'teach' | 'study';
   title: string;
   link: string;
   created_at: string;
   read_at: string | null;
 }
 
-const TYPE_ICON: Record<string, string> = { live_class: '🔴', new_publication: '📖', new_post: '📰', welcome: '👋', author_message: '✉️', assignment: '📚' };
+const TYPE_ICON: Record<string, string> = { live_class: '🔴', new_publication: '📖', new_post: '📰', welcome: '👋', author_message: '✉️', assignment: '📚', teach: '🏫', study: '🎓' };
 
 export function useNotifications() {
   const { user } = useAuth();

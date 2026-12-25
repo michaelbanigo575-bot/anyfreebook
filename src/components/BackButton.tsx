@@ -16,14 +16,15 @@ function getFallbackPath(pathname: string): string {
   return '/';
 }
 
-export function BackButton() {
+export function BackButton({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [navCount, setNavCount] = useState(0);
+  const [, setNavCount] = useState(0);
   const lastPathRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    // only one of the two buttons keeps the count
+    if (compact || typeof window === 'undefined') return;
     let count = parseInt(storageGet(NAV_COUNT_KEY, 'session') || '0', 10);
     if (!Number.isFinite(count) || count < 0) count = 0;
 
@@ -38,6 +39,7 @@ export function BackButton() {
   if (['/', '/feed', '/explore', '/library'].includes(pathname)) return null;
 
   const handleBack = () => {
+    const navCount = parseInt(storageGet(NAV_COUNT_KEY, 'session') || '0', 10) || 0;
     if (navCount > 0) {
       // Consume one in-app history entry. Without this the counter only ever
       // grows, so a second Back would walk out of the site via the referrer.
@@ -51,7 +53,12 @@ export function BackButton() {
   };
 
   return (
-    <div className="content-wrapper pt-2">
+    compact ? (
+      <button type="button" onClick={handleBack} aria-label="Go back" className="-ml-2 flex h-11 w-9 shrink-0 items-center justify-center text-[var(--text)] md:hidden">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 18-6-6 6-6" /></svg>
+      </button>
+    ) : (
+    <div className="content-wrapper hidden pt-2 md:block">
       <button
         onClick={handleBack}
         aria-label="Go back"
@@ -63,5 +70,6 @@ export function BackButton() {
         Back
       </button>
     </div>
+    )
   );
 }

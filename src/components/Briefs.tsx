@@ -25,7 +25,7 @@ function Face({ url, name }: { url: string | null | undefined; name: string }) {
 }
 
 export function Briefs() {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const [data, setData] = useState<Awaited<ReturnType<typeof liveBriefs>> | null>(null);
   const [open, setOpen] = useState<{ author: string; at: number } | null>(null);
   const load = useCallback(() => { liveBriefs(user?.id).then(setData); }, [user?.id]);
@@ -36,7 +36,7 @@ export function Briefs() {
   for (const b of data.briefs) groups.set(b.author_id, [...(groups.get(b.author_id) || []), b]);
   const rank = (id: string) => (id === user?.id ? 0 : (groups.get(id)!.every(b => data.seen.has(b.id)) ? 3 : 1) + (data.followed.has(id) ? 0 : 1));
   const order = [...groups.keys()].sort((a, b) => rank(a) - rank(b));
-  if (!order.length && !profile?.is_creator) return null;
+  if (!order.length) return null;
 
   const start = (id: string) => {
     const at = groups.get(id)!.findIndex(b => !data.seen.has(b.id));
@@ -45,12 +45,6 @@ export function Briefs() {
 
   return (
     <div className="scrollbar-none mb-4 flex gap-4 overflow-x-auto pb-1">
-      {profile?.is_creator && (
-        <Link href="/creators/brief" className="flex w-16 flex-shrink-0 flex-col items-center gap-1 text-center">
-          <span className="flex h-16 w-16 items-center justify-center text-3xl text-[var(--primary)]">+</span>
-          <span className="w-full truncate text-xs text-[var(--text-secondary)]">New Brief</span>
-        </Link>
-      )}
       {order.map(id => {
         const list = groups.get(id)!, first = list[0], label = id === user?.id ? 'You' : nameOf(first);
         return (

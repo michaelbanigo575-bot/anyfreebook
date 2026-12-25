@@ -111,7 +111,7 @@ export function Departments({ institution, myRole, myId, members }: {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="text-sm text-[var(--text)]">{c.code} · {c.title}</div>
-                  <div className="text-xs text-[var(--text-muted)]">{inClass.length - waiting.length} students · class code {c.join_code}</div>
+                  <div className="text-xs text-[var(--text-muted)]">{inClass.length - waiting.length} {inClass.length - waiting.length === 1 ? 'student' : 'students'} · class code {c.join_code}</div>
                 </div>
                 <button type="button" className={link} onClick={() => send(`${window.location.origin}/institutions/join-class?code=${c.join_code}`, 'Class link')}>Share with students</button>
               </div>

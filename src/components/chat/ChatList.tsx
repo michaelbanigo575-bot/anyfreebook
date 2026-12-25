@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import type { ChatApi, Thread } from '@/lib/chat/types';
+import { REPORT_REASONS, type ChatApi, type Thread } from '@/lib/chat/types';
 import type { GroupApi, GroupSummary } from '@/lib/chat/groups';
 import { supabaseChatApi } from '@/lib/chat/supabaseApi';
 import { supabaseGroupApi } from '@/lib/chat/supabaseGroupApi';
@@ -32,6 +32,12 @@ type Choice = [string, () => Promise<unknown>, string, Partial<Thread> & Partial
 
 type PeekLine = { id: number; who: string; mine: boolean; text: string };
 
+type Held = {
+  id: string; title: string; src?: string | null; actions: Choice[]; peek: boolean; lines: PeekLine[] | null;
+  person?: string; group?: string; step: null | 'report' | 'block' | 'leave';
+};
+const ITEM = 'block min-h-[44px] w-full text-left text-[15px] font-bold active:opacity-60';
+
 function Face({ name, src }: { name: string; src?: string | null }) {
   const [broken, setBroken] = useState(false);
   const words = name.replace(/^(Dr|Prof|Mr|Mrs|Ms)\.?\s+/i, '').trim().split(/\s+/);
@@ -47,9 +53,11 @@ function Face({ name, src }: { name: string; src?: string | null }) {
   );
 }
 
-function Row({ name, src, sub, at, unread, muted, pinned, current, onClick, strong, tag, ring, action, onHold, swipe }: {
+function Row({ name, src, sub, at, unread, muted, pinned, current, onClick, strong, tag, ring, action, onHold, onPeek, swipe }: {
   name: string; src?: string | null; sub: string; at?: string; unread?: number; muted?: boolean; pinned?: boolean; current?: boolean; strong?: boolean; onClick: () => void;
   tag?: string; ring?: 'live' | 'creator'; action?: string; onHold?: () => void;
+  /** Holding the picture itself shows the chat without opening it. */
+  onPeek?: () => void;
   /** Swipe right runs the first choice, swipe left the second. */
   swipe?: [[string, () => void], [string, () => void]];
 }) {
@@ -66,7 +74,9 @@ function Row({ name, src, sub, at, unread, muted, pinned, current, onClick, stro
     if (dragging.current && run && swipe && Math.abs(dx) >= 80) swipe[dx > 0 ? 0 : 1][1]();
     dragging.current = false; setDx(0);
   };
-  const hold = () => { held.current = true; stop(); navigator.vibrate?.(15); onHold?.(); };
+  const [pressing, setPressing] = useState(false);
+  const onFace = useRef(false);
+  const hold = () => { held.current = true; stop(); setPressing(false); navigator.vibrate?.(15); (onFace.current && onPeek ? onPeek : onHold)?.(); };
   return (
     <li className="relative">
       {dx !== 0 && swipe && (
@@ -75,19 +85,19 @@ function Row({ name, src, sub, at, unread, muted, pinned, current, onClick, stro
       {!!unread && <span aria-hidden className={`absolute left-0 top-3 h-8 w-[5px] ${goldBg} [clip-path:polygon(0_0,100%_0,100%_100%,50%_84%,0_100%)]`} />}
       <button type="button" aria-current={current || undefined}
         onClick={() => { if (held.current) { held.current = false; return; } onClick(); }}
-        onPointerDown={e => { held.current = false; dragging.current = false; if (!onHold || e.button !== 0) return; from.current = { x: e.clientX, y: e.clientY }; stop(); timer.current = setTimeout(hold, 450); }}
+        onPointerDown={e => { held.current = false; dragging.current = false; if (!onHold || e.button !== 0) return; from.current = { x: e.clientX, y: e.clientY }; onFace.current = !!(e.target as HTMLElement).closest('[data-face]'); setPressing(onFace.current && !!onPeek); stop(); timer.current = setTimeout(hold, 420); }}
         onPointerMove={e => {
           const x = e.clientX - from.current.x, y = e.clientY - from.current.y;
-          if (Math.hypot(x, y) > 10) stop();
+          if (Math.hypot(x, y) > 10) { stop(); setPressing(false); }
           if (!swipe || (held.current && !dragging.current) || e.pointerType === 'mouse' || e.buttons === 0) return;
           if (!dragging.current && Math.abs(x) > 14 && Math.abs(x) > Math.abs(y) * 1.5) { dragging.current = true; held.current = true; e.currentTarget.setPointerCapture(e.pointerId); }
           if (dragging.current) setDx(Math.max(-120, Math.min(120, x)));
         }}
-        onPointerUp={() => end(true)} onPointerCancel={() => end(false)} onPointerLeave={() => { if (!dragging.current) stop(); }}
+        onPointerUp={() => { setPressing(false); end(true); }} onPointerCancel={() => { setPressing(false); end(false); }} onPointerLeave={() => { setPressing(false); if (!dragging.current) stop(); }}
         style={dx ? { transform: `translateX(${dx}px)` } : undefined}
-        onContextMenu={e => { if (!onHold) return; e.preventDefault(); if (!held.current) hold(); }}
+        onContextMenu={e => { if (!onHold) return; e.preventDefault(); if (held.current) return; onFace.current = !!(e.target as HTMLElement).closest('[data-face]'); hold(); }}
         className={`relative touch-pan-y select-none [-webkit-touch-callout:none] active:scale-[0.98] active:bg-[var(--surface-hover)] motion-safe:transition-transform flex min-h-[64px] w-full items-center gap-3 px-3 py-2 text-left hover:bg-[var(--surface-hover)] ${current ? 'bg-[var(--surface-hover)]' : ''}`}>
-        <span className={`flex flex-shrink-0 rounded-full p-[2px] ring-2 ${ring === 'live' ? 'animate-pulse ring-[#ff5d5d]' : ring === 'creator' ? 'ring-[#b8933f] dark:ring-[#d9bd7c]' : 'ring-transparent'}`}><Face name={name} src={src} /></span>
+        <span data-face className={`flex flex-shrink-0 rounded-full p-[2px] ring-2 transition-transform duration-150 ${pressing ? 'scale-[0.84]' : ''} ${ring === 'live' ? 'animate-pulse ring-[#ff5d5d]' : ring === 'creator' ? 'ring-[#b8933f] dark:ring-[#d9bd7c]' : 'ring-transparent'}`}><Face name={name} src={src} /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-bold text-[var(--text)]">{name}{tag && <span className={`ml-1.5 text-[9px] font-extrabold uppercase tracking-wider ${gold}`}>{tag}</span>}</span>
           <span className={`mt-0.5 block truncate text-[12.5px] ${strong ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>{sub}</span>
@@ -230,7 +240,8 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
       .then(({ data }) => setCreators(c => new Set([...c, ...(data || []).map(p => p.id as string)])));
   }, [threadIds]);
 
-  const [held, setHeld] = useState<{ title: string; actions: Choice[]; lines: PeekLine[] | null } | null>(null);
+  const [held, setHeld] = useState<Held | null>(null);
+  const [gone, setGone] = useState<string[]>([]);
   const [failed, setFailed] = useState('');
   useEffect(() => {
     if (!held && !menu) return;
@@ -253,13 +264,16 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
     [t.archived ? 'Unarchive' : 'Archive', async () => (await chats()).setPrefs?.(t.id, { archived: !t.archived }), t.id, { archived: !t.archived }],
   ];
   // Holding a chat shows its latest messages. Nothing is marked read, so the other side is not told.
-  const peek = async (title: string, actions: Choice[], read: () => Promise<PeekLine[]>) => {
-    setHeld({ title, actions, lines: null });
+  const peek = async (chat: Omit<Held, 'lines' | 'step' | 'peek'>, read: () => Promise<PeekLine[]>) => {
+    setHeld({ ...chat, peek: true, step: null, lines: null });
     const lines = await read().catch(() => [] as PeekLine[]);
-    setHeld(h => h && h.title === title ? { ...h, lines } : h);
+    setHeld(h => h && h.id === chat.id ? { ...h, lines } : h);
   };
-  const holdThread = (t: Thread) => void peek(t.name, threadActions(t), async () =>
-    (await (await chats()).messages(t.id)).filter(m => m.id > (t.clearedBefore ?? 0)).slice(-8).map(m => ({
+  const threadChat = (t: Thread) => ({ id: t.id, title: t.name, src: t.avatar, actions: [...threadActions(t),
+    ['Mark as read', async () => (await chats()).markRead(t.id), t.id, { unread: 0 }] as Choice], person: t.otherId });
+  const holdThread = (t: Thread) => setHeld({ ...threadChat(t), peek: false, step: null, lines: null });
+  const peekThread = (t: Thread) => void peek(threadChat(t), async () =>
+    (await (await chats()).messages(t.id)).filter(m => m.id > (t.clearedBefore ?? 0)).slice(-40).map(m => ({
       id: m.id, who: m.mine ? 'You' : t.name, mine: m.mine, text: m.deleted ? 'Message deleted' : m.mediaId ? 'File or voice note' : shownText(m.body),
     })));
   const swipes = (a: Choice[]): [[string, () => void], [string, () => void]] => [[a[0][0], () => void run(a[0])], [a[2][0], () => void run(a[2])]];
@@ -268,10 +282,19 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
     [g.muted ? 'Turn alerts on' : 'Mute', async () => (await rooms()).mute(g.id, !g.muted), g.id, { muted: !g.muted }],
     [g.archived ? 'Unarchive' : 'Archive', async () => (await rooms()).setPrefs?.(g.id, { archived: !g.archived }), g.id, { archived: !g.archived }],
   ];
-  const holdGroup = (g: GroupSummary) => void peek(g.name, groupActions(g), async () =>
-    (await (await rooms()).messages(g.id, 8)).messages.filter(m => m.id > (g.clearedBefore ?? 0)).map(m => ({
+  const groupChat = (g: GroupSummary) => ({ id: g.id, title: g.name, src: null, group: g.id, actions: [...groupActions(g),
+    ['Mark as read', async () => (await rooms()).markRead(g.id), g.id, { unread: 0 }] as Choice] });
+  const holdGroup = (g: GroupSummary) => setHeld({ ...groupChat(g), peek: false, step: null, lines: null });
+  const peekGroup = (g: GroupSummary) => void peek(groupChat(g), async () =>
+    (await (await rooms()).messages(g.id, 40)).messages.filter(m => m.id > (g.clearedBefore ?? 0)).map(m => ({
       id: m.id, who: m.mine ? 'You' : m.sender, mine: m.mine, text: m.mediaId ? 'File or voice note' : shownText(m.body),
     })));
+
+  const sure = async (done: string, action: () => Promise<unknown>, leftId?: string) => {
+    setHeld(null); setFailed('');
+    try { await action(); if (leftId) setGone(g => [...g, leftId]); setFailed(done); await load(); }
+    catch { setFailed('That did not work. Try again.'); }
+  };
 
   const requests = threads.filter(t => t.isRequest);
   const archivedCount = threads.filter(t => !t.isRequest && t.archived).length + groups.filter(g => g.archived).length;
@@ -282,10 +305,10 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
     ...threads.filter(t => (filter === 'requests' ? t.isRequest : !t.isRequest && !!t.archived === (filter === 'archived')) && filter !== 'classes' && (filter !== 'unread' || t.unread > 0) && (filter !== 'creators' || creators.has(t.otherId)))
       .filter(t => match(t.name, t.lastBody || ''))
       .map(t => ({ key: t.id, pinned: !!t.pinned, at: t.lastAt, pending: false, row: (
-        <Row key={t.id} onHold={t.isRequest ? undefined : () => holdThread(t)} swipe={t.isRequest ? undefined : swipes(threadActions(t))} name={t.name} src={t.avatar} sub={`${t.lastMine ? 'You: ' : ''}${shownText(t.lastBody ?? '')}`} at={t.lastAt} unread={t.unread} strong={t.unread > 0}
+        <Row key={t.id} onHold={t.isRequest ? undefined : () => holdThread(t)} onPeek={t.isRequest ? undefined : () => peekThread(t)} swipe={t.isRequest ? undefined : swipes(threadActions(t))} name={t.name} src={t.avatar} sub={`${t.lastMine ? 'You: ' : ''}${shownText(t.lastBody ?? '')}`} at={t.lastAt} unread={t.unread} strong={t.unread > 0}
           muted={isMuted(t)} pinned={t.pinned} current={selected === t.id}
           tag={marks.lecturers.has(t.otherId) ? 'Lecturer' : creators.has(t.otherId) ? 'Creator' : undefined} ring={creators.has(t.otherId) ? 'creator' : undefined} onClick={() => toThread(t.id)} />) })),
-    ...groups.filter(g => filter !== 'requests' && filter !== 'people' && filter !== 'creators' && !!g.archived === (filter === 'archived') && (filter !== 'unread' || g.unread + g.waiting > 0))
+    ...groups.filter(g => !gone.includes(g.id) && filter !== 'requests' && filter !== 'people' && filter !== 'creators' && !!g.archived === (filter === 'archived') && (filter !== 'unread' || g.unread + g.waiting > 0))
       .filter(g => match(g.name, g.lastBody))
       .map(g => ({ key: g.id, pinned: !!g.pinned, at: g.lastAt, pending: g.pending, row: g.pending ? (
         <li key={g.id} className="flex min-h-[52px] items-center gap-3 px-1">
@@ -294,7 +317,7 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
           {onCancel && <button type="button" onClick={() => onCancel(g.id)} className={`min-h-[44px] px-2 text-xs font-semibold ${gold}`}>Cancel</button>}
         </li>
       ) : (
-        <Row key={g.id} onHold={() => holdGroup(g)} swipe={swipes(groupActions(g))} name={g.name} sub={g.lastBody ? `${g.lastSender}: ${shownText(g.lastBody)}` : 'No messages yet'} at={g.lastAt} unread={g.unread + g.waiting} strong={g.unread > 0}
+        <Row key={g.id} onHold={() => holdGroup(g)} onPeek={() => peekGroup(g)} swipe={swipes(groupActions(g))} name={g.name} sub={g.lastBody ? `${g.lastSender}: ${shownText(g.lastBody)}` : 'No messages yet'} at={g.lastAt} unread={g.unread + g.waiting} strong={g.unread > 0}
           muted={g.muted} pinned={g.pinned} current={selected === g.id} tag={marks.classes.has(g.id) ? 'Class' : undefined} onClick={() => toGroup(g.id)} />) })),
   ].sort((a, b) => Number(b.pinned) - Number(a.pinned) || Date.parse(b.at) - Date.parse(a.at));
 
@@ -341,30 +364,60 @@ export function ChatList({ threads: ownThreads, groups: ownGroups, chatApi, grou
             className="h-11 min-w-0 flex-1 !border-0 !bg-transparent !p-0 text-[16px] text-[var(--text)] !shadow-none outline-none !ring-0 placeholder:text-[var(--text-muted)]" />
         </label>
         {held && (
-          <>
-            <button type="button" tabIndex={-1} aria-label="Close" onClick={() => setHeld(null)} className="fixed inset-0 z-[60] cursor-default bg-black/60" />
-            <div role="dialog" aria-label={held.title} className="fixed inset-x-0 bottom-0 z-[61] mx-auto max-w-md bg-[var(--bg)] px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4">
-              <p className="truncate pb-1 text-[15px] font-extrabold">{held.title}</p>
-              <p className="pb-2 text-[11px] text-[var(--text-muted)]">Just looking. It stays unread.</p>
-              <div className="flex max-h-[38dvh] flex-col-reverse overflow-y-auto pb-2">
-                <div>
-                  {held.lines === null && <p className="py-3 text-[13px] text-[var(--text-muted)]">Loading…</p>}
-                  {held.lines?.length === 0 && <p className="py-3 text-[13px] text-[var(--text-muted)]">Nothing to show.</p>}
+          <div role="dialog" aria-modal="true" aria-label={held.title} className={`fixed inset-0 z-[80] flex flex-col px-3 pt-[calc(12px+env(safe-area-inset-top))] pb-[calc(12px+env(safe-area-inset-bottom))] ${held.peek ? 'backdrop-blur-md' : 'justify-end'} ${held.peek ? 'bg-black/40' : 'bg-black/60'}`}
+            onClick={e => { if (e.target === e.currentTarget) setHeld(null); }}>
+            {held.peek && (
+              <div className="peek-pop mx-auto flex min-h-0 w-full max-w-md flex-col overflow-hidden rounded-2xl bg-[var(--surface)]">
+                <div className="flex items-center gap-2.5 px-3 py-2.5">
+                  <Face name={held.title} src={held.src} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-extrabold">{held.title}</span>
+                    <span className="block text-[11px] text-[var(--text-muted)]">Just looking. It stays unread.</span>
+                  </span>
+                </div>
+                <div key={held.lines === null ? 'loading' : 'ready'} ref={el => { if (el) el.scrollTop = el.scrollHeight; }} className="h-[42dvh] min-h-0 overflow-y-auto overscroll-contain px-3 pb-3">
+                  {held.lines === null && <p className="py-3 text-center text-[13px] text-[var(--text-muted)]">Loading…</p>}
+                  {held.lines?.length === 0 && <p className="py-3 text-center text-[13px] text-[var(--text-muted)]">Nothing to show.</p>}
                   {held.lines?.map(l => (
-                    <p key={l.id} className={`break-words py-1 text-[14px] ${l.mine ? 'text-right text-[var(--text-muted)]' : 'text-[var(--text)]'}`}>
-                      <span className={`block text-[10px] font-extrabold ${l.mine ? '' : gold}`}>{l.who}</span>{l.text}
-                    </p>
+                    <div key={l.id} className={`mt-1.5 flex ${l.mine ? 'justify-end' : ''}`}>
+                      <p className={`max-w-[80%] break-words rounded-2xl px-3 py-1.5 text-[14px] ${l.mine ? 'bg-[#b8933f]/25' : 'bg-[var(--bg-secondary)]'}`}>
+                        {!l.mine && held.group && <span className={`block text-[10px] font-extrabold ${gold}`}>{l.who}</span>}{l.text}
+                      </p>
+                    </div>
                   ))}
                 </div>
               </div>
-              {held.actions.map(choice => { const [label] = choice; return (
-                <button key={label} type="button" onClick={() => void run(choice)} className="block min-h-[44px] w-full text-left text-[16px] font-bold active:opacity-60">{label}</button>
-              ); })}
-              <button type="button" onClick={() => setHeld(null)} className={`block min-h-[44px] w-full text-left text-[16px] font-bold ${gold}`}>Cancel</button>
+            )}
+            <div className={`sheet-up mt-2 max-h-[46dvh] flex-shrink-0 overflow-y-auto rounded-2xl bg-[var(--surface)] px-4 py-1 ${held.peek ? 'mx-auto w-full max-w-md' : 'mx-auto w-full max-w-md pb-2'}`}>
+              {held.step === null && <>
+                {!held.peek && <p className="truncate pt-2 text-[13px] text-[var(--text-muted)]">{held.title}</p>}
+                <div className={held.peek ? 'grid grid-cols-2' : ''}>
+                  {held.actions.map(choice => <button key={choice[0]} type="button" onClick={() => void run(choice)} className={ITEM}>{choice[0]}</button>)}
+                  {held.peek && held.person && <>
+                    <button type="button" onClick={() => setHeld({ ...held, step: 'report' })} className={`${ITEM} text-[#e5484d]`}>Report</button>
+                    <button type="button" onClick={() => setHeld({ ...held, step: 'block' })} className={`${ITEM} text-[#e5484d]`}>Block</button>
+                  </>}
+                  {held.peek && held.group && <button type="button" onClick={() => setHeld({ ...held, step: 'leave' })} className={`${ITEM} text-[#e5484d]`}>Leave group</button>}
+                </div>
+              </>}
+              {held.step === 'report' && <>
+                <p className="py-2 text-[13px] text-[var(--text-muted)]">Why are you reporting {held.title}?</p>
+                {REPORT_REASONS.map(r => <button key={r.id} type="button" className={ITEM}
+                  onClick={() => void sure('Report sent. Thank you.', async () => (await chats()).report(held.id, r.id, ''))}>{r.label}</button>)}
+              </>}
+              {(held.step === 'block' || held.step === 'leave') && <>
+                <p className="py-2 text-[14px]">{held.step === 'block' ? `Block ${held.title}? They will not be able to message you.` : `Leave ${held.title}?`}</p>
+                <button type="button" className={`${ITEM} text-[#e5484d]`} onClick={() => void (held.step === 'block'
+                  ? sure(`${held.title} is blocked.`, async () => (await chats()).block(held.person!))
+                  : sure('You left the group.', async () => (await rooms()).leave(held.group!), held.group))}>
+                  {held.step === 'block' ? 'Block' : 'Leave group'}
+                </button>
+              </>}
+              <button type="button" onClick={() => setHeld(null)} className={`${ITEM} ${gold}`}>Cancel</button>
             </div>
-          </>
+          </div>
         )}
-        {failed && <p role="alert" className="px-3 text-[13px] text-[#e5484d]">{failed}</p>}
+        {failed && <p role="status" className="px-3 text-[13px] text-[var(--text-muted)]">{failed}</p>}
         {suspended && <p role="status" className="my-2 text-xs text-amber-500">Your chat is suspended. You can read and report, but not send. <Link href="/contact" className="font-semibold">Contact us</Link></p>}
 
         {tab === 'chats' && (

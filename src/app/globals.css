@@ -863,3 +863,11 @@ button:not(:disabled):active, [role="button"]:active { opacity: 0.75; }
 
 /* group chat: softer bubbles */
 .group-room .bub-in { background: var(--bg-secondary); border-color: transparent; }
+
+/* Holding a chat: the preview grows out of the picture, its choices slide up */
+@media (prefers-reduced-motion: no-preference) {
+  .peek-pop { animation: peek-pop .22s cubic-bezier(.2, 1.25, .4, 1); transform-origin: 8% 0; }
+  .sheet-up { animation: sheet-up .2s ease-out; }
+}
+@keyframes peek-pop { from { transform: scale(.6); opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }

@@ -224,7 +224,7 @@ export default function ProfilePage() {
       {referralLink && (
         <div className="mb-8 p-4 rounded-2xl bg-gradient-to-r from-[var(--gradient-start)]/10 to-[var(--gradient-end)]/10 border border-[var(--primary)]/20 flex items-center justify-between gap-4 flex-wrap">
           <div>
-            <p className="text-sm font-semibold text-[var(--text)]">🎁 Invite friends, earn rewards</p>
+            <p className="text-sm font-semibold text-[var(--text)]">🎁 Invite friends, climb the tiers</p>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">Your referral link: <code className="text-[var(--primary)]">{referralLink}</code></p>
           </div>
           <button

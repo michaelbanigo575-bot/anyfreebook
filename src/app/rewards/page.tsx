@@ -1,6 +1,6 @@
 'use client';
 
-import { ReferralSystem } from '@/components/ReferralSystem';
+import { ReferralSystem, TIERS } from '@/components/ReferralSystem';
 import { ReadingChallenge } from '@/components/ReadingChallenge';
 import { SavingsBadge } from '@/components/SavingsShareCard';
 
@@ -30,29 +30,15 @@ export default function RewardsPage() {
           <ReadingChallenge />
         </div>
 
-        {/* Leaderboard */}
+        {/* Tiers: the real levels, nothing invented */}
         <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6">
-          <h3 className="text-lg font-bold text-[var(--text)] mb-4">🏆 Top Sharers This Month</h3>
+          <h3 className="text-lg font-bold text-[var(--text)] mb-1">Your tiers</h3>
+          <p className="text-xs text-[var(--text-muted)] mb-4">Each friend who joins with your link counts toward your tier. Your own count is shown above.</p>
           <div className="space-y-3">
-            {[
-              { name: 'Amara O.', referrals: 142, country: '🇳🇬', savings: '$4,260' },
-              { name: 'James K.', referrals: 98, country: '🇰🇪', savings: '$2,940' },
-              { name: 'Priya S.', referrals: 87, country: '🇮🇳', savings: '$2,610' },
-              { name: 'Carlos M.', referrals: 73, country: '🇧🇷', savings: '$2,190' },
-              { name: 'Sarah L.', referrals: 65, country: '🇺🇸', savings: '$1,950' },
-            ].map((user, i) => (
-              <div key={i} className="flex items-center gap-3 py-2">
-                <span className="text-lg font-bold text-[var(--text-muted)] w-6">{i + 1}</span>
-                <div className="w-8 h-8 rounded-full accent-gradient flex items-center justify-center text-xs font-bold">
-                  {user.name[0]}
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-[var(--text)]">{user.country} {user.name}</p>
-                  <p className="text-xs text-[var(--text-muted)]">{user.referrals} referrals · {user.savings} saved</p>
-                </div>
-                {i === 0 && <span className="text-xl">🥇</span>}
-                {i === 1 && <span className="text-xl">🥈</span>}
-                {i === 2 && <span className="text-xl">🥉</span>}
+            {Object.values(TIERS).map(t => (
+              <div key={t.label} className="flex items-center gap-3 py-1">
+                <span className={`px-3 py-1 rounded-full ${t.bg} ${t.color} text-xs font-bold whitespace-nowrap`}>{t.label}</span>
+                <span className="text-sm text-[var(--text-secondary)]">{t.min === 0 ? 'Where everyone starts' : `${t.min} friends joined`}</span>
               </div>
             ))}
           </div>

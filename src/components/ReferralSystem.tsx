@@ -5,7 +5,7 @@ import { useAuth } from './AuthProvider';
 import { createClient } from '@/lib/supabase/client';
 import { CATALOGUE } from '@/lib/catalogueStats';
 
-const TIERS = {
+export const TIERS = {
   reader: { label: 'Reader', min: 0, color: 'text-gray-600', bg: 'bg-gray-100', next: 'advocate', nextAt: 5 },
   advocate: { label: 'Book Advocate', min: 5, color: 'text-blue-600', bg: 'bg-blue-100', next: 'ambassador', nextAt: 25 },
   ambassador: { label: 'Ambassador', min: 25, color: 'text-purple-600', bg: 'bg-purple-100', next: 'champion', nextAt: 100 },
@@ -52,7 +52,7 @@ export function ReferralSystem() {
     return (
       <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
         <div className="accent-gradient px-6 py-5 ">
-          <h3 className="text-lg font-bold">Spread the word, earn rewards</h3>
+          <h3 className="text-lg font-bold">Share the books you love</h3>
           <p className="text-sm opacity-90 mt-1">Share free books with friends and level up</p>
         </div>
         <div className="p-6 text-center">
@@ -98,7 +98,7 @@ export function ReferralSystem() {
     <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
       {/* Header */}
       <div className="accent-gradient px-6 py-5 ">
-        <h3 className="text-lg font-bold">Spread the word, earn rewards</h3>
+        <h3 className="text-lg font-bold">Share the books you love</h3>
         <p className="text-sm opacity-90 mt-1">Share free books with friends and level up</p>
       </div>
 

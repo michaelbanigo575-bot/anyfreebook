@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin/guard';
+import { safeEqual } from '@/lib/cronAuth';
 import { resolveApiKey } from '@/lib/apiKeys';
 import { REDDIT_TARGETS } from '@/lib/reddit/targets';
 import { scoreIntent, MAX_AGE_HOURS } from '@/lib/reddit/discovery';
@@ -31,7 +32,7 @@ export async function POST(request: NextRequest) {
   const secret = process.env.REDDIT_INGEST_SECRET || process.env.CRON_SECRET;
   const headerSecret = request.headers.get('x-ingest-secret');
 
-  let authorised = (Boolean(secret) && headerSecret === secret) || (await requireAdmin()) !== null;
+  let authorised = (Boolean(secret) && safeEqual(headerSecret ?? '', secret as string)) || (await requireAdmin()) !== null;
 
   if (!authorised) {
     const key = await resolveApiKey(request);

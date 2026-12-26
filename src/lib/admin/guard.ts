@@ -16,7 +16,8 @@ export function isAdminEmail(email: string | null | undefined): boolean {
 export async function requireAdminIdentity(): Promise<{ email: string; id: string } | null> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user?.email || !isAdminEmail(user.email)) return null;
+  // the email must be confirmed, so nobody can pass as the owner with an address they only typed in
+  if (!user?.email || !user.email_confirmed_at || !isAdminEmail(user.email)) return null;
   return { email: user.email, id: user.id };
 }
 

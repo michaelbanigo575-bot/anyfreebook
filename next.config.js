@@ -28,6 +28,9 @@ const nextConfig = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           // Camera/mic/screen-share stay available to our own classroom pages
+          // Enforced now: no plugins, no rewritten base address, no framing by other sites.
+          // These four break nothing. The broad script rules below stay report-only.
+          { key: 'Content-Security-Policy', value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'" },
           // Report-only for now: it only logs what a stricter policy would block, so nothing can break
           {
             key: 'Content-Security-Policy-Report-Only',
@@ -48,7 +51,7 @@ const nextConfig = {
               'report-uri /api/csp-report',
             ].join('; '),
           },
-          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), display-capture=(self), geolocation=()' },
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), interest-cohort=()' },
         ],
       },
     ];

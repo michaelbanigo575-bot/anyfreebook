@@ -31,7 +31,7 @@ const chip = 'min-h-[32px] rounded-full px-3 text-xs font-semibold whitespace-no
  * Students follow along, or switch "Following teacher" off to open other items themselves.
  * `video` is the class's video area: shown small over the material, beside it, or alone.
  */
-export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [], video, live = true, openSignal = 0, phone = false, miniVideo }: {
+export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [], video, live = true, openSignal = 0, phone = false, miniVideo, onReading }: {
   classroomId: string; isHost: boolean;
   shared: Shared | null; onShare: (item: Shared | null) => Promise<void>;
   books?: HostBook[]; video: ReactNode;
@@ -43,6 +43,7 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
   phone?: boolean;
   /** The picture inside that tile. */
   miniVideo?: ReactNode;
+  onReading?: (reading: boolean) => void;
 }) {
   const [items, setItems] = useState<Material[]>([]);
   const [follow, setFollow] = useState(true);
@@ -177,6 +178,9 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
         </div>
       );
 
+  const reading = !!current;
+  useEffect(() => { onReading?.(reading); }, [reading]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (phone) {
     const sorted = [...items].sort((a, b) => Number(groupOf(b) === 'book') - Number(groupOf(a) === 'book'));
     const row = 'flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm hover:bg-white/10';
@@ -192,7 +196,7 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
         ) : (
           <div className="absolute inset-0">
             {video}
-            {live && !shared && <p className="pointer-events-none absolute inset-x-0 top-2 z-10 mx-auto w-fit max-w-[70%] rounded-full bg-black/60 px-3 py-1 text-center text-[11px] text-white/80">{isHost ? 'Tap the shelf to show a book or the whiteboard.' : 'The teacher has not shown a book yet. Tap the shelf to open one yourself.'}</p>}
+            {live && !shared && <p style={{ top: 'calc(env(safe-area-inset-top) + 58px)' }} className="pointer-events-none absolute inset-x-0 z-10 mx-auto w-fit max-w-[70%] rounded-full bg-black/60 px-3 py-1 text-center text-[11px] text-white/80">{isHost ? 'Tap the shelf to show a book or the whiteboard.' : 'The teacher has not shown a book yet. Tap the shelf to open one yourself.'}</p>}
           </div>
         )}
 

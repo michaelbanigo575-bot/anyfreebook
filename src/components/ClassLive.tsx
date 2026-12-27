@@ -51,6 +51,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
     recent: { id: string; name: string; body: string }[];
     /** Full screen: the top and bottom bars hide so the book or board gets the whole page. */
     immersive: boolean; setImmersive: (on: boolean) => void;
+    setReading?: (on: boolean) => void; total?: number;
   };
 }) {
   const [v, setV] = useState<View | null>(null);
@@ -96,6 +97,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
   // when the connection drops: try again by itself a few times, then offer a button (no page reload needed)
   const [attempt, setAttempt] = useState(0);
   const [tryN, setTryN] = useState(0);
+  const [reading, setReading] = useState(false);   // a book, file or board is on the stage
   // phones: comments sit over the class, fading towards the top; scroll up to read earlier ones
   const floating = phone?.recent ?? [];
   const feed = useRef<HTMLDivElement>(null);
@@ -229,11 +231,12 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
     const bigInitial = <span className="absolute inset-0 flex items-center justify-center text-6xl font-bold text-white/80">{(hostP?.name.trim()[0] || '?').toUpperCase()}</span>;
     const others = people.filter(p => p.id !== hostP?.id);
     const lift = phone.immersive ? '8px' : 'calc(56px + env(safe-area-inset-bottom) + 8px)';
-    const gold = 'border-[#E8C46A] bg-[#2a2110] !text-[#F4D58D] shadow-[0_0_10px_rgba(232,196,106,.55)]';
+    const gold = 'border border-[#E8C46A] bg-[#2a2110] !text-[#F4D58D]';
+    const cinema = !reading && !phone.immersive;
     const ibtn = (name: IconName, label: string, click: () => void, o: { on?: boolean; dot?: boolean; count?: number; tone?: string } = {}) => (
       <button type="button" onClick={click} aria-label={label} aria-pressed={o.on} className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center">
-        <span className={`flex h-[34px] w-[34px] items-center justify-center rounded-full border text-white transition-transform active:scale-90 ${o.tone ?? (o.on ? 'border-[#fff3a0] bg-[#FFE600] !text-black shadow-[0_0_0_3px_rgba(255,230,0,.28)]' : 'border-white/25 bg-[#121216]/80')}`}><Icon name={name} size={17} /></span>
-        {o.count ? <span className="absolute right-0 top-0.5 min-w-[16px] rounded-full bg-[#FE2C55] px-1 text-center text-[10px] font-semibold leading-4 text-white ring-1 ring-black">{o.count}</span>
+        <span className={`flex h-[38px] w-[38px] items-center justify-center rounded-full text-white transition-transform active:scale-90 ${o.tone ?? (o.on ? 'bg-white !text-black' : reading ? 'bg-[#121216]/75' : '[filter:drop-shadow(0_1px_3px_rgba(0,0,0,.9))]')}`}><Icon name={name} size={21} /></span>
+        {o.count ? <span className="absolute right-0 top-0.5 min-w-[16px] rounded-full bg-[#e6d3a3] px-1 text-center text-[10px] font-semibold leading-4 text-[#1a1710]">{o.count}</span>
           : o.dot ? <span aria-label="New messages" className="absolute right-1 top-1.5 h-2.5 w-2.5 rounded-full bg-[#FE2C55] ring-1 ring-black" /> : null}
       </button>
     );
@@ -265,15 +268,14 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
             )}
           </div>
         ) : (
-          <ClassMaterials phone miniVideo={mini} classroomId={classroomId} isHost={isHost} shared={materials.shared} onShare={materials.onShare} books={materials.books} openSignal={shelfSignal} video={
+          <ClassMaterials phone onReading={on => { setReading(on); phone.setReading?.(on); }} miniVideo={mini} classroomId={classroomId} isHost={isHost} shared={materials.shared} onShare={materials.onShare} books={materials.books} openSignal={shelfSignal} video={
             <>
               {/* before anything is shown the lecturer fills the screen; other people on stage wait in a thin column */}
               <div className="absolute inset-0 bg-black">
                 {stream ? <MiniVideo key={stream.id} stream={stream} mirror={!shot && !!hostP?.isMe} contain={!!shot} fallback={bigInitial} /> : bigInitial}
               </div>
-              {hostP && <span className="pointer-events-none absolute bottom-[4.25rem] left-2 z-10 max-w-[60%] truncate rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>{hostP.isMe ? 'You' : hostP.name}{hostP.isHost ? ' · host' : ''}</span>}
               {others.length > 0 && (
-                <div className="absolute left-2 top-10 z-10 flex max-h-[62%] w-24 flex-col gap-2 overflow-y-auto">
+                <div style={{ top: 'calc(env(safe-area-inset-top) + 96px)' }} className="absolute left-2 z-10 flex max-h-[46%] w-24 flex-col gap-2 overflow-y-auto">
                   {others.map(p => <Tile key={p.id} p={p} v={v!} me={mine} menu={menu} setMenu={setMenu} act={(id, a) => void engine.current?.moderate(id, a)} live={v!.state === 'live'} />)}
                 </div>
               )}
@@ -293,6 +295,10 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
           {hearts.map(h => <span key={h.id} className="heart-float absolute bottom-0 text-2xl" style={{ left: 0, ['--drift' as string]: `${h.x}px`, color: h.c }}>♥</span>)}
         </div>
 
+        {!over && (phone.total ?? 0) > 30 && (
+          <button type="button" onClick={phone.openChat} className="absolute right-2 z-20 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white/90" style={{ bottom: lift }}>{phone.total!.toLocaleString()} comments</button>
+        )}
+
         {floating.length > 0 && (
           <div ref={feed} aria-label="Comments" onScroll={e => { const el = e.currentTarget; readingBack.current = el.scrollHeight - el.scrollTop - el.clientHeight > 24; }}
             className="scrollbar-none absolute left-2 z-20 max-h-[30%] w-[68%] overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_60%)]" style={{ bottom: lift }}>
@@ -304,7 +310,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
 
         {!over && ready && (
           <>
-            <div className="absolute right-0 top-12 z-30 flex flex-col">
+            <div className="absolute right-1 z-30 flex flex-col gap-0.5" style={{ top: cinema ? 'calc(env(safe-area-inset-top) + 58px)' : '48px' }}>
               {(v!.onStage || isHost) && ibtn(v!.mic ? 'mic' : 'micOff', v!.mic ? 'Mute microphone' : 'Unmute microphone', () => engine.current?.setMic(!v!.mic), { on: !v!.mic })}
               {(v!.onStage || isHost) && ibtn(v!.cam ? 'video' : 'videoOff', v!.cam ? 'Turn camera off' : 'Turn camera on', () => v!.hostCamOffMe ? alert('The host switched your camera off.') : void engine.current?.setCamera(!v!.cam), { on: v!.cam })}
               {ibtn('folder', isHost ? 'Show a book or the whiteboard' : 'Books and whiteboard', () => setShelfSignal(n => n + 1))}
@@ -312,7 +318,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
               {isHost && ibtn('users', 'Everyone in the class', () => setPeopleOpen(o => !o), { on: peopleOpen })}
               {!isHost && !v!.onStage && signedIn && ibtn('hand', hand ? 'Lower hand' : 'Raise hand to ask to speak', () => void raise(!hand), { on: hand })}
               {!isHost && v!.onStage && ibtn('close', 'Step down from the stage', () => void engine.current?.unspeak())}
-              {ibtn('heart', 'Send a heart', sendHeart, { tone: 'border-[#FE2C55]/70 bg-[#2a1018] !text-[#FF6B88]' })}
+              {ibtn('heart', 'Send a heart', sendHeart)}
               {ibtn('comment', 'Open class chat', phone.openChat, { dot: phone.unread })}
               {ibtn(phone.immersive ? 'minimise' : 'expand', phone.immersive ? 'Show the bars again' : 'Full screen', () => { setHonours(false); phone.setImmersive(!phone.immersive); }, { on: phone.immersive })}
               {ibtn('layout', 'More options', () => setMore(true), { on: more })}
@@ -337,12 +343,12 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
           </>
         )}
 
-        {!phone.immersive && <div className="absolute inset-x-0 bottom-0 z-30 flex items-center gap-1 bg-black px-2" style={{ height: 'calc(56px + env(safe-area-inset-bottom))', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        {!phone.immersive && <div className={`absolute inset-x-0 bottom-0 z-30 flex items-center gap-1 px-2 ${reading ? 'bg-black' : 'bg-gradient-to-t from-black/85 to-transparent'}`} style={{ height: 'calc(56px + env(safe-area-inset-bottom))', paddingBottom: 'env(safe-area-inset-bottom)' }}>
           {!isHost && honoursReady && ibtn('sparkles', 'Confer an honour', () => setHonours(o => !o), { tone: gold })}
           {phone.canChat ? (
             <>
               <input value={phone.draft} onChange={e => phone.setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') phone.send(); }} placeholder="Add a comment…" maxLength={500} aria-label="Add a comment"
-                className="min-h-[44px] min-w-0 flex-1 rounded-full bg-[#1F1F22] px-4 text-[16px] text-white outline-none placeholder:text-white/45 focus:ring-1 focus:ring-[var(--primary)]" />
+                className="min-h-[44px] min-w-0 flex-1 rounded-full bg-white/10 px-4 text-[16px] text-white outline-none placeholder:text-white/45 focus:ring-1 focus:ring-[var(--primary)]" />
               {phone.draft.trim() && ibtn('send', 'Send comment', phone.send, { on: true })}
             </>
           ) : (

@@ -13,11 +13,12 @@ import { pagesToPdf } from '@/lib/class/boardPdf';
  */
 export { BOARD_URL } from './boardUrl';
 
-type Tool = 'move' | 'pen' | 'hl' | 'laser' | 'erase' | 'line' | 'arrow' | 'box' | 'oval' | 'tri' | 'text' | 'img';
+type Tool = 'move' | 'pen' | 'hl' | 'laser' | 'erase' | 'line' | 'arrow' | 'box' | 'oval' | 'tri' | 'diamond' | 'star' | 'text' | 'img';
 type Bg = 'plain' | 'lined' | 'grid' | 'dots' | 'graph' | 'music' | 'chalk';
 const BGS: Bg[] = ['plain', 'lined', 'grid', 'dots', 'graph', 'music', 'chalk'];
 interface Stroke { id: string; tool: Tool; color: string; w: number; pts: number[]; text?: string; fill?: boolean; src?: string }
-interface Board { pages: Stroke[][]; page: number; bg: Bg }
+interface Board { pages: Stroke[][]; page: number; bg: Bg; paper?: string }
+const SHAPES = ['box', 'oval', 'tri', 'diamond', 'star'];
 
 const W = 1600, H = 1200;
 const COLORS = ['#111111', '#E5484D', '#1A6DF5', '#30A46C', '#F76B15', '#8E4EC6', '#D6409F', '#8B5E34'];
@@ -54,8 +55,8 @@ async function shrink(file: File): Promise<{ src: string; ratio: number }> {
 const uid = () => Math.random().toString(36).slice(2, 10);
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
-function drawBg(ctx: CanvasRenderingContext2D, bg: Bg) {
-  ctx.fillStyle = bg === 'chalk' ? '#1F3A2E' : '#FFFFFF';
+function drawBg(ctx: CanvasRenderingContext2D, bg: Bg, paper?: string) {
+  ctx.fillStyle = paper || (bg === 'chalk' ? '#1F3A2E' : '#FFFFFF');
   ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = bg === 'chalk' ? 'rgba(255,255,255,.06)' : '#E4E6EB';
   ctx.lineWidth = 2;
@@ -86,9 +87,14 @@ function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke) {
   } else if (s.tool === 'box' && p.length >= 4) {
     if (s.fill) { ctx.globalAlpha = 0.25; ctx.fillRect(p[0], p[1], p[2] - p[0], p[3] - p[1]); ctx.globalAlpha = 1; }
     ctx.strokeRect(p[0], p[1], p[2] - p[0], p[3] - p[1]);
-  } else if ((s.tool === 'oval' || s.tool === 'tri') && p.length >= 4) {
+  } else if (['oval', 'tri', 'diamond', 'star'].includes(s.tool) && p.length >= 4) {
     ctx.beginPath();
-    if (s.tool === 'oval') ctx.ellipse((p[0] + p[2]) / 2, (p[1] + p[3]) / 2, Math.abs(p[2] - p[0]) / 2, Math.abs(p[3] - p[1]) / 2, 0, 0, Math.PI * 2);
+    const cx = (p[0] + p[2]) / 2, cy = (p[1] + p[3]) / 2;
+    if (s.tool === 'diamond') { ctx.moveTo(cx, p[1]); ctx.lineTo(p[2], cy); ctx.lineTo(cx, p[3]); ctx.lineTo(p[0], cy); ctx.closePath(); }
+    else if (s.tool === 'star') {
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? 0.42 : 1; ctx.lineTo(cx + k * (p[2] - p[0]) / 2 * Math.cos(a), cy + k * (p[3] - p[1]) / 2 * Math.sin(a)); }
+      ctx.closePath();
+    } else if (s.tool === 'oval') ctx.ellipse((p[0] + p[2]) / 2, (p[1] + p[3]) / 2, Math.abs(p[2] - p[0]) / 2, Math.abs(p[3] - p[1]) / 2, 0, 0, Math.PI * 2);
     else { ctx.moveTo((p[0] + p[2]) / 2, p[1]); ctx.lineTo(p[2], p[3]); ctx.lineTo(p[0], p[3]); ctx.closePath(); }
     if (s.fill) { ctx.globalAlpha = 0.25; ctx.fill(); ctx.globalAlpha = 1; }
     ctx.stroke();
@@ -111,9 +117,17 @@ function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke) {
   ctx.restore();
 }
 
+/** The box around a thing on the board, in board units (0 to 1). */
+function bounds(s: Stroke) {
+  const xs = s.pts.filter((_, i) => !(i % 2)), ys = s.pts.filter((_, i) => i % 2);
+  const tw = s.tool === 'text' ? Math.max(...(s.text || '').split('\n').map(l => l.length)) * s.w * 5 / W : 0;
+  const th = s.tool === 'text' ? (s.text || '').split('\n').length * s.w * 11 / H : 0;
+  return { x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs) + tw, y2: Math.max(...ys) + th };
+}
+
 function near(s: Stroke, x: number, y: number) {
   const p = s.pts, R = 0.03;
-  if (['box', 'oval', 'tri', 'img'].includes(s.tool) && p.length >= 4) return x >= Math.min(p[0], p[2]) - 0.02 && x <= Math.max(p[0], p[2]) + 0.02 && y >= Math.min(p[1], p[3]) - 0.02 && y <= Math.max(p[1], p[3]) + 0.02;
+  if ((SHAPES.includes(s.tool) || s.tool === 'img') && p.length >= 4) return x >= Math.min(p[0], p[2]) - 0.02 && x <= Math.max(p[0], p[2]) + 0.02 && y >= Math.min(p[1], p[3]) - 0.02 && y <= Math.max(p[1], p[3]) + 0.02;
   if (s.tool === 'text') {
     const lines = (s.text || '').split('\n');
     const w = Math.max(...lines.map(l => l.length)) * s.w * 5 / W, h = lines.length * s.w * 11 / H;
@@ -135,6 +149,8 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
   const [tool, setTool] = useState<Tool>('pen');
   const [color, setColor] = useState(0);
   const [size, setSize] = useState(4);
+  const [custom, setCustom] = useState<string | null>(null);
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [tools, setTools] = useState(false);
   const [fill, setFill] = useState(false);
   const [full, setFull] = useState(false);
@@ -142,7 +158,7 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
   const [laser, setLaser] = useState<{ x: number; y: number } | null>(null);
   const [loaded, setLoaded] = useState(0);
   const [history, setHistory] = useState<{ undo: { page: number; strokes: Stroke[] }[]; redo: { page: number; strokes: Stroke[] }[] }>({ undo: [], redo: [] });
-  const grab = useRef<{ x: number; y: number; stroke: Stroke } | null>(null);
+  const grab = useRef<{ x: number; y: number; stroke: Stroke; resize?: boolean } | null>(null);
   const laserOff = useRef<ReturnType<typeof setTimeout> | null>(null);
   const photo = useRef<HTMLInputElement>(null);
   const [zoom, setZoom] = useState({ s: 1, x: 0, y: 0 });
@@ -174,7 +190,7 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
     flush();
   }, [send]);
   const sendAll = useCallback((b: Board) => {
-    send('meta', { page: b.page, bg: b.bg, count: b.pages.length });
+    send('meta', { page: b.page, bg: b.bg, paper: b.paper, count: b.pages.length });
     b.pages.forEach((strokes, i) => sendPage(i, strokes));
   }, [send, sendPage]);
 
@@ -206,9 +222,9 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
         return { ...b, pages };
       };
       ch.on('broadcast', { event: 'meta' }, ({ payload }) => {
-        const m = payload as { page: number; bg: Bg; count: number };
+        const m = payload as { page: number; bg: Bg; paper?: string; count: number };
         setDraft(null);
-        setBoard(b => ({ page: m.page, bg: m.bg, pages: Array.from({ length: Math.min(20, m.count) }, (_, i) => b.pages[i] ?? []) }));
+        setBoard(b => ({ page: m.page, bg: m.bg, paper: m.paper, pages: Array.from({ length: Math.min(20, m.count) }, (_, i) => b.pages[i] ?? []) }));
       })
         .on('broadcast', { event: 'chunk' }, ({ payload }) => {
           const { page, strokes, reset } = payload as { page: number; strokes: Stroke[]; reset: boolean };
@@ -234,24 +250,27 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
   }, [board, classroomId, isHost]);
 
   // paper and page changes
-  const setAndShare = (next: Board) => { setBoard(next); setSelected(null); send('meta', { page: next.page, bg: next.bg, count: next.pages.length }); };
+  const setAndShare = (next: Board) => { setBoard(next); setSelected(null); send('meta', { page: next.page, bg: next.bg, paper: next.paper, count: next.pages.length }); };
 
   /* ----- drawing the canvas ----- */
   useEffect(() => { repaint = () => setLoaded(n => n + 1); return () => { repaint = () => {}; }; }, []);
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d');
     if (!ctx) return;
-    drawBg(ctx, board.bg);
+    drawBg(ctx, board.bg, board.paper);
     const list = board.pages[board.page] || [];
     // a stroke being dragged is drawn once, where the finger is, and keeps its place in the pile
     list.forEach(s => drawStroke(ctx, draft?.id === s.id ? draft : s));
     if (draft && !list.some(s => s.id === draft.id)) drawStroke(ctx, draft);
     const sel = list.find(s => s.id === selected);
     if (sel) {
-      const pts = (draft?.id === sel.id ? draft : sel).pts;
-      const xs = pts.filter((_, i) => !(i % 2)).map(v => v * W), ys = pts.filter((_, i) => i % 2).map(v => v * H);
+      const r = bounds(draft?.id === sel.id ? draft : sel);
       ctx.save(); ctx.setLineDash([14, 10]); ctx.lineWidth = 4; ctx.strokeStyle = '#1A6DF5';
-      ctx.strokeRect(Math.min(...xs) - 14, Math.min(...ys) - 14, Math.max(...xs) - Math.min(...xs) + 28 + (sel.tool === 'text' ? sel.w * 30 : 0), Math.max(...ys) - Math.min(...ys) + 28 + (sel.tool === 'text' ? sel.w * 11 : 0));
+      ctx.strokeRect(r.x1 * W - 14, r.y1 * H - 14, (r.x2 - r.x1) * W + 28, (r.y2 - r.y1) * H + 28);
+      ctx.setLineDash([]); ctx.fillStyle = '#1A6DF5';
+      ctx.beginPath(); ctx.arc(r.x2 * W + 14, r.y2 * H + 14, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.beginPath();
+      ctx.moveTo(r.x2 * W, r.y2 * H + 14); ctx.lineTo(r.x2 * W + 28, r.y2 * H + 14); ctx.moveTo(r.x2 * W + 14, r.y2 * H); ctx.lineTo(r.x2 * W + 14, r.y2 * H + 28); ctx.stroke();
       ctx.restore();
     }
   }, [board, draft, selected, loaded]);
@@ -262,6 +281,7 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
     return [r3(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))), r3(Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)))];
   };
   const palette = board.bg === 'chalk' ? CHALK : COLORS;
+  const ink = custom ?? palette[color % palette.length];
 
   /** Every change to a page goes through here, so it can be undone and everyone gets it. */
   const change = (strokes: Stroke[], tell?: () => void) => {
@@ -279,7 +299,16 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
   const down = (e: React.PointerEvent) => {
     if (!isHost || e.pointerType === 'touch' && pinch.current) return;
     const [x, y] = at(e);
+    // a tap on the board while the tools are open only closes them
+    if (tools) { setTools(false); return; }
     const strokes = board.pages[board.page];
+    const picked = tool === 'move' ? strokes.find(s => s.id === selected) : undefined;
+    if (picked) {
+      const r = bounds(picked);
+      if (Math.hypot(x - r.x2 - 14 / W, (y - r.y2 - 14 / H) * 0.75) < 0.05) {
+        (e.target as HTMLElement).setPointerCapture(e.pointerId); grab.current = { x, y, stroke: picked, resize: true }; return;
+      }
+    }
     if (tool === 'erase' || tool === 'move') {
       const hit = [...strokes].reverse().find(s => near(s, x, y));
       if (tool === 'erase') { if (hit) change(strokes.filter(s => s.id !== hit.id)); return; }
@@ -294,16 +323,26 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
     }
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     if (tool === 'laser') { drawing.current = { id: 'laser', tool, color: '', w: 0, pts: [x, y] }; showLaser({ x, y }); send('laser', { x, y }); return; }
-    drawing.current = { id: uid(), tool, color: palette[color % palette.length], w: size, pts: [x, y], ...(fill && ['box', 'oval', 'tri'].includes(tool) ? { fill: true } : {}) };
+    drawing.current = { id: uid(), tool, color: ink, w: size, pts: [x, y], ...(fill && SHAPES.includes(tool) ? { fill: true } : {}) };
     setDraft(drawing.current);
+    // holding still on something picks it up, ready to move or change
+    const under = [...strokes].reverse().find(s => near(s, x, y));
+    if (under) hold.current = setTimeout(() => { drawing.current = null; setDraft(null); send('draft', { stroke: null }); setTool('move'); setSelected(under.id); grab.current = { x, y, stroke: under }; }, 500);
   };
   const move = (e: React.PointerEvent) => {
     const g = grab.current, s = drawing.current;
     if (!g && !s) return;
     const [x, y] = at(e);
+    const start = s?.pts;
+    if (hold.current && start && Math.hypot(x - start[0], y - start[1]) > 0.012) { clearTimeout(hold.current); hold.current = null; }
     const now = Date.now(), due = now - lastSent.current > 80;
     if (g) {
-      const stroke = { ...g.stroke, pts: g.stroke.pts.map((v, i) => r3(v + (i % 2 ? y - g.y : x - g.x))) };
+      let stroke = { ...g.stroke, pts: g.stroke.pts.map((v, i) => r3(v + (i % 2 ? y - g.y : x - g.x))) };
+      if (g.resize) {
+        const r = bounds(g.stroke);
+        const k = Math.max(0.15, Math.min(8, Math.hypot(x - r.x1, y - r.y1) / Math.max(0.02, Math.hypot(g.x - r.x1, g.y - r.y1))));
+        stroke = { ...g.stroke, pts: g.stroke.pts.map((v, i) => r3((i % 2 ? r.y1 : r.x1) + (v - (i % 2 ? r.y1 : r.x1)) * k)), ...(g.stroke.tool === 'text' ? { w: Math.max(1, Math.round(g.stroke.w * k * 10) / 10) } : {}) };
+      }
       setDraft(stroke);
       if (due) { lastSent.current = now; send('draft', { stroke }); }
       return;
@@ -314,6 +353,7 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
     if (due) { lastSent.current = now; send('draft', { stroke: s }); }
   };
   const up = () => {
+    if (hold.current) { clearTimeout(hold.current); hold.current = null; }
     const s = drawing.current;
     drawing.current = null;
     if (grab.current) {
@@ -326,7 +366,7 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
 
   const placeText = () => {
     const t = typing; setTyping(null);
-    if (t?.value.trim()) commit({ id: uid(), tool: 'text', color: palette[color], w: size, pts: [t.x, t.y], text: t.value.trim().slice(0, 300) });
+    if (t?.value.trim()) commit({ id: uid(), tool: 'text', color: ink, w: size, pts: [t.x, t.y], text: t.value.trim().slice(0, 300) });
   };
   const step = (from: 'undo' | 'redo') => {
     const last = history[from].at(-1);
@@ -337,7 +377,7 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
     setHistory({ ...history, [from]: history[from].slice(0, -1), [to]: [...history[to], { page: last.page, strokes: b.pages[last.page] }] });
     const next = { ...b, page: last.page, pages: b.pages.map((p, i) => (i === last.page ? last.strokes : p)) };
     boardRef.current = next; setBoard(next); setSelected(null);
-    send('meta', { page: next.page, bg: next.bg, count: next.pages.length });
+    send('meta', { page: next.page, bg: next.bg, paper: next.paper, count: next.pages.length });
     sendPage(last.page, last.strokes);
   };
   const clear = () => { if (confirm('Clear this page of the board? You can undo it.')) { setSelected(null); change([]); } };
@@ -348,10 +388,11 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
   const duplicatePage = () => { const p = board.pages; if (p.length < 20) reshape([...p.slice(0, board.page + 1), p[board.page].map(s => ({ ...s, id: uid() })), ...p.slice(board.page + 1)], board.page + 1); };
   const deletePage = () => { if (board.pages.length > 1 && confirm('Delete this page?')) reshape(board.pages.filter((_, i) => i !== board.page), Math.max(0, board.page - 1)); };
 
-  const onSelected = (what: 'delete' | 'copy') => {
+  const onSelected = (what: 'delete' | 'copy' | 'front' | 'back') => {
     const list = board.pages[board.page], s = list.find(x => x.id === selected);
     if (!s) return;
     if (what === 'delete') { change(list.filter(x => x.id !== s.id)); setSelected(null); return; }
+    if (what === 'front' || what === 'back') { const rest = list.filter(x => x.id !== s.id); change(what === 'front' ? [...rest, s] : [s, ...rest]); return; }
     const twin = { ...s, id: uid(), pts: s.pts.map(v => r3(v + 0.03)) };
     commit(twin); setSelected(twin.id);
   };
@@ -409,7 +450,7 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const ctx = c.getContext('2d')!;
-    return board.pages.filter(p => p.length).map(p => { drawBg(ctx, board.bg); p.forEach(s => drawStroke(ctx, s)); return c.toDataURL('image/jpeg', 0.85); });
+    return board.pages.filter(p => p.length).map(p => { drawBg(ctx, board.bg, board.paper); p.forEach(s => drawStroke(ctx, s)); return c.toDataURL('image/jpeg', 0.85); });
   };
   const download = () => {
     const a = document.createElement('a');
@@ -434,7 +475,7 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
   const TOOLS: { t: Tool; icon: string; label: string }[] = [
     { t: 'pen', icon: '✎', label: 'Pen' }, { t: 'hl', icon: '🖍', label: 'Highlighter' }, { t: 'erase', icon: '⌫', label: 'Eraser' }, { t: 'text', icon: 'T', label: 'Text' },
     { t: 'laser', icon: '🔴', label: 'Laser pointer' }, { t: 'move', icon: '✥', label: 'Move or delete' }, { t: 'line', icon: '╱', label: 'Line' },
-    { t: 'arrow', icon: '→', label: 'Arrow' }, { t: 'box', icon: '▭', label: 'Box' }, { t: 'oval', icon: '◯', label: 'Circle' }, { t: 'tri', icon: '△', label: 'Triangle' },
+    { t: 'arrow', icon: '→', label: 'Arrow' }, { t: 'box', icon: '▭', label: 'Box' }, { t: 'oval', icon: '◯', label: 'Circle' }, { t: 'tri', icon: '△', label: 'Triangle' }, { t: 'diamond', icon: '◇', label: 'Diamond' }, { t: 'star', icon: '☆', label: 'Star' },
   ];
   const tb = `${btn} h-11 min-w-[44px] shrink-0`;
   const wide = 'min-h-[40px] flex-1 whitespace-nowrap rounded-lg bg-white/10 px-2 text-xs font-semibold disabled:opacity-30';
@@ -443,27 +484,31 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
     <div className={`flex flex-col overflow-hidden bg-[#2C2C2E] ${full ? 'fixed inset-0 z-[95]' : 'relative rounded-xl'}`} style={{ height: full ? '100dvh' : height }} onKeyDown={keys} tabIndex={-1}>
       {/* the teacher's tools sit above the board, never on top of it; swipe sideways for more */}
       {isHost && (
-        <div className="bg-[#161618] text-white">
+        <div className="absolute inset-x-0 top-0 z-10 bg-[#161618]/85 text-white backdrop-blur-sm">
           <div className="flex items-center gap-1 overflow-x-auto px-1.5 py-1.5" role="toolbar" aria-label="Board tools">
             <button type="button" onClick={() => step('undo')} disabled={!history.undo.length} aria-label="Undo" className={`${tb} bg-white/10 disabled:opacity-30`}>↶</button>
             <button type="button" onClick={() => step('redo')} disabled={!history.redo.length} aria-label="Redo" className={`${tb} bg-white/10 disabled:opacity-30`}>↷</button>
-            <button type="button" onClick={() => setTools(t => !t)} aria-expanded={tools} aria-label="Colours, paper and pages"
-              className={`${tb} ${tools ? 'bg-white' : 'bg-white/10'}`}><span className="h-5 w-5 rounded-full ring-2 ring-white/70" style={{ background: palette[color % palette.length] }} /></button>
+            <button type="button" onClick={() => setTools(t => !t)} aria-expanded={tools} aria-label="Tools, colours and paper"
+              className={`${tb} gap-2 px-3 ${tools ? 'bg-white text-black' : 'bg-white/10'}`}><span className="h-5 w-5 rounded-full ring-2 ring-white/70" style={{ background: ink }} />Tools</button>
             <button type="button" onClick={() => photo.current?.click()} aria-label="Put a picture on the board" title="Picture" className={`${tb} bg-white/10`}>🖼</button>
-            <span className="mx-1 h-6 w-px shrink-0 bg-white/20" />
-            {TOOLS.map(x => (
-              <button key={x.t} type="button" onClick={() => { setTool(x.t); setTyping(null); if (x.t !== 'move') setSelected(null); }} aria-pressed={tool === x.t} aria-label={x.label} title={x.label}
-                className={`${tb} ${tool === x.t ? 'bg-white text-black' : 'bg-white/10'}`}>{x.icon}</button>
-            ))}
             <input ref={photo} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void addPicture(f); }} />
           </div>
           {tools && (
             <div className="max-h-[40dvh] space-y-2 overflow-y-auto border-t border-white/10 px-2 py-2">
+              <div className="grid grid-cols-7 gap-1 sm:grid-cols-[repeat(13,minmax(0,1fr))]">
+                {TOOLS.map(x => (
+                  <button key={x.t} type="button" onClick={() => { setTool(x.t); setTyping(null); setTools(false); if (x.t !== 'move') setSelected(null); }} aria-pressed={tool === x.t} aria-label={x.label} title={x.label}
+                    className={`${btn} h-11 ${tool === x.t ? 'bg-white text-black' : 'bg-white/10'}`}>{x.icon}</button>
+                ))}
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 {palette.map((c, i) => (
-                  <button key={c} type="button" onClick={() => setColor(i)} aria-label={`Colour ${i + 1}`} aria-pressed={color === i}
-                    className={`h-9 w-9 rounded-full ring-2 ${color === i ? 'ring-white' : 'ring-transparent'}`} style={{ background: c }} />
+                  <button key={c} type="button" onClick={() => { setColor(i); setCustom(null); }} aria-label={`Colour ${i + 1}`} aria-pressed={!custom && color === i}
+                    className={`h-9 w-9 rounded-full ring-2 ${!custom && color === i ? 'ring-white' : 'ring-transparent'}`} style={{ background: c }} />
                 ))}
+                <label className={`relative h-9 w-9 rounded-full ring-2 ${custom ? 'ring-white' : 'ring-transparent'}`} style={{ background: 'conic-gradient(#f44,#fd0,#4c4,#0cc,#46f,#c4c,#f44)' }}>
+                  <input type="color" value={ink} onChange={e => setCustom(e.target.value)} aria-label="Any pen colour" className="absolute inset-0 h-full w-full opacity-0" />
+                </label>
               </div>
               <div className="flex items-center gap-2">
                 {[2, 4, 8, 14].map(w => (
@@ -472,9 +517,12 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
                 ))}
                 <button type="button" onClick={() => setFill(f => !f)} aria-pressed={fill} className={`${wide} ${fill ? '!bg-white text-black' : ''}`}>Fill shapes</button>
               </div>
-              <div className="flex gap-1 overflow-x-auto" aria-label="Paper">
+              <div className="flex items-center gap-1 overflow-x-auto" aria-label="Paper">
+                <label className="relative h-9 w-9 shrink-0 rounded-full ring-2 ring-white/60" style={{ background: 'conic-gradient(#f44,#fd0,#4c4,#0cc,#46f,#c4c,#f44)' }}>
+                  <input type="color" value={board.paper ?? '#ffffff'} onChange={e => setAndShare({ ...board, paper: e.target.value })} aria-label="Board colour" className="absolute inset-0 h-full w-full opacity-0" />
+                </label>
                 {BGS.map(bg => (
-                  <button key={bg} type="button" onClick={() => setAndShare({ ...board, bg })} aria-pressed={board.bg === bg}
+                  <button key={bg} type="button" onClick={() => setAndShare({ ...board, bg, paper: undefined })} aria-pressed={board.bg === bg}
                     className={`${wide} capitalize ${board.bg === bg ? '!bg-white text-black' : ''}`}>{bg}</button>
                 ))}
               </div>
@@ -488,6 +536,8 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
           {selected && tool === 'move' && (
             <div className="flex gap-1 px-2 pb-2">
               <button type="button" onClick={() => onSelected('copy')} className={wide}>Duplicate</button>
+              <button type="button" onClick={() => onSelected('front')} className={wide}>To front</button>
+              <button type="button" onClick={() => onSelected('back')} className={wide}>To back</button>
               <button type="button" onClick={() => onSelected('delete')} className={`${wide} !bg-[#E5484D]`}>Delete</button>
               <button type="button" onClick={() => setSelected(null)} className={wide}>Done</button>
             </div>
@@ -495,7 +545,7 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
         </div>
       )}
       {typing && (
-        <div className="bg-[#161618]">
+        <div className="absolute inset-x-0 bottom-14 z-20 bg-[#161618]/90">
         <div className="flex gap-1 overflow-x-auto px-2 pt-1" aria-label="Maths and science symbols">
           {SYMBOLS.map(c => <button key={c} type="button" onClick={() => setTyping({ ...typing, value: typing.value + c })} className="h-9 min-w-[36px] shrink-0 rounded-lg bg-white/10 text-white">{c}</button>)}
         </div>
@@ -522,6 +572,10 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
         </div>
       </div>
 
+      {isHost && tool !== 'pen' && !tools && !typing && (
+        <button type="button" onClick={() => { setTool('pen'); setSelected(null); }} className={`${btn} accent-gradient absolute bottom-14 right-2 z-10 px-3 text-xs shadow-lg`}>✎ Back to pen</button>
+      )}
+
       {/* page switcher */}
       <div className="absolute bottom-2 left-2 flex items-center gap-0.5 rounded-full bg-black/70 p-0.5 text-white">
         <button type="button" onClick={() => goPage(board.page - 1)} disabled={board.page === 0} className={`${btn} disabled:opacity-30`} aria-label="Previous board page">‹</button>
@@ -531,7 +585,7 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
 
       {/* keep a copy */}
       <div className="absolute bottom-2 right-2 flex gap-1">
-        <button type="button" onClick={() => setFull(f => !f)} aria-label={full ? 'Leave full screen' : 'Full screen'} className={`${btn} bg-black/70 text-white`}>{full ? '✕' : '⛶'}</button>
+        <button type="button" onClick={() => setFull(f => !f)} aria-label={full ? 'Leave full screen' : 'Full screen'} className={`${btn} bg-black/70 ${full ? 'px-3 text-xs' : ''} text-white`}>{full ? 'Back to class' : '⛶'}</button>
         {note && <span className="self-center rounded-full bg-black/70 px-3 py-1 text-xs text-white" role="status">{note}</span>}
         {isHost
           ? <button type="button" onClick={() => void save()} className={`${btn} accent-gradient px-3 text-xs`}>Save to materials</button>

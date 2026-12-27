@@ -17,13 +17,14 @@ export async function GET() {
     sb.from('publications').select('id, title').eq('held', true).limit(100),
     sb.from('briefs').select('id, body, media_url').eq('held', true).limit(100),
   ]);
+  type Row = { id: string; title?: string; body?: string; media_url?: string };
   const held = [
-    ...(posts.data || []).map(x => ({ kind: 'post', id: x.id as string, text: x.title as string })),
-    ...(works.data || []).map(x => ({ kind: 'publication', id: x.id as string, text: x.title as string })),
-    ...(briefs.data || []).map(x => ({ kind: 'brief', id: x.id as string, text: (x.body || x.media_url) as string })),
+    ...((posts.data || []) as Row[]).map(x => ({ kind: 'post', id: x.id, text: x.title })),
+    ...((works.data || []) as Row[]).map(x => ({ kind: 'publication', id: x.id, text: x.title })),
+    ...((briefs.data || []) as Row[]).map(x => ({ kind: 'brief', id: x.id, text: x.body || x.media_url })),
   ];
   // once decided, its reports are closed and it leaves this list
-  const open = held.length ? (await sb.from('content_reports').select('ref_id').eq('status', 'open').in('ref_id', held.map(h => h.id))).data || [] : [];
+  const open = (held.length ? (await sb.from('content_reports').select('ref_id').eq('status', 'open').in('ref_id', held.map(h => h.id))).data || [] : []) as { ref_id: string }[];
   return reply({ requests: rows, held: held.filter(h => open.some(o => o.ref_id === h.id)) });
 }
 

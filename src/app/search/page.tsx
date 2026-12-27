@@ -124,7 +124,7 @@ function SearchResults() {
 
   return (
     <div className="content-wrapper py-5">
-      <div className="mb-8 max-w-2xl">
+      <div className="mb-4 md:mb-8 max-w-2xl">
         <h1 className="hidden md:block text-2xl md:text-3xl font-display font-bold text-[var(--text)] mb-6">
           Search 7 million+ free books and papers
         </h1>
@@ -218,7 +218,7 @@ function SearchResults() {
       )}
 
       {results.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-4">
           {results.map((book, i) => (
             <Fragment key={book.id}>
               {i > 0 && i % 8 === 0 && (
@@ -227,9 +227,9 @@ function SearchResults() {
                 </div>
               )}
             <div
-              className={`group overflow-hidden ${cardClass({ padding: '' })}`}
+              className={`result-card group overflow-hidden ${cardClass({ padding: '' })}`}
             >
-              <div className="p-4">
+              <div className="py-3 md:p-4">
                 <div className="flex gap-3">
                   {/* Cover — real image inside the 3D interactive book */}
                   <div className="flex-shrink-0">
@@ -258,7 +258,7 @@ function SearchResults() {
               </div>
 
               {/* Action buttons */}
-              <div className="border-t border-[var(--border-subtle)] px-4 py-2.5 flex items-center gap-2">
+              <div className="pb-3 md:border-t md:border-[var(--border-subtle)] md:px-4 md:py-2.5 flex items-center gap-2">
                 {getReaderTarget(book) && (
                 <button
                   onClick={() => setPreviewBook(book)}

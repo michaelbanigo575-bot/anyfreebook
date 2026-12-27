@@ -41,13 +41,13 @@ export default async function AudiobooksPage() {
 
   return (
     <div className="content-wrapper py-5">
-      <div className="mb-5">
-        <div className="rounded-2xl p-5 md:p-12 bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
-          <span className="text-3xl md:text-5xl block mb-2">🎧</span>
-          <h1 className="text-2xl md:text-4xl font-display font-bold text-[var(--text)]">
+      <div className="mb-4 md:mb-5">
+        <div className="md:rounded-2xl md:p-12 md:bg-[var(--bg-secondary)] md:border md:border-[var(--border-subtle)]">
+          <span className="hidden md:block text-5xl mb-2">🎧</span>
+          <h1 className="text-xl md:text-4xl font-display font-bold text-[var(--text)]">
             Free Audiobooks
           </h1>
-          <p className="mt-1 text-sm md:text-lg text-[var(--text-secondary)] max-w-2xl">
+          <p className="mt-1 text-[13px] line-clamp-2 md:line-clamp-none md:text-lg text-[var(--text-secondary)] max-w-2xl">
             Listen to free public-domain audiobooks from LibriVox and the Internet Archive. Bestsellers, classics, and textbooks — all legal and free to listen to.
           </p>
         </div>

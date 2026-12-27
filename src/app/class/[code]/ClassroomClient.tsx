@@ -12,6 +12,7 @@ import {
 } from '@/lib/classrooms/client';
 import { createClient } from '@/lib/supabase/client';
 import { warmIce } from '@/lib/rtc/engine';
+import { ClassTimer } from '@/components/class/ClassTimer';
 import { ClassLive } from '@/components/ClassLive';
 import { closeSession } from '@/lib/rtc/classSession';
 import { ReadyCheck } from '@/components/class/ReadyCheck';
@@ -175,7 +176,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
     const { error } = await setClassroomStatus(room.id, 'live', room.room_code);
     setBusy(false);
     if (error) { alert(`Could not start the class: ${error}`); return; }
-    setRoom(r => ({ ...r, status: 'live' }));
+    setRoom(r => ({ ...r, status: 'live', started_at: new Date().toISOString() }));
     setJoined(true); // host goes straight into the room
   };
   const endClass = async () => {
@@ -227,7 +228,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
             )}
             <span className="text-xs text-[var(--text-muted)]">
               {room.status === 'live'
-                ? <>👥 <strong className="text-[var(--text)]">{watching}</strong> watching now · {attendance} joined</>
+                ? <>👥 <strong className="text-[var(--text)]">{watching}</strong> watching now · {attendance} joined · <ClassTimer since={room.started_at} /></>
                 : <>👥 {attendance} joined</>}
             </span>
           </div>
@@ -280,7 +281,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
                   <span className="flex items-center gap-1 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold uppercase"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />Live</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{room.title}</p>
-                    <p className="text-[11px] text-white/60">{watching} watching</p>
+                    <p className="text-[11px] text-white/60">{watching} watching<span aria-hidden> · </span><ClassTimer since={room.started_at} /></p>
                   </div>
                   {isHost
                     ? <button type="button" onClick={endClass} disabled={busy} className="min-h-[44px] rounded-full bg-red-600 px-3 text-sm font-semibold">End</button>

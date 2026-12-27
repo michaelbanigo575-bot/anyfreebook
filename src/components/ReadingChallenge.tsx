@@ -81,7 +81,7 @@ export function ReadingChallenge() {
   const visibleChallenges = showAll ? CHALLENGES : CHALLENGES.slice(0, 6);
 
   return (
-    <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
+    <div className="flat-m rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
       <div className="px-4 md:px-6 py-5 border-b border-[var(--border-subtle)]">
         <div className="mb-4 grid grid-cols-3 gap-2 rounded-2xl accent-gradient p-4 text-center">
           <div><p className="text-2xl font-bold">{counts.read}</p><p className="text-[11px] opacity-90">Books read</p></div>

@@ -44,7 +44,7 @@ const SIDE_LINKS = [
   { href: '/creators', label: 'Publish' }, { href: '/a', label: 'My A (soon)' }, { href: '/settings', label: 'Settings' },
 ];
 
-export default async function FeedPage(props: { searchParams?: Promise<{ limit?: string; tab?: string; subject?: string }> }) {
+export default async function FeedPage(props: { searchParams?: Promise<{ limit?: string; tab?: string; subject?: string; by?: string }> }) {
   const searchParams = await props.searchParams;
   // Pagination: ?limit grows by 30 as the reader nears the end (capped at 300)
   const limit = Math.min(300, Math.max(30, parseInt(searchParams?.limit || '30', 10) || 30));
@@ -61,12 +61,16 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
   const visible = feed.items.filter(i => i.kind === 'publication'
     ? !hidden.blocked.has(i.publication.author_id) && !hidden.reported.has(`publication:${i.publication.id}`)
     : !hidden.blocked.has(i.post.author_id) && !hidden.reported.has(`post:${i.post.id}`));
-  const items = tab === 'live' ? []
+  const all = tab === 'live' ? []
     : tab === 'following'
       ? visible.filter(i => followed?.includes(i.kind === 'publication' ? i.publication.author_id : i.post.author_id))
       : tab === 'community' ? visible.filter(i => i.kind === 'post')
       : tab === 'learn' ? visible.filter(i => i.kind === 'post' && i.post.post_type === 'video' && (!subject || i.post.category === subject))
       : visible;
+  const authorOf = (i: (typeof all)[number]) => i.kind === 'publication' ? { id: i.publication.author_id, a: i.publication.author } : { id: i.post.author_id, a: i.post.author };
+  const faces = tab === 'following' ? Array.from(new Map(all.map(authorOf).filter(x => x.id && x.a).map(x => [x.id as string, x.a!.display_name || 'Author'])).entries()) : [];
+  const by = faces.some(([id]) => id === searchParams?.by) ? searchParams!.by! : '';
+  const items = by ? all.filter(i => authorOf(i).id === by) : all;
   const mayHaveMore = (tab === 'foryou' || tab === 'learn') && limit < 300 && feed.items.length >= limit;
 
   // Authors seen in the feed, for the desktop column
@@ -91,16 +95,27 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
         <div className="min-w-0">
           <h1 className="sr-only">Community</h1>
           {(tab === 'foryou' || tab === 'following') && <Briefs />}
+          {faces.length > 0 && (
+            <nav aria-label="Authors you follow" className="scrollbar-none mb-2 flex gap-3 overflow-x-auto py-1">
+              {[['', 'All'] as [string, string], ...faces].map(([id, name]) => (
+                <Link key={id || 'all'} href={id ? `/feed?tab=following&by=${id}` : '/feed?tab=following'} aria-current={by === id ? 'true' : undefined}
+                  className={`flex w-11 flex-shrink-0 flex-col items-center gap-1 text-[10px] ${by === id ? 'font-bold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>
+                  <span className={`flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-secondary)] text-xs font-bold text-[var(--text)] ring-[#b8933f] ${by === id ? 'ring-2' : 'ring-1'}`}>{id ? name.slice(0, 1).toUpperCase() : '★'}</span>
+                  <span className="w-full truncate text-center">{name.split(' ')[0]}</span>
+                </Link>
+              ))}
+            </nav>
+          )}
 
       {tab === 'learn' && (
         <div className="mb-4">
           <div className="flex items-center justify-between gap-3">
             <p className="hidden sm:block text-sm text-[var(--text-muted)]">Tutorials and lecture videos from our authors.</p>
           </div>
-          <div className="scrollbar-none mt-2 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Subject">
+          <div className="scrollbar-none mt-2 flex gap-4 overflow-x-auto pb-1" role="group" aria-label="Subject">
             {['', ...SUBJECTS].map(s => (
               <Link key={s || 'all'} href={s ? `/feed?tab=learn&subject=${s}` : '/feed?tab=learn'} aria-current={subject === s ? 'true' : undefined}
-                className={`flex-shrink-0 inline-flex items-center min-h-[40px] px-4 rounded-full text-sm font-semibold ${subject === s ? 'accent-gradient' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>{s || 'All'}</Link>
+                className={`flex-shrink-0 inline-flex items-center min-h-[36px] border-b-2 px-1 text-[13px] ${subject === s ? 'border-[#b8933f] font-bold text-[var(--text)]' : 'border-transparent font-medium text-[var(--text-muted)]'}`}>{s || 'All'}</Link>
             ))}
           </div>
         </div>
@@ -166,35 +181,37 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
             if (item.kind === 'publication') {
               const pub = item.publication;
               return (
-                <article key={`pub-${pub.id}`} className="premium-card flex flex-col rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
-                  <div className="p-4 pb-0 flex items-center gap-3">
-                    <div className="accent-gradient w-11 h-11 rounded-full p-[2px] flex-shrink-0"><div className="w-full h-full rounded-full bg-[var(--surface)] flex items-center justify-center text-[var(--text)] font-bold">
+                <article key={`pub-${pub.id}`} className="feed-card flex flex-col overflow-hidden">
+                  <div className="px-1 pt-2 flex items-center gap-2.5">
+                    <div className="accent-gradient w-8 h-8 rounded-full p-[1.5px] flex-shrink-0"><div className="w-full h-full rounded-full bg-[var(--surface)] flex items-center justify-center text-[var(--text)] font-bold">
                       {(pub.author?.display_name || 'A').slice(0, 1).toUpperCase()}
                     </div></div>
                     <div className="flex-1 min-w-0">
-                      {pub.author?.creator_handle ? (
-                        <Link href={`/author/${pub.author.creator_handle}`} className="block truncate text-sm font-semibold text-[var(--text)] hover:text-[var(--primary)]">{pub.author.display_name || 'Author'}</Link>
-                      ) : (
-                        <span className="block truncate text-sm font-semibold text-[var(--text)]">{pub.author?.display_name || 'Author'}</span>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {pub.author?.creator_handle ? (
+                          <Link href={`/author/${pub.author.creator_handle}`} className="truncate text-[13px] font-semibold text-[var(--text)] hover:text-[var(--primary)]">{pub.author.display_name || 'Author'}</Link>
+                        ) : (
+                          <span className="truncate text-[13px] font-semibold text-[var(--text)]">{pub.author?.display_name || 'Author'}</span>
+                        )}
+                        {pub.author_id && <FollowButton authorId={pub.author_id} initialFollowers={0} plain />}
+                      </div>
                       <div className="text-xs text-[var(--text-muted)]">{(PUB_TYPE_LABEL[pub.publication_type || ''] || 'Publication').replace(/^[^A-Za-z]+/, '')} · <Time iso={pub.published_at} mode="post" /></div>
                     </div>
-                    {pub.author_id && <FollowButton authorId={pub.author_id} initialFollowers={0} size="sm" />}
                     {pub.author_id && <ReportMenu kind="publication" id={pub.id} ownerId={pub.author_id} ownerName={pub.author?.display_name || 'this author'} />}
                   </div>
-                  <Link href={`/read/${pub.slug}`} className="flex-1 min-h-0 flex flex-col items-center text-center lg:flex-none lg:flex-row lg:items-start lg:text-left gap-3 lg:gap-4 p-4">
+                  <Link href={`/read/${pub.slug}`} className="flex-1 min-h-0 flex flex-col items-center text-center lg:flex-none lg:flex-row lg:items-start lg:text-left gap-2 lg:gap-4 px-1 py-2">
                     <span className={`relative flex-1 min-h-0 aspect-[2/3] lg:flex-none lg:aspect-auto lg:w-24 lg:h-36 overflow-hidden rounded-r-lg rounded-l-sm bg-gradient-to-br ${placeholderGradient(pub.title)} shadow-book`}>
                       {pub.cover_url
                         ? <Image src={pub.cover_url} alt="" fill sizes="96px" className="object-cover object-top" />
                         : <span className="absolute inset-0 flex items-end p-2 font-serif-title text-xs font-bold line-clamp-4">{pub.title}</span>}
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-serif-title text-lg font-bold leading-snug text-[var(--text)] line-clamp-2 lg:line-clamp-3">{pub.title}</span>
-                      {pub.description && <span className="block mt-1 text-sm text-[var(--text-muted)] line-clamp-1 lg:mt-1.5 lg:line-clamp-3">{pub.description}</span>}
+                      <span className="block font-serif-title text-base font-bold leading-snug text-[var(--text)] line-clamp-2 lg:line-clamp-3">{pub.title}</span>
+                      {pub.description && <span className="block mt-0.5 text-[13px] text-[var(--text-muted)] line-clamp-1 lg:mt-1.5 lg:line-clamp-3">{pub.description}</span>}
                     </span>
                   </Link>
-                  <div className="px-4">
-                    <Link href={`/read/${pub.slug}`} className="accent-gradient flex items-center justify-center min-h-[46px] rounded-full text-sm font-semibold">Read free</Link>
+                  <div className="px-1 flex justify-center">
+                    <Link href={`/read/${pub.slug}`} className="accent-gradient flex w-full max-w-[220px] items-center justify-center min-h-[40px] rounded-full text-sm font-semibold">Read free</Link>
                   </div>
                   <FeedPubActions
                     publicationId={pub.id}
@@ -234,49 +251,49 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
               );
             }
             return (
-              <article key={`post-${post.id}`} className="premium-card flex flex-col rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
-                <div className="p-4 flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full accent-gradient flex items-center justify-center font-bold text-sm flex-shrink-0">
+              <article key={`post-${post.id}`} className="feed-card flex flex-col overflow-hidden">
+                <div className="px-1 py-2 flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full accent-gradient flex items-center justify-center font-bold text-sm flex-shrink-0">
                     {(post.author?.display_name ||'A').slice(0, 1).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
-                    {post.author?.creator_handle ? (
-                      <Link href={`/author/${post.author.creator_handle}`} className="text-sm font-semibold text-[var(--text)] hover:text-[var(--primary)]">
-                        {post.author.display_name || 'Author'}
-                      </Link>
-                    ) : (
-                      <span className="text-sm font-semibold text-[var(--text)]">{post.author?.display_name || 'Author'}</span>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {post.author?.creator_handle ? (
+                        <Link href={`/author/${post.author.creator_handle}`} className="truncate text-[13px] font-semibold text-[var(--text)] hover:text-[var(--primary)]">
+                          {post.author.display_name || 'Author'}
+                        </Link>
+                      ) : (
+                        <span className="truncate text-[13px] font-semibold text-[var(--text)]">{post.author?.display_name || 'Author'}</span>
+                      )}
+                      {post.author_id && <FollowButton authorId={post.author_id} initialFollowers={0} plain />}
+                    </div>
                     <div className="text-[11px] text-[var(--text-muted)]"><Time iso={post.published_at} mode="post" /> · {post.category}</div>
                   </div>
-                  <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)] font-bold uppercase flex-shrink-0">
-                    {post.post_type}
-                  </span>
                   <ReportMenu kind="post" id={post.id} ownerId={post.author_id} ownerName={post.author?.display_name || 'this author'} />
                 </div>
 
-                <h2 className="px-4 text-lg font-bold text-[var(--text)] leading-snug">{post.title}</h2>
+                <h2 className="px-1 text-[15px] font-bold text-[var(--text)] leading-snug">{post.title}</h2>
 
                 {post.body && (
-                  <p className="px-4 mt-2 text-sm text-[var(--text-secondary)] leading-relaxed line-clamp-4 lg:flex-none">{post.body}</p>
+                  <p className="px-1 mt-1 text-[13px] text-[var(--text-secondary)] leading-relaxed line-clamp-2 lg:line-clamp-4 lg:flex-none">{post.body}</p>
                 )}
 
                 {post.cover_url && !post.video_url && (
-                  <Image src={post.cover_url} alt={post.title} width={672} height={320} className="w-full mt-3 flex-1 min-h-0 lg:flex-none max-h-80 object-cover" />
+                  <Image src={post.cover_url} alt={post.title} width={672} height={320} className="w-full mt-2 flex-1 min-h-0 rounded-xl lg:flex-none lg:max-h-80 object-cover" />
                 )}
 
                 {post.video_url && (() => {
                   const yt = post.video_url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/)?.[1];
                   const poster = post.cover_url || (yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : null);
                   return (
-                    <div className="relative mt-3 aspect-video w-full overflow-hidden">
+                    <div className="relative mt-2 w-full overflow-hidden rounded-xl bg-black max-lg:min-h-[180px] max-lg:flex-1 lg:aspect-video">
                       <TutorialVideo src={post.video_url} poster={poster} title={post.title} linkOut={!post.video_url.includes('/tutorial-videos/')} />
                     </div>
                   );
                 })()}
 
                 {post.file_url && (
-                  <div className="px-4 mt-3">
+                  <div className="px-1 mt-2">
                     <a href={post.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--primary-light)] text-[var(--primary)] text-xs font-semibold hover:opacity-90">
                       📎 Open attached file
                     </a>

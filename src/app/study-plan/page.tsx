@@ -95,7 +95,7 @@ export default function StudyPlanPage() {
   return (
     <div className="content-wrapper py-5 max-w-3xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">
+        <h1 className="text-xl md:text-3xl font-display font-bold text-[var(--text)]">
           📅 Study Plan & Reading Reminders
         </h1>
         <p className="text-[var(--text-muted)] mt-2">
@@ -104,7 +104,7 @@ export default function StudyPlanPage() {
       </div>
 
       {weekDone !== null && (
-        <div className="mb-5 rounded-2xl bg-[var(--bg-secondary)] p-4">
+        <div className="flat-m mb-5 rounded-2xl bg-[var(--bg-secondary)] p-4">
           <p className="text-sm font-bold text-[var(--text)]">This week: {Math.min(weekDone, plan.goalBooksPerWeek)} of {plan.goalBooksPerWeek} books</p>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--border-subtle)]">
             <div className="h-full rounded-full accent-gradient" style={{ width: `${Math.min(100, (weekDone / Math.max(1, plan.goalBooksPerWeek)) * 100)}%` }} />
@@ -114,7 +114,7 @@ export default function StudyPlanPage() {
 
       {/* Notification permission */}
       {permission !== 'granted' && (
-        <div className="mb-6 p-5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+        <div className="flat-m mb-6 p-5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
           <div className="flex items-start gap-3">
             <span className="text-2xl">🔔</span>
             <div className="flex-1">
@@ -148,7 +148,7 @@ export default function StudyPlanPage() {
         </div>
       )}
 
-      <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6 space-y-6">
+      <div className="flat-m rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6 space-y-6">
         {/* Weekly goal */}
         <div>
           <label className="text-sm font-semibold text-[var(--text)] mb-2 block">
@@ -241,7 +241,7 @@ export default function StudyPlanPage() {
       </div>
 
       {/* How it works */}
-      <div className="mt-8 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6">
+      <div className="flat-m mt-8 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6">
         <h2 className="text-sm font-bold text-[var(--text)] mb-3">How reading reminders work</h2>
         <ul className="space-y-2 text-xs text-[var(--text-muted)]">
           <li>• Set your weekly book goal, preferred days, and a reminder time</li>

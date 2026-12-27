@@ -10,7 +10,7 @@ import { CategoryMenu } from './CategoryMenu';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { useTheme } from './ThemeProvider';
 import { MoreMenu, AccountMenu } from './NavMenus';
-import { MobileMenuSheet, MobileBottomNav, onOpenMenu } from './MobileNav';
+import { MobileMenuSheet, MobileBottomNav, hasOwnBottomBar, onOpenMenu } from './MobileNav';
 import { AskNotify } from './AskNotify';
 import { BackButton } from './BackButton';
 import { LogoFestive } from './festive/FestiveTouches';
@@ -55,7 +55,7 @@ export function Navbar() {
   // Desktop shows the section's main links; everything else lives under "More"
   const primaryLinks = section === 'community'
     ? [{ label: 'Feed', href: '/feed' }, { label: 'Classes', href: '/classrooms' }, { label: 'Institutions', href: '/institutions' }, { label: 'Publish & Earn', href: '/creators' }]
-    : [{ label: 'Explore', href: '/explore' }, { label: 'Audiobooks', href: '/audiobooks' }, { label: 'Free Guides', href: '/guides' }];
+    : [{ label: 'Explore', href: '/explore' }, { label: 'Audiobooks', href: '/audiobooks' }];
   const moreLinks = [
     { label: '✨ ANYFREEBOOK AI', href: '/ai' },
     ...(section === 'community' ? [{ label: 'Find authors', href: '/creators/discover' }] : []),
@@ -154,7 +154,7 @@ export function Navbar() {
               )}
             </div>
 
-            {/* Phone / tablet: search, the AI and the Menu. Messages and notifications are inside the Menu. */}
+            {/* Phone / tablet: search, the AI and notifications. The Menu is on the bottom bar (up here where there is none). */}
             <div className="flex lg:hidden items-center gap-0.5 sm:gap-1.5 ml-auto">
               <Link prefetch={false} href="/search" aria-label="Search" className="flex h-11 w-10 items-center justify-center rounded-xl text-[var(--text)] hover:bg-[var(--surface-hover)]">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -169,10 +169,16 @@ export function Navbar() {
               <Link prefetch={false} href="/ai" aria-label="ANYFREEBOOK AI" className="ai-glow rounded-xl p-[2px]">
                 <span className="flex h-[38px] items-center gap-1 rounded-[10px] bg-[var(--surface)] px-2 sm:px-3 text-sm font-bold text-[var(--text)]"><span aria-hidden>✦</span>AI</span>
               </Link>
+              {user && (
+                <Link prefetch={false} href="/inbox" aria-label={notices.unread > 0 ? `Notifications, ${notices.unread} unread` : 'Notifications'} className="relative flex h-11 w-10 items-center justify-center rounded-xl text-[var(--text)] hover:bg-[var(--surface-hover)]">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" /></svg>
+                  <Badge count={notices.unread} className="absolute -top-0.5 right-0" />
+                </Link>
+              )}
             </div>
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden relative shrink-0 ml-1 sm:ml-1.5 h-11 px-3 sm:px-3.5 rounded-xl bg-[var(--bg-secondary)] text-sm font-bold text-[var(--text)] flex items-center gap-1.5"
+              className={`${hasOwnBottomBar(pathname) ? 'flex' : 'hidden md:flex'} lg:hidden relative shrink-0 ml-1 sm:ml-1.5 h-11 px-3 sm:px-3.5 rounded-xl bg-[var(--bg-secondary)] text-sm font-bold text-[var(--text)] items-center gap-1.5`}
               aria-label={waiting > 0 ? `Open menu, ${waiting} unread` : 'Open menu'}
               aria-haspopup="dialog"
             >
@@ -185,7 +191,7 @@ export function Navbar() {
         </div>
       </header>
 
-      <MobileMenuSheet notices={notices} open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} isDark={isDark} onToggleTheme={toggleTheme} />
+      <MobileMenuSheet open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} isDark={isDark} onToggleTheme={toggleTheme} />
       <MobileBottomNav />
       <AskNotify />
 

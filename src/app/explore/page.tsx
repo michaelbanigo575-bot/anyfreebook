@@ -24,7 +24,7 @@ export default function ExplorePage() {
     <div className="content-wrapper py-5">
       <ExploreTabs current="categories" />
       <div className="mb-5">
-        <h1 className="text-2xl md:text-4xl font-display font-bold text-[var(--text)]">
+        <h1 className="text-xl md:text-4xl font-display font-bold text-[var(--text)]">
           Browse by profession
         </h1>
         <p className="hidden sm:block mt-1 text-sm md:text-lg text-[var(--text-secondary)]">

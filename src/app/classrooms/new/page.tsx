@@ -142,7 +142,7 @@ export default function NewClassroomPage() {
 
   return (
     <div className="content-wrapper py-5 max-w-xl mx-auto">
-      <h1 className="text-2xl font-display font-bold text-[var(--text)] mb-1">🎓 Host a live class</h1>
+      <h1 className="text-xl font-display font-bold text-[var(--text)] mb-1">Start a class</h1>
       <p className="text-sm text-[var(--text-muted)] mb-6">Teach from your published work — live video, screen sharing, and chat, right on ANYFREEBOOK.</p>
 
       <div className="space-y-4">

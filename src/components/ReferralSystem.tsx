@@ -50,7 +50,7 @@ export function ReferralSystem() {
   // Signed out: referrals can't be tracked without an account, so invite sign-up
   if (!user || !profile?.referral_code) {
     return (
-      <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
+      <div className="flat-m rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
         <div className="accent-gradient px-6 py-5 ">
           <h3 className="text-lg font-bold">Share the books you love</h3>
           <p className="text-sm opacity-90 mt-1">Share free books with friends and level up</p>
@@ -95,7 +95,7 @@ export function ReferralSystem() {
   };
 
   return (
-    <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
+    <div className="flat-m rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
       {/* Header */}
       <div className="accent-gradient px-6 py-5 ">
         <h3 className="text-lg font-bold">Share the books you love</h3>

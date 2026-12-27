@@ -69,18 +69,23 @@ export default function LibraryPage() {
 
   return (
     <div className="content-wrapper py-6 max-w-5xl mx-auto">
-      <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)] mb-3">Your library</h1>
-      <div role="tablist" className="flex gap-2 mb-4">
+      <h1 className="text-xl md:text-3xl font-display font-bold text-[var(--text)] mb-1 md:mb-3">Your library</h1>
+      <nav aria-label="More books" className="mb-4 flex flex-wrap gap-x-5 gap-y-1 lg:hidden">
+        {[['Explore', '/explore'], ['Audiobooks', '/audiobooks'], ['From authors', '/from-authors'], ['Find authors', '/creators/discover']].map(([label, href]) => (
+          <Link prefetch={false} key={href} href={href} className="flex min-h-[44px] items-center text-sm font-semibold text-[var(--primary)]">{label}</Link>
+        ))}
+      </nav>
+      <div role="tablist" className="flex gap-5 mb-3">
         {([['reading', 'Reading'], ['saved', 'Saved']] as [Tab, string][]).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={`min-h-[36px] px-4 rounded-full text-sm font-semibold ${tab === id ? 'accent-gradient' : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
+            className={`min-h-[36px] border-b-2 text-sm ${tab === id ? 'border-[#b8933f] font-bold text-[var(--text)]' : 'border-transparent font-medium text-[var(--text-muted)]'}`}>
             {label}
           </button>
         ))}
       </div>
 
       {tab === 'reading' && history[0] && (
-        <Link href={history[0].href} className="mb-4 flex items-center gap-3 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-3">
+        <Link href={history[0].href} className="mb-4 flex items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
           <span className={`h-16 w-11 flex-shrink-0 rounded-r-md rounded-l-sm bg-gradient-to-br ${placeholderGradient(history[0].title)}`} />
           <span className="min-w-0 flex-1">
             <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Continue reading</span>

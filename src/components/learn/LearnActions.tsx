@@ -80,7 +80,7 @@ export function LearnActions({ postId, likes, comments, row, bar, onCount }: { p
         <span key={String(liked)} className={liked ? 'beat' : ''}><Icon name="heart" size={size} filled={liked} /></span>
         <span className={liked ? 'text-[#FE2C55]' : ''}>{likeN}</span>
       </button>}
-      <button type="button" onClick={show} aria-label="Comments" className={bar ? 'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-h-[52px] rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]' : btn}><Icon name="comment" size={bar ? undefined : size} />{bar ? 'Comment' : count}</button>
+      <button type="button" onClick={show} aria-label="Comments" className={bar ? 'flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-[11.5px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]' : btn}><Icon name="comment" size={bar ? undefined : size} />{bar ? 'Comment' : count}</button>
       {err && !open && <span role="alert" className="absolute right-14 bottom-2 rounded bg-black/80 px-2 py-1 text-[11px] font-normal">{err}</span>}
       {open && createPortal(
         <div className="fixed inset-0 z-[90] flex items-end bg-black/50" onClick={() => setOpen(false)}>

@@ -85,7 +85,7 @@ export default function NewFeedPostPage() {
 
   return (
     <div className="content-wrapper py-5 max-w-2xl mx-auto">
-      <h1 className="text-2xl font-display font-bold text-[var(--text)] mb-6">New feed post</h1>
+      <h1 className="text-xl font-display font-bold text-[var(--text)] mb-4">New post</h1>
 
       <div className="flex gap-2 mb-5">
         {(['article', 'video', 'file'] as const).map(t => (
@@ -104,10 +104,10 @@ export default function NewFeedPostPage() {
           value={title}
           onChange={e => setTitle(e.target.value)}
           placeholder="Title"
-          className="w-full px-4 py-3 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] font-bold outline-none focus:border-[var(--primary)]"
+          className="w-full px-0 py-3 rounded-none bg-transparent border-b border-[var(--border-subtle)] text-[var(--text)] font-bold outline-none focus:border-[var(--primary)]"
         />
 
-        <select value={category} onChange={e => setCategory(e.target.value)} className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]">
+        <select value={category} onChange={e => setCategory(e.target.value)} className="w-full px-0 py-2.5 rounded-none bg-transparent border-b border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]">
           {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
 
@@ -117,7 +117,7 @@ export default function NewFeedPostPage() {
             onChange={e => setBody(e.target.value)}
             placeholder="What's happening?"
             rows={8}
-            className="w-full px-4 py-3 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+            className="w-full px-0 py-3 rounded-none bg-transparent border-b border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
           />
         )}
 
@@ -131,7 +131,7 @@ export default function NewFeedPostPage() {
               value={videoUrl}
               onChange={e => setVideoUrl(e.target.value)}
               placeholder="…or paste a YouTube or Vimeo link"
-              className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
+              className="w-full px-0 py-2.5 rounded-none bg-transparent border-b border-[var(--border-subtle)] text-[var(--text)] text-sm outline-none focus:border-[var(--primary)]"
             />
             <p className="text-xs text-[var(--text-muted)]">Pick a subject above so it shows in Learn.</p>
           </div>
@@ -162,7 +162,7 @@ export default function NewFeedPostPage() {
           value={coverUrl}
           onChange={e => setCoverUrl(e.target.value)}
           placeholder="Cover image URL (optional)"
-          className="w-full px-4 py-2.5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text)] text-xs outline-none focus:border-[var(--primary)]"
+          className="w-full px-0 py-2.5 rounded-none bg-transparent border-b border-[var(--border-subtle)] text-[var(--text)] text-xs outline-none focus:border-[var(--primary)]"
         />
 
         <label className="flex min-h-[44px] items-center gap-2 text-sm text-[var(--text)]"><input type="checkbox" checked={asBrief} onChange={e => setAsBrief(e.target.checked)} /> Also share as a Brief</label>

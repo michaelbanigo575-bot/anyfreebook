@@ -27,7 +27,7 @@ function Badge({ r, size }: { r: (typeof REACTIONS)[number]; size: 'sm' | 'lg' }
   );
 }
 
-const action = 'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-h-[52px] rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] transition-colors select-none';
+const action = 'flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-[11.5px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] transition-colors select-none';
 
 /** A written feed post: the same reactions, comments, reads and share as a book. */
 export function FeedPostActions({ postId, title, initialLikes, commentCount, viewCount }: {
@@ -105,13 +105,13 @@ export function FeedPostActions({ postId, title, initialLikes, commentCount, vie
   const current = REACTIONS.find(r => r.id === mine);
   const stopHold = () => clearTimeout(hold.current);
   return (
-    <div ref={box} className="mt-auto px-3 pb-2">
-      <div className="flex items-center gap-2 px-1 py-2 text-xs text-[var(--text-muted)]">
+    <div ref={box} className="mt-auto px-1 pb-1">
+      <div className="flex items-center gap-2 px-1 py-1 text-[11px] text-[var(--text-muted)]">
         {current && <Badge r={current} size="sm" />}
         <span>{total} {total === 1 ? 'reaction' : 'reactions'}</span>
         <span className="ml-auto">{comments} comments · {viewCount} reads</span>
       </div>
-      <div className="grid grid-cols-3 gap-1 border-t border-[var(--border-subtle)] pt-1">
+      <div className="feed-acts grid grid-cols-3 gap-1">
         <div className="relative">
           <button type="button" className={`${action} w-full [-webkit-touch-callout:none] ${current ? '!text-[var(--primary)]' : ''}`} aria-pressed={!!mine}
             onPointerDown={() => { held.current = false; if (canChoose) hold.current = setTimeout(() => { held.current = true; setPicking(true); }, 450); }}
@@ -227,13 +227,13 @@ export function FeedPubActions({ publicationId, slug, title, initialLikes, comme
   const stopHold = () => clearTimeout(hold.current);
 
   return (
-    <div className="px-3 pb-2">
-      <div className="flex items-center gap-2 px-1 py-2 text-xs text-[var(--text-muted)]">
+    <div className="px-1 pb-1">
+      <div className="flex items-center gap-2 px-1 py-1 text-[11px] text-[var(--text-muted)]">
         {current && <Badge r={current} size="sm" />}
         <span>{total} {total === 1 ? 'reaction' : 'reactions'}</span>
         <span className="ml-auto">{commentCount} comments · {viewCount} reads</span>
       </div>
-      <div className="grid grid-cols-4 gap-1 border-t border-[var(--border-subtle)] pt-1">
+      <div className="feed-acts grid grid-cols-4 gap-1">
         <div className="relative">
           <button
             type="button"

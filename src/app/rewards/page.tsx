@@ -8,7 +8,7 @@ export default function RewardsPage() {
   return (
     <div className="content-wrapper py-5 max-w-4xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-2xl md:text-3xl font-display font-bold text-[var(--text)]">
+        <h1 className="text-xl md:text-3xl font-display font-bold text-[var(--text)]">
           Rewards & Referrals
         </h1>
         <p className="text-[var(--text-secondary)] mt-2">
@@ -31,7 +31,7 @@ export default function RewardsPage() {
         </div>
 
         {/* Tiers: the real levels, nothing invented */}
-        <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6">
+        <div className="flat-m rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6">
           <h3 className="text-lg font-bold text-[var(--text)] mb-1">Your tiers</h3>
           <p className="text-xs text-[var(--text-muted)] mb-4">Each friend who joins with your link counts toward your tier. Your own count is shown above.</p>
           <div className="space-y-3">
@@ -45,7 +45,7 @@ export default function RewardsPage() {
         </div>
 
         {/* How it works */}
-        <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6">
+        <div className="flat-m rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4 md:p-6">
           <h3 className="text-lg font-bold text-[var(--text)] mb-4">How It Works</h3>
           <div className="space-y-4">
             {[

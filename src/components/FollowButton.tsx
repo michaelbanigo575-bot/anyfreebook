@@ -9,10 +9,13 @@ export function FollowButton({
   authorId,
   initialFollowers,
   size = 'md',
+  plain = false,
 }: {
   authorId: string;
   initialFollowers: number;
   size?: 'sm' | 'md';
+  /** A quiet word beside a name, as in the feed. */
+  plain?: boolean;
 }) {
   const router = useRouter();
   const [following, setFollowing] = useState(false);
@@ -71,13 +74,15 @@ export function FollowButton({
       <button
         onClick={onClick}
         disabled={!ready || busy}
-        className={`${pad} rounded-full font-semibold transition-all disabled:opacity-60 ${
+        className={plain
+          ? `min-h-[32px] flex-shrink-0 px-1 text-xs disabled:opacity-60 ${following ? 'font-medium text-[var(--text-muted)]' : 'font-bold text-[#b8933f]'}`
+          : `${pad} rounded-full font-semibold transition-all disabled:opacity-60 ${
           following
             ? 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border border-[var(--border)] hover:bg-[var(--surface-hover)]'
             : 'accent-gradient hover:shadow-md'
         }`}
       >
-        {following ? 'Following' : '+ Follow'}
+        {following ? 'Following' : plain ? 'Follow' : '+ Follow'}
       </button>
       {loadError && (
         <span className="text-[11px] text-[var(--text-muted)]">

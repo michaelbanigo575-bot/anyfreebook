@@ -871,3 +871,17 @@ button:not(:disabled):active, [role="button"]:active { opacity: 0.75; }
 }
 @keyframes peek-pop { from { transform: scale(.6); opacity: 0; } }
 @keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }
+
+/* Feed posts sit on the page itself: no box, just a hairline before the next one. */
+.feed-card { border-bottom: 1px solid var(--border-subtle); padding-bottom: 2px; }
+.feed-acts svg { width: 17px; height: 17px; }
+
+/* Phones: search results are plain rows, not boxes. */
+@media (max-width: 767px) {
+  main .result-card { background: none; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; box-shadow: none; }
+}
+
+/* Phones: study pages read as sections split by a hairline, not stacked boxes. */
+@media (max-width: 767px) {
+  main .flat-m { background: none; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; box-shadow: none; padding-left: 0; padding-right: 0; }
+}

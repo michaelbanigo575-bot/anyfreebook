@@ -143,7 +143,7 @@ function near(s: Stroke, x: number, y: number) {
   return false;
 }
 
-export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroomId: string; isHost: boolean; height?: string }) {
+export function Whiteboard({ classroomId, isHost, height = '62vh', onBack, onStop, extra }: { classroomId: string; isHost: boolean; height?: string; onBack?: () => void; onStop?: () => void; extra?: React.ReactNode }) {
   const [board, setBoard] = useState<Board>({ pages: [[]], page: 0, bg: 'plain' });
   const [draft, setDraft] = useState<Stroke | null>(null);
   const [tool, setTool] = useState<Tool>('pen');
@@ -313,6 +313,7 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
       const hit = [...strokes].reverse().find(s => near(s, x, y));
       if (tool === 'erase') { if (hit) change(strokes.filter(s => s.id !== hit.id)); return; }
       setSelected(hit?.id ?? null);
+      if (!hit) setTool('pen');   // a tap on empty board leaves the selection
       if (hit) { (e.target as HTMLElement).setPointerCapture(e.pointerId); grab.current = { x, y, stroke: hit }; }
       return;
     }
@@ -396,6 +397,8 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
     const twin = { ...s, id: uid(), pts: s.pts.map(v => r3(v + 0.03)) };
     commit(twin); setSelected(twin.id);
   };
+
+  const recolour = (c: string) => change(board.pages[board.page].map(x => (x.id === selected && x.tool !== 'img' ? { ...x, color: c } : x)));
 
   const addPicture = async (file?: File) => {
     if (!file) return;
@@ -484,13 +487,14 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
     <div className={`flex flex-col overflow-hidden bg-[#2C2C2E] ${full ? 'fixed inset-0 z-[95]' : 'relative rounded-xl'}`} style={{ height: full ? '100dvh' : height }} onKeyDown={keys} tabIndex={-1}>
       {/* the teacher's tools sit above the board, never on top of it; swipe sideways for more */}
       {isHost && (
-        <div className="absolute inset-x-0 top-0 z-10 bg-[#161618]/85 text-white backdrop-blur-sm">
+        <div className="absolute inset-x-0 top-0 z-30 bg-[#161618]/60 text-white backdrop-blur-md">
           <div className="flex items-center gap-1 overflow-x-auto px-1.5 py-1.5" role="toolbar" aria-label="Board tools">
             <button type="button" onClick={() => step('undo')} disabled={!history.undo.length} aria-label="Undo" className={`${tb} bg-white/10 disabled:opacity-30`}>↶</button>
             <button type="button" onClick={() => step('redo')} disabled={!history.redo.length} aria-label="Redo" className={`${tb} bg-white/10 disabled:opacity-30`}>↷</button>
             <button type="button" onClick={() => setTools(t => !t)} aria-expanded={tools} aria-label="Tools, colours and paper"
               className={`${tb} gap-2 px-3 ${tools ? 'bg-white text-black' : 'bg-white/10'}`}><span className="h-5 w-5 rounded-full ring-2 ring-white/70" style={{ background: ink }} />Tools</button>
             <button type="button" onClick={() => photo.current?.click()} aria-label="Put a picture on the board" title="Picture" className={`${tb} bg-white/10`}>🖼</button>
+            {onStop && <button type="button" onClick={onStop} className={`${tb} ml-auto px-3 text-xs text-[#ff8a8c]`}>Stop showing</button>}
             <input ref={photo} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void addPicture(f); }} />
           </div>
           {tools && (
@@ -519,10 +523,10 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
               </div>
               <div className="flex items-center gap-1 overflow-x-auto" aria-label="Paper">
                 <label className="relative h-9 w-9 shrink-0 rounded-full ring-2 ring-white/60" style={{ background: 'conic-gradient(#f44,#fd0,#4c4,#0cc,#46f,#c4c,#f44)' }}>
-                  <input type="color" value={board.paper ?? '#ffffff'} onChange={e => setAndShare({ ...board, paper: e.target.value })} aria-label="Board colour" className="absolute inset-0 h-full w-full opacity-0" />
+                  <input type="color" value={board.paper ?? '#ffffff'} onChange={e => setAndShare({ ...board, bg: board.bg === 'chalk' ? 'plain' : board.bg, paper: e.target.value })} aria-label="Board colour" className="absolute inset-0 h-full w-full opacity-0" />
                 </label>
-                {BGS.map(bg => (
-                  <button key={bg} type="button" onClick={() => setAndShare({ ...board, bg, paper: undefined })} aria-pressed={board.bg === bg}
+                {BGS.filter(bg => bg !== 'plain' && bg !== 'chalk').map(bg => (
+                  <button key={bg} type="button" onClick={() => setAndShare({ ...board, bg: board.bg === bg ? 'plain' : bg })} aria-pressed={board.bg === bg}
                     className={`${wide} capitalize ${board.bg === bg ? '!bg-white text-black' : ''}`}>{bg}</button>
                 ))}
               </div>
@@ -535,6 +539,9 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
           )}
           {selected && tool === 'move' && (
             <div className="flex gap-1 px-2 pb-2">
+              <label className="relative h-10 w-10 shrink-0 rounded-full ring-2 ring-white/60" style={{ background: 'conic-gradient(#f44,#fd0,#4c4,#0cc,#46f,#c4c,#f44)' }}>
+                <input type="color" defaultValue="#1a6df5" onChange={e => recolour(e.target.value)} aria-label="Colour of the selected item" className="absolute inset-0 h-full w-full opacity-0" />
+              </label>
               <button type="button" onClick={() => onSelected('copy')} className={wide}>Duplicate</button>
               <button type="button" onClick={() => onSelected('front')} className={wide}>To front</button>
               <button type="button" onClick={() => onSelected('back')} className={wide}>To back</button>
@@ -573,11 +580,13 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
       </div>
 
       {isHost && tool !== 'pen' && !tools && !typing && (
-        <button type="button" onClick={() => { setTool('pen'); setSelected(null); }} className={`${btn} accent-gradient absolute bottom-14 right-2 z-10 px-3 text-xs shadow-lg`}>✎ Back to pen</button>
+        <button type="button" onClick={() => { setTool('pen'); setSelected(null); }} aria-label="Back to pen" className="absolute bottom-16 right-3 z-10 flex flex-col items-center text-[10px] font-semibold text-[#8a6d2f]">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#e6d3a3] text-lg text-[#1a1710] shadow-lg">✎</span><span className="mt-0.5 rounded-full bg-black/70 px-1.5 text-white">Pen</span>
+        </button>
       )}
 
       {/* page switcher */}
-      <div className="absolute bottom-2 left-2 flex items-center gap-0.5 rounded-full bg-black/70 p-0.5 text-white">
+      <div className={`absolute left-2 flex items-center gap-0.5 rounded-full bg-black/70 p-0.5 text-white ${onBack ? 'bottom-14' : 'bottom-2'}`}>
         <button type="button" onClick={() => goPage(board.page - 1)} disabled={board.page === 0} className={`${btn} disabled:opacity-30`} aria-label="Previous board page">‹</button>
         <span className="px-1 text-xs tabular-nums">{board.page + 1}/{board.pages.length}</span>
         <button type="button" onClick={() => goPage(board.page + 1)} disabled={!isHost && board.page >= board.pages.length - 1} className={`${btn} disabled:opacity-30`} aria-label={isHost && board.page === board.pages.length - 1 ? 'New board page' : 'Next board page'}>{isHost && board.page === board.pages.length - 1 ? '+' : '›'}</button>
@@ -585,10 +594,13 @@ export function Whiteboard({ classroomId, isHost, height = '62vh' }: { classroom
 
       {/* keep a copy */}
       <div className="absolute bottom-2 right-2 flex gap-1">
-        <button type="button" onClick={() => setFull(f => !f)} aria-label={full ? 'Leave full screen' : 'Full screen'} className={`${btn} bg-black/70 ${full ? 'px-3 text-xs' : ''} text-white`}>{full ? 'Back to class' : '⛶'}</button>
+        {extra}
+        {onBack
+          ? <button type="button" onClick={onBack} className={`${btn} bg-black/70 px-3 text-xs text-white`}>Back to class</button>
+          : <button type="button" onClick={() => setFull(f => !f)} aria-label={full ? 'Leave full screen' : 'Full screen'} className={`${btn} bg-black/70 ${full ? 'px-3 text-xs' : ''} text-white`}>{full ? 'Back to class' : '⛶'}</button>}
         {note && <span className="self-center rounded-full bg-black/70 px-3 py-1 text-xs text-white" role="status">{note}</span>}
         {isHost
-          ? <button type="button" onClick={() => void save()} className={`${btn} accent-gradient px-3 text-xs`}>Save to materials</button>
+          ? <button type="button" onClick={() => void save()} className={`${btn} accent-gradient px-3 text-xs`}>{onBack ? 'Save' : 'Save to materials'}</button>
           : <button type="button" onClick={download} className={`${btn} bg-black/70 px-3 text-xs text-white`}>Download</button>}
       </div>
 

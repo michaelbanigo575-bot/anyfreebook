@@ -98,6 +98,15 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
   const [attempt, setAttempt] = useState(0);
   const [tryN, setTryN] = useState(0);
   const [reading, setReading] = useState(false);   // a book, file or board is on the stage
+  const [boardOn, setBoardOn] = useState(false);   // the whiteboard has the whole screen
+  // coming on stage: the mic and camera are only ever turned on by the person themself
+  const locks = useRef({ mic: false, cam: false });
+  const [askOn, setAskOn] = useState({ mic: false, cam: false });
+  useEffect(() => {
+    const mic = !!v?.hostMutedMe, cam = !!v?.hostCamOffMe, was = locks.current;
+    locks.current = { mic, cam };
+    if (was.mic !== mic || was.cam !== cam) setAskOn(a => ({ mic: was.mic && !mic ? true : a.mic && !mic, cam: was.cam && !cam ? true : a.cam && !cam }));
+  }, [v?.hostMutedMe, v?.hostCamOffMe]);
   // phones: comments sit over the class, fading towards the top; scroll up to read earlier ones
   const floating = phone?.recent ?? [];
   const feed = useRef<HTMLDivElement>(null);
@@ -268,7 +277,13 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
             )}
           </div>
         ) : (
-          <ClassMaterials phone onReading={on => { setReading(on); phone.setReading?.(on); }} miniVideo={mini} classroomId={classroomId} isHost={isHost} shared={materials.shared} onShare={materials.onShare} books={materials.books} openSignal={shelfSignal} video={
+          <ClassMaterials phone onBoard={on => { setBoardOn(on); phone.setImmersive(on); }}
+            boardExtra={<>
+              {(v?.onStage || isHost) && <button type="button" onClick={() => engine.current?.setMic(!v?.mic)} aria-label={v?.mic ? 'Mute microphone' : 'Unmute microphone'} className={`flex h-10 w-10 items-center justify-center rounded-full text-white ${v?.mic ? 'bg-black/70' : 'bg-[#E5484D]'}`}><Icon name={v?.mic ? 'mic' : 'micOff'} size={18} /></button>}
+              {!isHost && !v?.onStage && signedIn && <button type="button" onClick={() => void raise(!hand)} aria-label={hand ? 'Lower hand' : 'Raise hand to ask to speak'} aria-pressed={hand} className={`flex h-10 w-10 items-center justify-center rounded-full ${hand ? 'bg-[#e6d3a3] text-black' : 'bg-black/70 text-white'}`}><Icon name="hand" size={18} /></button>}
+              <button type="button" onClick={phone.openChat} aria-label="Open class chat" className="relative flex h-10 w-10 items-center justify-center rounded-full bg-black/70 text-white"><Icon name="comment" size={18} />{phone.unread && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-[#FE2C55]" />}</button>
+            </>}
+            onReading={on => { setReading(on); phone.setReading?.(on); }} miniVideo={mini} classroomId={classroomId} isHost={isHost} shared={materials.shared} onShare={materials.onShare} books={materials.books} openSignal={shelfSignal} video={
             <>
               {/* before anything is shown the lecturer fills the screen; other people on stage wait in a thin column */}
               <div className="absolute inset-0 bg-black">
@@ -284,7 +299,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
         )}
         {sounds.map(([id, s]) => <Sound key={id} stream={s} />)}
 
-        <div className="pointer-events-none absolute right-12 z-20 flex flex-col items-end gap-1 text-[11px]" style={{ bottom: phone.immersive ? '6px' : 'calc(56px + env(safe-area-inset-bottom) + 6px)' }} role="status">
+        <div className="pointer-events-none absolute right-12 z-20 flex flex-col items-end gap-1 text-[11px]" style={{ bottom: boardOn ? '112px' : phone.immersive ? '6px' : 'calc(56px + env(safe-area-inset-bottom) + 6px)' }} role="status">
           {(!v || v.state === 'connecting') && <span className="rounded-full bg-black/70 px-2 py-0.5">Connecting…</span>}
           {v?.state === 'reconnecting' && <span className="rounded-full bg-black/70 px-2 py-0.5">Reconnecting…</span>}
           {(v?.recording || recSecs !== null) && <span className="flex items-center gap-1 rounded-full bg-[#E5484D] px-2 py-0.5 font-bold"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />Recording{recSecs !== null ? ` ${Math.floor(recSecs / 60)}:${String(recSecs % 60).padStart(2, '0')}` : ''}</span>}
@@ -295,11 +310,11 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
           {hearts.map(h => <span key={h.id} className="heart-float absolute bottom-0 text-2xl" style={{ left: 0, ['--drift' as string]: `${h.x}px`, color: h.c }}>♥</span>)}
         </div>
 
-        {!over && (phone.total ?? 0) > 30 && (
+        {!over && !boardOn && (phone.total ?? 0) > 30 && (
           <button type="button" onClick={phone.openChat} className="absolute right-2 z-20 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white/90" style={{ bottom: lift }}>{phone.total!.toLocaleString()} comments</button>
         )}
 
-        {floating.length > 0 && (
+        {!boardOn && floating.length > 0 && (
           <div ref={feed} aria-label="Comments" onScroll={e => { const el = e.currentTarget; readingBack.current = el.scrollHeight - el.scrollTop - el.clientHeight > 24; }}
             className="scrollbar-none absolute left-2 z-20 max-h-[30%] w-[68%] overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_60%)]" style={{ bottom: lift }}>
             <div className="flex flex-col gap-1 pt-10">
@@ -310,7 +325,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
 
         {!over && ready && (
           <>
-            <div className="absolute right-1 z-30 flex flex-col gap-0.5" style={{ top: cinema ? 'calc(env(safe-area-inset-top) + 58px)' : '48px' }}>
+            {!boardOn && <div className="absolute right-1 z-30 flex flex-col gap-0.5" style={{ top: cinema ? 'calc(env(safe-area-inset-top) + 58px)' : '48px' }}>
               {(v!.onStage || isHost) && ibtn(v!.mic ? 'mic' : 'micOff', v!.mic ? 'Mute microphone' : 'Unmute microphone', () => engine.current?.setMic(!v!.mic), { on: !v!.mic })}
               {(v!.onStage || isHost) && ibtn(v!.cam ? 'video' : 'videoOff', v!.cam ? 'Turn camera off' : 'Turn camera on', () => v!.hostCamOffMe ? alert('The host switched your camera off.') : void engine.current?.setCamera(!v!.cam), { on: v!.cam })}
               {ibtn('folder', isHost ? 'Show a book or the whiteboard' : 'Books and whiteboard', () => setShelfSignal(n => n + 1))}
@@ -322,15 +337,27 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
               {ibtn('comment', 'Open class chat', phone.openChat, { dot: phone.unread })}
               {ibtn(phone.immersive ? 'minimise' : 'expand', phone.immersive ? 'Show the bars again' : 'Full screen', () => { setHonours(false); phone.setImmersive(!phone.immersive); }, { on: phone.immersive })}
               {ibtn('layout', 'More options', () => setMore(true), { on: more })}
-            </div>
+            </div>}
 
-            <div className="absolute inset-x-2 z-30 space-y-2" style={{ bottom: lift }}>
+            <div className="absolute inset-x-2 z-30 space-y-2" style={{ bottom: boardOn ? 'calc(env(safe-area-inset-bottom) + 64px)' : lift }}>
               {v!.invited && !v!.onStage && !isHost && (
-                <div className="flex items-center gap-2 rounded-xl bg-[#2a2515] px-3 py-2 text-sm ring-1 ring-[#FFE600]/40">
-                  <span className="flex-1">The host invited you to speak.</span>
-                  <button type="button" onClick={async () => { setNote(''); const ok = await engine.current?.speak(false); if (!ok) setNote('The stage is full or the invitation ended.'); setHand(false); }} className="min-h-[44px] rounded-lg bg-white px-4 font-semibold text-black">Join stage</button>
+                <div className="rounded-2xl bg-[#161618]/90 p-3 text-sm ring-1 ring-[#d9bd76]/60 backdrop-blur-md">
+                  <p className="font-semibold">The teacher is inviting you up</p>
+                  <p className="mt-0.5 text-xs text-white/60">Everyone will hear you. You choose whether to show your face.</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {([['Mic only', false], ['Mic and camera', true]] as const).map(([label, cam]) => (
+                      <button key={label} type="button" onClick={async () => { setNote(''); const ok = await engine.current?.speak(cam); if (!ok) setNote('The stage is full or the invitation ended.'); setHand(false); }} className={`min-h-[44px] rounded-full font-semibold ${cam ? 'bg-[#c5a265] text-[#17130a]' : 'bg-white/15'}`}>{label}</button>
+                    ))}
+                  </div>
                 </div>
               )}
+              {v!.onStage && !isHost && (['mic', 'cam'] as const).filter(k => askOn[k]).map(k => (
+                <div key={k} className="flex items-center gap-2 rounded-2xl bg-[#161618]/90 px-3 py-2 text-sm ring-1 ring-[#d9bd76]/60">
+                  <span className="flex-1">The teacher asks you to turn your {k === 'mic' ? 'microphone' : 'camera'} on.</span>
+                  <button type="button" onClick={() => setAskOn(a => ({ ...a, [k]: false }))} className="min-h-[44px] px-2 text-white/60">Not now</button>
+                  <button type="button" onClick={() => { if (k === 'mic') engine.current?.setMic(true); else void engine.current?.setCamera(true); setAskOn(a => ({ ...a, [k]: false })); }} className="min-h-[44px] rounded-full bg-white px-4 font-semibold text-black">Turn on</button>
+                </div>
+              ))}
               {note && <p className="rounded-xl bg-black/80 px-3 py-2 text-sm text-amber-200" role="status">{note}</p>}
               {saving && isHost && <p className="rounded-xl bg-black/80 px-3 py-2 text-sm text-emerald-200" role="status">{saving}</p>}
               {quiet && (
@@ -343,7 +370,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
           </>
         )}
 
-        {!phone.immersive && <div className={`absolute inset-x-0 bottom-0 z-30 flex items-center gap-1 px-2 ${reading ? 'bg-black' : 'bg-gradient-to-t from-black/85 to-transparent'}`} style={{ height: 'calc(56px + env(safe-area-inset-bottom))', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        {!phone.immersive && !boardOn && <div className={`absolute inset-x-0 bottom-0 z-30 flex items-center gap-1 px-2 ${reading ? 'bg-black' : 'bg-gradient-to-t from-black/85 to-transparent'}`} style={{ height: 'calc(56px + env(safe-area-inset-bottom))', paddingBottom: 'env(safe-area-inset-bottom)' }}>
           {!isHost && honoursReady && ibtn('sparkles', 'Confer an honour', () => setHonours(o => !o), { tone: gold })}
           {phone.canChat ? (
             <>

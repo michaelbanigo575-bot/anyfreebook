@@ -72,7 +72,8 @@ export function ClassPeople({ classroomId, onClose }: { classroomId: string; onC
       {!err && rows && list.length === 0 && <p className="py-3 text-center text-sm text-white/60">{rows.length ? 'No one by that name.' : 'No one has joined yet. People who sign in and join appear here.'}</p>}
       <ul className="space-y-1">
         {list.map(r => (
-          <li key={r.user_id} className="flex items-center gap-2 rounded-lg bg-[#2C2C2E] px-2 py-1.5 text-sm">
+          <li key={r.user_id} className="flex flex-wrap items-center justify-end gap-1.5 border-b border-white/10 py-2 text-sm">
+            <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[#d9bd76]/70 text-sm font-semibold" aria-hidden>{(r.name.trim()[0] || '?').toUpperCase()}</span>
             <span className={`h-2 w-2 flex-shrink-0 rounded-full ${r.banned ? 'bg-red-500' : r.online ? 'bg-emerald-400' : 'bg-white/25'}`} aria-label={r.banned ? 'Removed' : r.online ? 'Here now' : 'Left'} />
             <span className="min-w-0 flex-1">
               <span className="block truncate">{r.name}</span>
@@ -92,7 +93,7 @@ export function ClassPeople({ classroomId, onClose }: { classroomId: string; onC
                     </>
                   : r.online && (r.invited
                     ? <button type="button" disabled={busy} onClick={() => void act(r.user_id, 'uninvite')} className={`${btn} bg-white/10`}>Cancel</button>
-                    : <button type="button" disabled={busy} onClick={() => void act(r.user_id, 'invite')} className={`${btn} bg-emerald-600`}>Invite</button>)}
+                    : <button type="button" disabled={busy} onClick={() => void act(r.user_id, 'invite')} className={`${btn} bg-[#c5a265] text-[#17130a]`}>Bring up</button>)}
                 <button type="button" disabled={busy} onClick={() => { if (confirm(`Remove ${r.name} from this class?`)) void act(r.user_id, 'ban'); }} className={`${btn} text-red-400`}>Remove</button>
               </>
             )}

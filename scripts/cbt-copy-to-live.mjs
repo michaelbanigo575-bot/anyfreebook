@@ -1,4 +1,4 @@
-// Copies the checked Easy and Medium questions from the TEST project to LIVE.
+// Copies the checked questions from the TEST project to LIVE.
 // Run once, only after 046_cbt.sql has run on live:  node scripts/cbt-copy-to-live.mjs <folder holding the live .env.local>
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,7 +18,7 @@ const live = project(join(folder, '.env.local'), 'ichmkzwjaftteyzrbwji');
 
 let copied = 0, there = 0;
 for (let from = 0; ; from += 500) {
-  const res = await test(`cbt_questions?select=subject,level,topic,question,options,answer,explanation,status&status=eq.live&level=in.(1,2)&order=id&offset=${from}&limit=500`);
+  const res = await test(`cbt_questions?select=subject,level,topic,question,options,answer,explanation,status&status=eq.live&level=in.(1,2,3)&order=id&offset=${from}&limit=500`);
   if (!res.ok) throw new Error(`test read ${res.status}`);
   const rows = await res.json();
   for (const row of rows) {

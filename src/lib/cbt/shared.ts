@@ -3,9 +3,9 @@ export const SUBJECTS = ['English', 'Maths', 'Physics', 'Chemistry', 'Biology', 
 export const LEVELS = [{ id: 1, name: 'Easy', seconds: 60, full: 180 }, { id: 2, name: 'Medium', seconds: 40, full: 120 }, { id: 3, name: 'Hard', seconds: 30, full: 90 }] as const;
 export const TIMES = Array.from({ length: 23 }, (_, i) => 10 + i * 5); // 10 minutes to 2 hours
 
-// What is open for now; the rest shows as "soon". The API enforces the same.
-export const OPEN_LEVELS: readonly number[] = [1, 2];
-export const MAX_MINUTES = 15;
+// The API enforces these. A level with no questions yet still shows as "soon".
+export const OPEN_LEVELS: readonly number[] = [1, 2, 3];
+export const MAX_MINUTES = 120;
 
 export const levelOf = (id: number) => LEVELS.find(l => l.id === id) ?? LEVELS[1];
 export const questionCount = (minutes: number, level: number) => Math.min(180, Math.floor((minutes * 60) / levelOf(level).seconds));

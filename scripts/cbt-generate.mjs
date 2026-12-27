@@ -174,7 +174,7 @@ for (const subject of subjects) {
   if (!TOPICS[subject]) { console.log(subject, ': no topic list'); continue; }
   // wrong keys are likeliest in maths, so only maths pays for the strong checker
   checker = /Maths/.test(subject) ? STRONG : CHEAP;
-  for (const level of [1, 2]) {
+  for (const level of (arg('levels') || '1,2').split(',').map(Number)) {
     const { kept, held } = await fill(subject, level, perLevel);
     writeFileSync(`.cbt/${subject.replace(/ /g, '-')}-${level}.json`, JSON.stringify({ kept, held }, null, 1)); // for your sample check
     console.log(`${subject} level ${level}: ${kept.length} passed, ${held.length} held back${fal ? ` (spent so far $${spent.toFixed(3)})` : ''}`);

@@ -141,7 +141,7 @@ export function Test({ api, run, onChange, onDone, onQuit }: { api: CbtApi; run:
             <button type="button" className="flex-1 rounded-full bg-[var(--primary)] py-3 font-semibold text-[var(--on-primary)] disabled:opacity-60" disabled={busy} onClick={() => (at === total - 1 ? setAsk('submit') : go(at + 1))}>{busy ? 'Marking…' : at === total - 1 ? 'Submit' : 'Next'}</button>
           </div>
         </div>
-        {tool ? <ToolPanel tool={tool} clock={clock} onClose={() => setTool(null)} /> : (
+        {tool ? <ToolPanel tool={tool} tools={tools} onPick={setTool} clock={clock} onClose={() => setTool(null)} /> : (
           <aside aria-label="Questions" className="sticky top-4 hidden max-h-[calc(100dvh-2rem)] w-80 shrink-0 flex-col gap-3 self-start overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:flex">
             <p className="text-sm font-semibold">{total - unanswered} of {total} answered</p>
             <div>{grid}</div>

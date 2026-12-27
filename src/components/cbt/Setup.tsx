@@ -14,14 +14,21 @@ const clockName = (m: number) => (m < 60 ? `${m} minutes` : `${Math.floor(m / 60
 export function Setup({ bank, signedIn, busy, error, onStart }: { bank: Bank | null; signedIn: boolean; busy: boolean; error: string; onStart: (c: Choice) => void }) {
   const [subjects, setSubjects] = useState<string[]>([]);
   const [level, setLevel] = useState(2);
-  const [minutes, setMinutes] = useState<number | 'full'>(MAX_MINUTES);
+  const [minutes, setMinutes] = useState<number | 'full'>(15);
   const [timed, setTimed] = useState(true);
 
   const has = (s: string) => !bank || bank.some(b => b.subject === s && b.level === level && b.n > 0);
   const picked = subjects.filter(has);
   // the full exam needs hours of time, so it waits until longer tests open
   const canFull = MAX_MINUTES >= 120 && picked.length === 4 && picked.includes('English');
-  const mins = minutes === 'full' ? (canFull ? levelOf(level).full : MAX_MINUTES) : minutes;
+  const mins = minutes === 'full' ? (canFull ? levelOf(level).full : 15) : minutes;
+  // a subject can only give as many questions as it has at this level (the split matches cbt_start)
+  const wanted = questionCount(mins, level);
+  const weight = (s: string) => (picked.length === 4 && s === 'English' ? 1.5 : 1);
+  const total = picked.reduce((a, s) => a + weight(s), 0);
+  const count = !bank || !picked.length ? wanted
+    : picked.reduce((a, s) => a + Math.min(Math.round(wanted * weight(s) / total), bank.find(b => b.subject === s && b.level === level)?.n ?? 0), 0);
+  const open = (id: number) => OPEN_LEVELS.includes(id) && (!bank || bank.some(b => b.level === id && b.n > 0));
   const toggle = (s: string) => setSubjects(v => (v.includes(s) ? v.filter(x => x !== s) : v.length < 4 ? [...v.filter(has), s] : v));
 
   return (
@@ -47,19 +54,19 @@ export function Setup({ bank, signedIn, busy, error, onStart }: { bank: Bank | n
       <div>
         <label className={label} htmlFor="cbt-level">Level</label>
         <select id="cbt-level" className={box} value={level} onChange={e => setLevel(Number(e.target.value))}>
-          {LEVELS.map(l => OPEN_LEVELS.includes(l.id)
+          {LEVELS.map(l => open(l.id)
             ? <option key={l.id} value={l.id}>{l.name} · {l.seconds} seconds a question</option>
             : <option key={l.id} value={l.id} disabled>{l.name} · soon</option>)}
         </select>
       </div>
       <div>
         <label className={label} htmlFor="cbt-time">Time</label>
-        <select id="cbt-time" className={box} value={minutes === 'full' && !canFull ? MAX_MINUTES : minutes} onChange={e => setMinutes(e.target.value === 'full' ? 'full' : Number(e.target.value))}>
+        <select id="cbt-time" className={box} value={minutes === 'full' && !canFull ? 15 : minutes} onChange={e => setMinutes(e.target.value === 'full' ? 'full' : Number(e.target.value))}>
           {canFull && <option value="full">Full exam · {clockName(levelOf(level).full)}</option>}
           {TIMES.map(t => <option key={t} value={t} disabled={t > MAX_MINUTES}>{clockName(t)}{t > MAX_MINUTES ? ' · soon' : ''}</option>)}
           {MAX_MINUTES < 120 && <option disabled>Full exam · soon</option>}
         </select>
-        <p className="mt-1.5 text-xs text-[var(--text-muted)]">{questionCount(mins, level)} questions{picked.length > 1 ? `, shared between ${picked.length} subjects` : ''}</p>
+        <p className="mt-1.5 text-xs text-[var(--text-muted)]">{count} questions{picked.length > 1 ? `, shared between ${picked.length} subjects` : ''}{count < wanted - 2 ? '. That is all there are for now; add subjects for more.' : ''}</p>
       </div>
       <details className="text-sm">
         <summary className="cursor-pointer text-[var(--text-muted)]">More</summary>

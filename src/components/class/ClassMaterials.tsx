@@ -170,7 +170,7 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
                   </form>
                 )}
                 {busy && <p role="status" className="mt-2 text-xs text-white/70">{busy}</p>}
-                <p className="mt-2 text-[11px] text-white/50">PDF, Word, PowerPoint, Excel or pictures up to 20 MB. In a live class an upload is shown to everyone at once; tap Stop showing to take it down, your published books, or links. Up to 50 items per class.</p>
+                <p className="mt-2 text-[11px] text-white/50">PDF, Word, PowerPoint, Excel or pictures up to 20 MB. In a live class an upload is shown to everyone at once; tap Stop showing to take it down, your published books, or links. Students see an item only after you show it. Up to 50 items per class.</p>
               </div>
             )}
           </div>
@@ -199,6 +199,11 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
         {current && miniVideo && <MovableTile area={box} label="Lecturer. Drag to move, tap to resize">{miniVideo}</MovableTile>}
 
         <div className="pointer-events-none absolute left-2 top-2 z-10 flex max-w-[65%] flex-col items-start gap-1.5">
+          {live && isHost && current && shared && (
+            <button type="button" disabled={!!busy} onClick={() => void pick(null)} className="pointer-events-auto rounded-full bg-[#E5484D] px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg">
+              Stop showing
+            </button>
+          )}
           {live && !isHost && shared && (
             <button type="button" onClick={() => setFollow(f => !f)} aria-pressed={follow}
               className={`pointer-events-auto relative rounded-full px-3 py-1 text-[11px] font-semibold before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-[''] ${follow ? 'accent-gradient' : 'bg-[#2C2C2E] text-white'}`}>

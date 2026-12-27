@@ -96,17 +96,11 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
   // when the connection drops: try again by itself a few times, then offer a button (no page reload needed)
   const [attempt, setAttempt] = useState(0);
   const [tryN, setTryN] = useState(0);
-  // phones: the newest chat lines float over the class for a few seconds, then fade; the backlog is never shown
-  const [floating, setFloating] = useState<{ id: string; name: string; body: string }[]>([]);
-  const lastChat = useRef<string | null>(null);
-  useEffect(() => {
-    const r = phone?.recent ?? []; const last = r[r.length - 1];
-    if (!last || last.id === lastChat.current) return;
-    const first = lastChat.current === null; lastChat.current = last.id;
-    if (first) return;
-    setFloating(f => [...f.filter(x => x.id !== last.id), last].slice(-3));
-    setTimeout(() => setFloating(f => f.filter(x => x.id !== last.id)), 7000);
-  }, [phone?.recent]);
+  // phones: comments sit over the class, fading towards the top; scroll up to read earlier ones
+  const floating = phone?.recent ?? [];
+  const feed = useRef<HTMLDivElement>(null);
+  const readingBack = useRef(false);
+  useEffect(() => { const el = feed.current; if (el && !readingBack.current) el.scrollTop = el.scrollHeight; }, [phone?.recent]);
   // after a refresh the browser may hold the sound back until someone taps
   const [quiet, setQuiet] = useState(false);
   useEffect(() => {
@@ -300,8 +294,11 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
         </div>
 
         {floating.length > 0 && (
-          <div className="pointer-events-none absolute left-2 z-20 flex max-w-[68%] flex-col gap-1" style={{ bottom: lift }} aria-hidden>
-            {floating.map(m => <p key={m.id} className="w-fit max-w-full truncate rounded-2xl bg-black/70 px-3 py-1 text-[12px]"><b className="text-white/70">{m.name}</b> {m.body}</p>)}
+          <div ref={feed} aria-label="Comments" onScroll={e => { const el = e.currentTarget; readingBack.current = el.scrollHeight - el.scrollTop - el.clientHeight > 24; }}
+            className="scrollbar-none absolute left-2 z-20 max-h-[30%] w-[68%] overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_60%)]" style={{ bottom: lift }}>
+            <div className="flex flex-col gap-1 pt-10">
+              {floating.map(m => <p key={m.id} className="break-words text-[12px] leading-snug text-white [text-shadow:0_1px_3px_#000]"><b className="text-white/70">{m.name}</b> {m.body}</p>)}
+            </div>
           </div>
         )}
 
@@ -309,7 +306,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
           <>
             <div className="absolute right-0 top-12 z-30 flex flex-col">
               {(v!.onStage || isHost) && ibtn(v!.mic ? 'mic' : 'micOff', v!.mic ? 'Mute microphone' : 'Unmute microphone', () => engine.current?.setMic(!v!.mic), { on: !v!.mic })}
-              {(v!.onStage || isHost) && ibtn(v!.cam ? 'video' : 'videoOff', v!.cam ? 'Turn camera off' : 'Turn camera on', () => void engine.current?.setCamera(!v!.cam), { on: v!.cam })}
+              {(v!.onStage || isHost) && ibtn(v!.cam ? 'video' : 'videoOff', v!.cam ? 'Turn camera off' : 'Turn camera on', () => v!.hostCamOffMe ? alert('The host switched your camera off.') : void engine.current?.setCamera(!v!.cam), { on: v!.cam })}
               {ibtn('folder', isHost ? 'Show a book or the whiteboard' : 'Books and whiteboard', () => setShelfSignal(n => n + 1))}
               {isHost && ibtn('hand', 'Raised hands', () => setHandsOpen(o => !o), { count: hands.length, on: handsOpen })}
               {isHost && ibtn('users', 'Everyone in the class', () => setPeopleOpen(o => !o), { on: peopleOpen })}
@@ -439,7 +436,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
           {/* phones: a few clear buttons; everything else is under More */}
           <div className="flex items-start justify-around gap-1 lg:hidden">
             {(v.onStage || isHost) && tab(v.mic ? 'mic' : 'micOff', v.mic ? 'Mic' : 'Muted', !v.mic, () => engine.current?.setMic(!v.mic))}
-            {(v.onStage || isHost) && tab(v.cam ? 'video' : 'videoOff', 'Camera', v.cam, () => void engine.current?.setCamera(!v.cam))}
+            {(v.onStage || isHost) && tab(v.cam ? 'video' : 'videoOff', 'Camera', v.cam, () => v!.hostCamOffMe ? alert('The host switched your camera off.') : void engine.current?.setCamera(!v.cam))}
             {isHost && tab('slides', 'Present', false, () => setShelfSignal(n => n + 1), 'accent-gradient')}
             {!isHost && !v.onStage && signedIn && tab('hand', hand ? 'Lower' : 'Raise', hand, () => void raise(!hand))}
             {!isHost && v.onStage && tab('close', 'Step down', false, () => void engine.current?.unspeak())}
@@ -464,7 +461,7 @@ export function ClassLive({ classroomId, isHost, signedIn, materials, phone, ses
           )}
           <div className="flex flex-wrap items-center justify-center gap-3 max-lg:hidden">
             {(v.onStage || isHost) && ctl(v.mic ? 'mic' : 'micOff', v.mic ? 'Mute microphone' : 'Unmute microphone', !v.mic, () => engine.current?.setMic(!v.mic))}
-            {(v.onStage || isHost) && ctl(v.cam ? 'video' : 'videoOff', v.cam ? 'Turn camera off' : 'Turn camera on', v.cam, () => void engine.current?.setCamera(!v.cam))}
+            {(v.onStage || isHost) && ctl(v.cam ? 'video' : 'videoOff', v.cam ? 'Turn camera off' : 'Turn camera on', v.cam, () => v!.hostCamOffMe ? alert('The host switched your camera off.') : void engine.current?.setCamera(!v.cam))}
             {(v.onStage || isHost) && canShareScreen() && ctl('monitor', v.sharing ? 'Stop sharing your screen' : 'Share your screen', v.sharing, () => void engine.current?.setScreen(!v.sharing))}
             {!isHost && !v.onStage && signedIn && ctl('hand', hand ? 'Lower hand' : 'Raise hand to ask to speak', hand, () => void raise(!hand))}
             {!isHost && v.onStage && ctl('close', 'Leave the stage', false, () => void engine.current?.unspeak())}

@@ -297,7 +297,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
                       canChat: !!user,
                       loginHref: `/login?redirect=/class/${room.room_code}${inviteToken ? `%3Ft%3D${inviteToken}` : ''}`,
                       draft, setDraft, send, immersive, setImmersive,
-                      recent: messages.slice(-3).map(m => ({ id: m.id, name: m.display_name, body: m.body })),
+                      recent: messages.slice(-30).map(m => ({ id: m.id, name: m.display_name, body: m.body })),
                       backupUrl: `https://meet.jit.si/anyfreebook-${room.room_code}#userInfo.displayName="${encodeURIComponent(displayName || 'Student')}"`,
                     }} />
                 </div>
@@ -312,18 +312,18 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
                 </p>
               </div>
             ) : (
-              <div className="rounded-2xl border-2 border-red-500/40 bg-[var(--surface)] flex flex-col items-center justify-center text-center p-10" style={{ minHeight: 380 }}>
+              <div className="flex flex-col items-center justify-center text-center px-4 py-10" style={{ minHeight: 380 }}>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500 text-white text-[11px] font-bold uppercase mb-4">
                   <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> Live now
                 </span>
-                <p className="text-5xl mb-4">🎓</p>
-                <p className="font-bold text-lg text-[var(--text)]">The class is in session</p>
+                <p className="font-display font-bold text-2xl text-[var(--text)]">{room.title}</p>
+                <p className="text-sm text-[var(--text-secondary)] mt-1">{room.host?.display_name || 'Author'}</p>
                 <p className="text-sm text-[var(--text-muted)] mt-1 mb-6">👥 {watching > 0 ? `${watching} watching now` : 'Be the first in the room'}</p>
                 <button
                   onClick={() => setJoined(true)}
-                  className="px-8 py-3.5 rounded-xl bg-red-500 text-white text-base font-bold hover:bg-red-600 hover:shadow-lg transition-all"
+                  className="w-full max-w-xs py-3.5 rounded-full bg-red-500 text-white text-base font-bold hover:bg-red-600 transition-all"
                 >
-                  ▶ Join classroom
+                  Join class
                 </button>
                 <p className="text-[11px] text-[var(--text-muted)] mt-4">
                   {isHost ? 'Your browser will ask for camera & microphone access.' : 'Just watch and chat — no camera or microphone needed.'}

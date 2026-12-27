@@ -14,13 +14,13 @@ export type CallState = 'connecting' | 'live' | 'reconnecting' | 'ended' | 'remo
 
 export type Person = {
   id: string; name: string; avatar: string | null; session: string | null; tracks: { name: string; kind: string }[];
-  muted: boolean; camera: boolean; hand: boolean; hostMuted: boolean; isHost: boolean; isMe: boolean; blocked: boolean;
+  muted: boolean; camera: boolean; hand: boolean; hostMuted: boolean; hostCamOff?: boolean; isHost: boolean; isMe: boolean; blocked: boolean;
 };
 
 export type View = {
   state: CallState; error: string; people: Person[]; audio: Record<string, MediaStream>; video: Record<string, MediaStream>;
   speaking: string | null; host: boolean; group: boolean; max: number; mic: boolean; cam: boolean; hand: boolean; facing: 'user' | 'environment'; camRev?: number;
-  dataSaver: boolean; autoSaver: boolean; micDenied: boolean; hostMutedMe: boolean; onStage: boolean; invited: boolean; recording: boolean;
+  dataSaver: boolean; autoSaver: boolean; micDenied: boolean; hostMutedMe: boolean; hostCamOffMe?: boolean; onStage: boolean; invited: boolean; recording: boolean;
   screen: Record<string, MediaStream>; sharing: boolean;
 };
 
@@ -278,7 +278,7 @@ export class CallEngine {
 
   async setCamera(on: boolean, ready?: MediaStreamTrack) {
     if (!this.pc || this.stopped) return;
-    if (on && this.v.dataSaver) return;
+    if (on && (this.v.dataSaver || this.v.hostCamOffMe)) return;
     if (!on) {
       this.camTrack?.stop(); this.camTrack = null;
       try { await this.videoTx?.sender.replaceTrack(null); } catch { /* already gone */ }
@@ -455,7 +455,8 @@ export class CallEngine {
     if (!me) { this.shutdown(); this.set({ state: 'removed' }); return; }
     // a host's mute switches my microphone off, and I cannot undo it
     if (me.hostMuted && this.v.mic) { if (this.micTrack) this.micTrack.enabled = false; this.set({ mic: false }); }
-    this.set({ people, hostMutedMe: me.hostMuted, host: me.isHost, hand: me.hand, onStage: true });
+    if (me.hostCamOff && this.v.cam) void this.setCamera(false);
+    this.set({ people, hostMutedMe: me.hostMuted, hostCamOffMe: !!me.hostCamOff, host: me.isHost, hand: me.hand, onStage: true });
     void this.sync();
   }
 

@@ -93,7 +93,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acti
       const [ping, roster] = await Promise.all([supabase.rpc('class_ping', { p_classroom: classroom }), supabase.rpc('class_roster', { p_classroom: classroom })]);
       const p = Array.isArray(ping.data) ? ping.data[0] : null;
       if (roster.error || !p) return reply({ live: false });
-      return reply({ live: !!p.live, banned: !!p.banned, invited: !!p.invited, people: roster.data, recording: await recordingOn(service, classroom) });
+      // absent until migration 070 is run: then nobody is shown as locked
+      const locked = await supabase.rpc('class_camera_locked', { p_classroom: classroom });
+      const off = new Set((Array.isArray(locked.data) ? locked.data : []).map((r: Json) => r.user_id));
+      const people = (Array.isArray(roster.data) ? roster.data : []).map((r: Json) => ({ ...r, host_camera_off: off.has(r.user_id) }));
+      return reply({ live: !!p.live, banned: !!p.banned, invited: !!p.invited, people, recording: await recordingOn(service, classroom) });
     }
     const hit = cache.get(classroom);
     if (hit && Date.now() - hit.at < 3000) return reply({ live: true, people: hit.rows, recording: await recordingOn(service, classroom) });

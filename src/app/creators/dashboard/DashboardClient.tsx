@@ -115,6 +115,7 @@ export function DashboardClient({ handle, displayName, posts, classes, comments,
           <div className="flex gap-3 text-xs text-[var(--primary)]">
             {handle && <Link href={`/author/${handle}`}>Public page</Link>}
             <Link href="/profile">Edit profile</Link>
+            <Link href="/institutions">Institutions</Link>
           </div>
         </div>
         <button onClick={() => setCreating(c => !c)} aria-expanded={creating} className="min-h-[44px] rounded-xl accent-gradient px-4 text-sm font-bold whitespace-nowrap">+ Create</button>

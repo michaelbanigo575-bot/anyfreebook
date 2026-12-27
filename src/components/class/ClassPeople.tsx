@@ -16,9 +16,13 @@ export function ClassPeople({ classroomId, onClose }: { classroomId: string; onC
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const [camOff, setCamOff] = useState<Set<string>>(new Set());
+
   const load = useCallback(async () => {
     const { data, error } = await createClient().rpc('class_viewers', { p_classroom: classroomId });
     if (error) { setErr('Could not load the list. The latest database update may not be installed yet.'); return; }
+    const locked = await createClient().rpc('class_camera_locked', { p_classroom: classroomId });
+    setCamOff(new Set((Array.isArray(locked.data) ? locked.data : []).map((r: { user_id: string }) => r.user_id)));
     setErr(''); setRows(Array.isArray(data) ? (data as Viewer[]) : []);
   }, [classroomId]);
   useEffect(() => { void load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [load]);
@@ -31,6 +35,12 @@ export function ClassPeople({ classroomId, onClose }: { classroomId: string; onC
   const mute = async (user: string, on: boolean) => {
     setBusy(true);
     await createClient().rpc('class_mute', { p_classroom: classroomId, p_user: user, p_muted: on });
+    await load(); setBusy(false);
+  };
+  const camera = async (user: string, off: boolean) => {
+    setBusy(true);
+    const { error } = await createClient().rpc('class_camera', { p_classroom: classroomId, p_user: user, p_off: off });
+    if (error) alert('Could not change the camera. The latest database update may not be installed yet.');
     await load(); setBusy(false);
   };
   const muteAll = async (on: boolean) => {
@@ -77,6 +87,7 @@ export function ClassPeople({ classroomId, onClose }: { classroomId: string; onC
                 {r.on_stage
                   ? <>
                       <button type="button" disabled={busy} onClick={() => void mute(r.user_id, !r.host_muted)} className={`${btn} bg-white/10`}>{r.host_muted ? 'Unmute' : 'Mute'}</button>
+                      <button type="button" disabled={busy} onClick={() => void camera(r.user_id, !camOff.has(r.user_id))} className={`${btn} bg-white/10`}>{camOff.has(r.user_id) ? 'Allow camera' : 'Camera off'}</button>
                       <button type="button" disabled={busy} onClick={() => void act(r.user_id, 'uninvite')} className={`${btn} bg-white/10`}>Stand down</button>
                     </>
                   : r.online && (r.invited

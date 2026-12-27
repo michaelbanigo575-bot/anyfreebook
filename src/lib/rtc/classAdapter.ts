@@ -32,7 +32,7 @@ export function classAdapter(classroom: string): Adapter & { invited: () => bool
       const rows: Json[] = Array.isArray(r.data.people) ? r.data.people : [];
       const people: Person[] = rows.map(x => ({
         id: x.user_id, name: x.name, avatar: x.avatar ?? null, session: x.sfu_session, tracks: Array.isArray(x.tracks) ? x.tracks : [],
-        muted: !!x.muted, camera: !!x.camera, hand: false, hostMuted: !!x.host_muted, isHost: x.role === 'host', isMe: !!x.is_me, blocked: false,
+        muted: !!x.muted, camera: !!x.camera, hand: false, hostMuted: !!x.host_muted, hostCamOff: !!x.host_camera_off, isHost: x.role === 'host', isMe: !!x.is_me, blocked: false,
       }));
       return { ok: true, people, invited, recording: !!r.data.recording };
     },

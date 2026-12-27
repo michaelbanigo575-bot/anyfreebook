@@ -162,7 +162,7 @@ export default function ProfilePage() {
       </div>
 
       {/* weekly goal */}
-      <div className="mb-4 p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)]">
+      <div className="flat-m mb-4 p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)]">
         <div className="flex items-center justify-between mb-2">
           <p className="text-sm font-bold text-[var(--text)]">This week: {Math.min(thisWeek, goal)} of {goal} books</p>
           <button type="button" onClick={changeGoal} className="text-xs font-semibold text-[var(--primary)]" aria-label={`Weekly goal is ${goal} books. Tap to change`}>Goal: {goal} ✎</button>
@@ -176,7 +176,7 @@ export default function ProfilePage() {
       {/* Publish & Earn — the creator entry point lives here once signed in */}
       <a
         href={profile?.is_creator ? '/creators/dashboard' : '/creators'}
-        className="block mb-4 p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-4 flex-wrap"
+        className="flat-m block mb-4 p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-4 flex-wrap"
       >
         <div>
           <p className="text-sm font-bold text-[var(--text)]">{profile?.is_creator ? '✍️ Your Creator Studio' : '💸 Publish & Earn'}</p>
@@ -198,7 +198,7 @@ export default function ProfilePage() {
             <a
               key={m.institution.id}
               href={['owner', 'admin', 'teacher'].includes(m.role) ? `/institutions/${m.institution.slug}/dashboard` : `/institutions/${m.institution.slug}`}
-              className="block p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--primary)] transition-colors flex items-center justify-between gap-4"
+              className="flat-m block p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--primary)] transition-colors flex items-center justify-between gap-4"
             >
               <div>
                 <p className="text-sm font-bold text-[var(--text)]">🏛 {m.institution.name}</p>
@@ -210,8 +210,8 @@ export default function ProfilePage() {
             </a>
           ))}
         </div>
-      ) : (
-        <a href="/institutions/new" className="block mb-4 p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--primary)] transition-colors flex items-center justify-between gap-4 flex-wrap">
+      ) : profile?.is_creator && (
+        <a href="/institutions/new" className="flat-m block mb-4 p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[var(--primary)] transition-colors flex items-center justify-between gap-4 flex-wrap">
           <div>
             <p className="text-sm font-bold text-[var(--text)]">🏛 Run a school or library?</p>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">Manage classes, assign reading, and publish under your institution — free.</p>

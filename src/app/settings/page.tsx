@@ -203,7 +203,7 @@ export default function SettingsPage() {
 
   return (
     <div className="content-wrapper py-5">
-      <h1 className={`text-2xl md:text-3xl font-display font-bold text-[var(--text)] mb-5 md:mb-8 ${open ? 'hidden md:block' : ''}`}>Settings</h1>
+      <h1 className={`text-xl md:text-3xl font-display font-bold text-[var(--text)] mb-5 md:mb-8 ${open ? 'hidden md:block' : ''}`}>Settings</h1>
 
       {/* Phones: grouped rows, each opens its own page */}
       {!open && (
@@ -211,7 +211,7 @@ export default function SettingsPage() {
           <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search settings"
             aria-label="Search settings" className="w-full min-h-[44px] rounded-full bg-[var(--bg-secondary)] px-4 text-[16px] text-[var(--text)] outline-none focus:ring-2 focus:ring-[var(--primary)]" />
           {q && (
-            <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] overflow-hidden">
+            <div className="flat-m rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] overflow-hidden">
               {matches.length ? matches.map(x => (
                 <button key={x.id} type="button" onClick={() => choose(x.id)} className="flex w-full items-center gap-3 px-4 min-h-[52px] text-left">
                   <span aria-hidden className="w-8 h-8 rounded-lg bg-[var(--bg-secondary)] flex items-center justify-center">{x.icon}</span>
@@ -224,7 +224,7 @@ export default function SettingsPage() {
           {!q && GROUPS.map(g => (
             <div key={g.title}>
               <p className="px-1 mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">{g.title}</p>
-              <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] overflow-hidden">
+              <div className="flat-m rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] overflow-hidden">
                 {g.ids.map(id => sections.find(x => x.id === id)!).map(x => (
                   <button key={x.id} type="button" onClick={() => choose(x.id)} className="flex w-full items-center gap-3 px-4 min-h-[52px] text-left active:bg-[var(--surface-hover)]">
                     <span aria-hidden className="w-8 h-8 rounded-lg bg-[var(--bg-secondary)] flex items-center justify-center">{x.icon}</span>
@@ -436,7 +436,7 @@ function SettingsSection({ title, children }: { title: string; children: React.R
   return (
     <div>
       <h2 className="text-lg font-display font-bold text-[var(--text)] mb-3">{title}</h2>
-      <div className="space-y-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4">{children}</div>
+      <div className="flat-m space-y-4 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] p-4">{children}</div>
     </div>
   );
 }

@@ -27,7 +27,8 @@ export function ReadingClock({ slug, paged, wordsBefore = 0, words, totalWords }
 
     const current = () => {
       if (paged) return shown;
-      const box = document.getElementById('text');
+      // a hidden copy of the page can stay behind after loading, so take the one on screen
+      const box = [...document.querySelectorAll('#text')].find(el => el.getBoundingClientRect().height > 0);
       if (!box || !words) return null;
       const r = box.getBoundingClientRect();
       const middle = window.innerHeight / 2;

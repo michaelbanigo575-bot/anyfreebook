@@ -9,11 +9,12 @@ export function Row({ title, sub, pct, value, color, onClick }: { title: ReactNo
   const inner = (
     <>
       <span className="min-w-0 break-words">{title}{sub && <small>{sub}</small>}</span>
-      <span>{pct !== undefined && <span className="dash-bar block"><i style={{ width: `${Math.min(100, pct)}%` }} /></span>}</span>
+      {pct !== undefined && <span className="dash-bar block"><i style={{ width: `${Math.min(100, pct)}%` }} /></span>}
       <span style={{ color }}>{value}</span>
     </>
   );
-  return onClick ? <button type="button" className="dash-row" onClick={onClick}>{inner}</button> : <div className="dash-row">{inner}</div>;
+  const cls = pct === undefined ? 'dash-row wide' : 'dash-row';
+  return onClick ? <button type="button" className={cls} onClick={onClick}>{inner}</button> : <div className={cls}>{inner}</div>;
 }
 
 export function Stats({ items }: { items: { value: ReactNode; label: string; onClick?: () => void }[] }) {

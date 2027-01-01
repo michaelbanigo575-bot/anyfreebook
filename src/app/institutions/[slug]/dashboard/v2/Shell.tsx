@@ -29,7 +29,7 @@ export function Shell({ institution, canManage, names, body }: {
     { id: 'people', label: 'People', icon: 'users', pages: [['students', 'Students'], ['departments', 'Departments'], ['members', 'Members']] },
     { id: 'teaching', label: 'Teaching', icon: 'folder', pages: [['courses', 'Courses'], ['live', 'Live classes'], ['study-plans', 'Study plans']] },
     { id: 'reports', label: 'Reports', icon: 'layout', pages: [['reports', 'Reports']] },
-    { id: 'school', label: 'School', icon: 'folder', pages: [...(canManage ? [['partners', 'Partners'] as [string, string]] : []), ['content', 'Content'], ['community', 'Community']] },
+    { id: 'school', label: 'School', icon: 'gear', pages: [...(canManage ? [['partners', 'Partners'] as [string, string]] : []), ['content', 'Content'], ['community', 'Community']] },
   ];
   const [page, setPage] = useState('overview');
   const [days, setDays] = useState<number>(7);
@@ -75,7 +75,8 @@ export function Shell({ institution, canManage, names, body }: {
     measured: mine.some(r => courses.find(c => c.id === r.course_id)?.books),
   }));
   const measured = people.filter(p => p.measured);
-  const ago = (day: string) => (day ? Math.round((Date.now() - new Date(day).getTime()) / 86_400_000) : null);
+  // whole calendar days, both in UTC like the database
+  const ago = (day: string) => (day ? Math.round((Date.parse(new Date().toISOString().slice(0, 10)) - Date.parse(day)) / 86_400_000) : null);
   const seenText = (day: string) => { const a = ago(day); return a === null ? 'not read yet' : a <= 0 ? 'read today' : a === 1 ? 'read yesterday' : `read ${a} days ago`; };
   const seconds = (data?.days || []).reduce((n, d) => n + d.seconds, 0);
   const average = measured.length ? Math.round(measured.reduce((n, p) => n + p.pct, 0) / measured.length) : 0;
@@ -166,8 +167,8 @@ export function Shell({ institution, canManage, names, body }: {
           {ranges}{totals}
           <h2>Needs you</h2>
           {waiting > 0 && <Row title={`${waiting} waiting to join`} sub="Open the course to accept them" value="›" onClick={() => open('courses')} />}
-          {none > 0 && <Row title={`${none} have not opened a course book`} value="›" color="#ff7d8a" onClick={() => list('none')} />}
-          {behind > 0 && <Row title={`${behind} are behind`} sub="Read less than 35%" value="›" color="#ffc861" onClick={() => list('behind')} />}
+          {none > 0 && <Row title={`${none} ${none === 1 ? 'has' : 'have'} not opened a course book`} value="›" color="#ff7d8a" onClick={() => list('none')} />}
+          {behind > 0 && <Row title={`${behind} ${behind === 1 ? 'is' : 'are'} behind`} sub="Read less than 35%" value="›" color="#ffc861" onClick={() => list('behind')} />}
           {noBook > 0 && <Row title={`${noBook} ${noBook === 1 ? 'course has' : 'courses have'} no book yet`} sub="Reading is counted only for course books" value="›" onClick={() => open('courses')} />}
           {weakest && <Row title={`${weakest.c.code} is read the least`} sub={`${weakest.pct}% on average`} value="›" onClick={() => { open('courses'); setCourse(weakest.c.id); }} />}
           {!waiting && !none && !behind && !noBook && empty('Nothing needs you right now.')}

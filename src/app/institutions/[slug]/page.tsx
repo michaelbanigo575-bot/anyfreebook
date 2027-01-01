@@ -85,6 +85,7 @@ export default async function InstitutionProfilePage(props: { params: Promise<{ 
       </div>
 
       <InstitutionJoin
+        hideMembers
         institutionId={institution.id}
         slug={institution.slug}
         initialRole={myRole}

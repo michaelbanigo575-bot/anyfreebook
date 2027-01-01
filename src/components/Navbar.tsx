@@ -156,8 +156,13 @@ export function Navbar() {
               )}
             </div>
 
-            {/* Phone / tablet: search, the AI and notifications. The Menu is on the bottom bar (up here where there is none). */}
+            {/* Phone / tablet: search and notifications (the AI is in the Menu). The Menu is on the bottom bar (up here where there is none). */}
             <div className="flex lg:hidden items-center gap-0.5 sm:gap-1.5 ml-auto">
+              <GetAppLink className="flex h-11 w-9 flex-col items-center justify-center rounded-xl text-[var(--primary)] hover:bg-[var(--surface-hover)]">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" /></svg>
+                <span className="text-[11px] font-bold leading-tight">App</span>
+                <span className="sr-only">Get the app</span>
+              </GetAppLink>
               <Link prefetch={false} href="/search" aria-label="Search" className="flex h-11 w-10 items-center justify-center rounded-xl text-[var(--text)] hover:bg-[var(--surface-hover)]">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               </Link>
@@ -168,9 +173,6 @@ export function Navbar() {
                   </span>
                 </Link>
               )}
-              <Link prefetch={false} href="/ai" aria-label="ANYFREEBOOK AI" className="ai-glow rounded-xl p-[2px]">
-                <span className="flex h-[38px] items-center gap-1 rounded-[10px] bg-[var(--surface)] px-2 sm:px-3 text-sm font-bold text-[var(--text)]"><span aria-hidden>✦</span>AI</span>
-              </Link>
               {user && (
                 <Link prefetch={false} href="/inbox" aria-label={notices.unread > 0 ? `Notifications, ${notices.unread} unread` : 'Notifications'} className="relative flex h-11 w-10 items-center justify-center rounded-xl text-[var(--text)] hover:bg-[var(--surface-hover)]">
                   <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" /></svg>

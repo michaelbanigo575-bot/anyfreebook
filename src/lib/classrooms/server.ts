@@ -30,7 +30,8 @@ export function autoEndStale(classes: Pick<Classroom, 'id' | 'status' | 'schedul
 
 export async function getClassroomByCode(code: string): Promise<ClassroomWithHost | null> {
   try {
-    const sb = await createClient();
+    // knowing the exact code is what lets you open the page; private classes still need the invite to join
+    const sb = createServiceClient();
     const { data } = await sb
       .from('classrooms')
       .select('*, host:profiles!classrooms_host_id_fkey(display_name, creator_handle), publication:publications(title, slug)')

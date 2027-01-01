@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { rateLimitEdge, clientIp } from '@/lib/rateLimit';
-import { createServiceClient } from '@/lib/supabase/server';
+import { createClient, createServiceClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +41,10 @@ async function cloudConvert(path: string, apiKey: string, init?: RequestInit) {
 export async function POST(request: NextRequest) {
   const rl = await rateLimitEdge(`c2pdf:${clientIp(request.headers)}`, 10, 60_000);
   if (!rl.ok) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+
+  // conversion spends paid credits, so only signed-in people may ask for it
+  const { data: { user } } = await (await createClient()).auth.getUser();
+  if (!user) return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
 
   const apiKey = process.env.CLOUDCONVERT_API_KEY;
   if (!apiKey) return NextResponse.json({ error: 'Conversion not configured' }, { status: 501 });

@@ -87,7 +87,7 @@ export async function checkAllApis(): Promise<ApiHealth[]> {
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: 'https://example.com/x.docx' }),
       });
       if (res.status === 501) return { ok: false, detail: 'CLOUDCONVERT_API_KEY not set' };
-      if (res.status === 403) return { ok: true, detail: 'Configured — rejected non-owned test URL as expected' };
+      if (res.status === 401) return { ok: true, detail: 'Up — refuses signed-out requests as expected' };
       return { ok: res.ok, detail: `HTTP ${res.status}` };
     }),
     checkApi('daily-distribution', 'Daily distribution cron', async () => {

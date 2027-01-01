@@ -1,5 +1,6 @@
 'use client';
 
+import { announcePage } from '@/components/reader/ReadingClock';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { COLORS, PAPER, docKey, findChapters, exportMarkup, pieces, uid, useBookState, useComfort, type Mark } from '@/lib/reader/marks';
 import { useSpeech } from '@/lib/reader/speech';
@@ -48,6 +49,8 @@ export function TextBook({ text, url, title, height, liveClass }: { text: string
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(1);
   const [range, setRange] = useState({ first: 0, last: 0 });
+  // 8 paragraphs count as one page for the reading clock, so it is the same on every screen
+  useEffect(() => { if (paras.length) announcePage(Math.floor(range.first / 8) + 1, Math.ceil(paras.length / 8)); }, [range.first, paras.length]);
   const [drag, setDrag] = useState<number | null>(null);
   const [sel, setSel] = useState<Sel | null>(null);
   const selNow = useRef<Sel | null>(null);

@@ -70,7 +70,7 @@ export function JoinClass({ initialCode }: { initialCode: string }) {
           <input required value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="Class code" aria-label="Class code" className={field} autoCapitalize="characters" />
           <input required value={name} onChange={e => setName(e.target.value)} placeholder="Full name" aria-label="Full name" className={field} autoComplete="name" />
           <input required value={matric} onChange={e => setMatric(e.target.value)} placeholder="Matric number" aria-label="Matric number" className={field} />
-          <p className="mt-4 text-xs text-[var(--text-muted)]">Your lecturers and school will see your name, matric number and class work. Not your private reading or chats. <Link href="/privacy" className="underline">Privacy</Link></p>
+          <p className="mt-4 text-xs text-[var(--text-muted)]">Your lecturers and school will see your name, matric number, class work and how much of your course books you read. Not your other reading or your chats. <Link href="/privacy" className="underline">Privacy</Link></p>
           {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
           <button type="submit" disabled={busy} className={gold}>{busy ? 'Joining…' : 'I agree, join'}</button>
         </form>

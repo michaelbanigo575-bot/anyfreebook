@@ -8,6 +8,7 @@ import { getLiveClassForAuthor } from '@/lib/classrooms/server';
 import { getInstitutionById } from '@/lib/institutions/server';
 import { PublicationContent } from '@/components/PublicationContent';
 import { ReadTracker } from '@/components/ReadTracker';
+import { ReadingClock } from '@/components/reader/ReadingClock';
 import { AuthorQuiz } from '@/components/AuthorQuiz';
 import { ReaderFooterAd } from '@/components/ReaderFooterAd';
 import { PublicationInteractions } from '@/components/PublicationInteractions';
@@ -44,6 +45,8 @@ function htmlToText(html: string): string {
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
+
+const wordsIn = (html?: string | null) => htmlToText(html || '').split(/\s+/).filter(Boolean).length;
 
 /** Data-URL downloads get unwieldy on very long works — keep the file small. */
 const TEXT_DOWNLOAD_LIMIT = 150_000;
@@ -104,6 +107,13 @@ export default async function ReadPublicationPage(
     <article className="content-wrapper py-5 max-w-3xl mx-auto">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
       <ReadTracker slug={pub.slug} title={pub.title} />
+      <ReadingClock
+        slug={pub.slug}
+        paged={!!pub.external_url}
+        wordsBefore={activeIdx ? chapters.slice(0, activeIdx).reduce((n, c) => n + wordsIn(c.body), 0) : 0}
+        words={wordsIn(activeChapter ? activeChapter.body : pub.body)}
+        totalWords={chapters.length ? chapters.reduce((n, c) => n + wordsIn(c.body), 0) : wordsIn(pub.body)}
+      />
       <KeepYourPlace />
       <p className="mb-3 text-xs text-[var(--text-muted)]">
         If you&rsquo;re signed in, the author can see your name and reading activity. <Link href="/privacy" className="underline">Privacy</Link>

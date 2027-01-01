@@ -14,14 +14,17 @@ import { Partners } from './Partners';
 import { LiveRecords } from './LiveRecords';
 import { Reports } from './Reports';
 import { Today } from './Today';
+import { Shell } from './v2/Shell';
 import { PhoneTabs } from '@/components/institutions/PhoneTabs';
 import type { InstitutionPublication, InstitutionClassroom, InstitutionComment } from '@/lib/institutions/server';
 
 type Tab = 'today' | 'more' | 'departments' | 'reports' | 'partners' | 'members' | 'content' | 'community' | 'study-plans';
 
 export function DashboardClient({
-  institution, myRole, initialMembers, publications, classrooms, comments, templates,
+  institution, myRole, initialMembers, publications, classrooms, comments, templates, next,
 }: {
+  /** the new layout, behind the institution_dashboard switch */
+  next?: boolean;
   institution: Institution;
   myRole: InstitutionRole;
   initialMembers: InstitutionMember[];
@@ -52,6 +55,25 @@ export function DashboardClient({
     setCommentList(cs => cs.filter(c => c.id !== id));
     await createClient().from('publication_comments').delete().eq('id', id);
   };
+
+  if (next) {
+    const names = Object.fromEntries(members.map(m => [m.profile_id, m.profile?.display_name || 'Lecturer']));
+    return (
+      <Shell institution={institution} canManage={canManage} names={names} body={page => (
+        <>
+          {page === 'departments' && user && <Departments institution={institution} myRole={myRole} myId={user.id} members={members} />}
+          {page === 'members' && <MembersTab members={members} canManage={canManage} institutionId={institution.id} onChangeRole={changeRole} onKick={kickMember} />}
+          {page === 'live' && <LiveRecords institutionId={institution.id} />}
+          {page === 'study-plans' && <StudyPlansTab institutionId={institution.id} templates={templates} students={students} canManage={canManage || myRole === 'teacher'} />}
+          {page === 'reports' && <Reports institution={institution} />}
+          {page === 'partners' && canManage && <Partners institution={institution} />}
+          {page === 'content' && <ContentTab publications={publications} classrooms={classrooms} />}
+          {page === 'community' && <CommunityTab comments={commentList} onDelete={deleteComment} />}
+          {page === 'content' && user && canManage && <MyProfileImages userId={user.id} institutionId={institution.id} fallback={institution.name.slice(0, 1).toUpperCase()} />}
+        </>
+      )} />
+    );
+  }
 
   return (
     <div className="content-wrapper mx-auto max-w-2xl pb-24 pt-2 md:pb-8">

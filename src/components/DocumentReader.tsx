@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TextBook } from '@/components/reader/TextBook';
+import { announcePage } from '@/components/reader/ReadingClock';
 import { ReaderFrame, barBtn } from '@/components/reader/ReaderFrame';
 import { LibrarySheet, ListenSheet, MarkSheet } from '@/components/reader/Panels';
 import { AiSheet, PageToast, TapMenu, fingerGap } from '@/components/reader/Touch';
@@ -289,6 +290,7 @@ function PdfStage({ url, title, height, live, onFail }: { url: string; title?: s
 
   const [numPages, setNumPages] = useState(0);
   const [page, setPage] = useState(1);
+  useEffect(() => { if (numPages) announcePage(page, numPages); }, [page, numPages]);
   const [zoom, setZoom] = useState(1);
   // Bumped when the viewport changes: the fit scale is derived from the
   // section size, so a cached page render is letterboxed at the old size

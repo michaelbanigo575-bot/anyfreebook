@@ -23,6 +23,8 @@ export default async function InstitutionDashboardPage(props: { params: Promise<
 
   const members = await fetchMembersWithProfiles(sb, institution.id);
 
+  const { data: sw } = await sb.from('feature_switches').select('is_on').eq('key', 'institution_dashboard').maybeSingle();
+
   const [publications, classrooms, comments, templates] = await Promise.all([
     getInstitutionPublications(institution.id),
     getInstitutionClassrooms(institution.id),
@@ -42,6 +44,7 @@ export default async function InstitutionDashboardPage(props: { params: Promise<
       classrooms={classrooms}
       comments={comments}
       templates={templates}
+      next={!!sw?.is_on}
     />
   );
 }

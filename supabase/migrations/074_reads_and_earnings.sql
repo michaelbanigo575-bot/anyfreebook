@@ -347,5 +347,13 @@ create trigger trg_appoint after insert or delete on public.department_lecturers
 drop trigger if exists trg_appoint on public.courses;
 create trigger trg_appoint after insert or update of lecturer_id or delete on public.courses for each row execute procedure public.appointments_changed();
 
+-- deleting an account (or institution) must still work
+alter table public.earning_lines drop constraint if exists earning_lines_user_id_fkey;
+alter table public.earning_lines add constraint earning_lines_user_id_fkey foreign key (user_id) references public.profiles(id) on delete cascade;
+alter table public.withdrawals drop constraint if exists withdrawals_user_id_fkey;
+alter table public.withdrawals add constraint withdrawals_user_id_fkey foreign key (user_id) references public.profiles(id) on delete cascade;
+alter table public.school_payments drop constraint if exists school_payments_institution_id_fkey;
+alter table public.school_payments add constraint school_payments_institution_id_fkey foreign key (institution_id) references public.institutions(id) on delete cascade;
+
 notify pgrst, 'reload schema';
 select 'ok' as reads_and_earnings;

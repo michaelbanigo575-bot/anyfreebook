@@ -31,7 +31,7 @@ const chip = 'min-h-[32px] rounded-full px-3 text-xs font-semibold whitespace-no
  * Students follow along, or switch "Following teacher" off to open other items themselves.
  * `video` is the class's video area: shown small over the material, beside it, or alone.
  */
-export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [], video, live = true, openSignal = 0, phone = false, miniVideo }: {
+export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [], video, live = true, openSignal = 0, phone = false, miniVideo, onReading, onBoard, boardExtra }: {
   classroomId: string; isHost: boolean;
   shared: Shared | null; onShare: (item: Shared | null) => Promise<void>;
   books?: HostBook[]; video: ReactNode;
@@ -43,6 +43,9 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
   phone?: boolean;
   /** The picture inside that tile. */
   miniVideo?: ReactNode;
+  onReading?: (reading: boolean) => void;
+  onBoard?: (open: boolean) => void;
+  boardExtra?: ReactNode;
 }) {
   const [items, setItems] = useState<Material[]>([]);
   const [follow, setFollow] = useState(true);
@@ -177,29 +180,40 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
         </div>
       );
 
+  // phones: the whiteboard takes the whole screen; "Back to class" puts it aside without stopping it
+  const [away, setAway] = useState(false);
+  useEffect(() => { setAway(false); }, [current?.url]);
+  const aside = isBoard && away;
+  const reading = !!current && !aside;
+  const boardOpen = phone && !!isBoard && !away;
+  useEffect(() => { onReading?.(reading); }, [reading]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onBoard?.(boardOpen); }, [boardOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { onBoard?.(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (phone) {
     const sorted = [...items].sort((a, b) => Number(groupOf(b) === 'book') - Number(groupOf(a) === 'book'));
     const row = 'flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm hover:bg-white/10';
     return (
       <div ref={box} className="relative overflow-hidden bg-black" style={{ height: 'var(--class-stage, 100dvh)' }}>
-        {current ? (
+        {current && !aside ? (
           <div className="h-full w-full overflow-hidden bg-white text-black">
             {isBoard
-              ? <Whiteboard classroomId={classroomId} isHost={isHost} height="var(--class-stage, 100dvh)" />
+              ? <Whiteboard classroomId={classroomId} isHost={isHost} height="var(--class-stage, 100dvh)" onBack={() => setAway(true)}
+                  onStop={live && isHost && shared ? () => void pick(null) : undefined} extra={boardExtra} />
               : <DocumentReader key={current.url} url={current.url} title={current.title || 'Class material'}
                   height="var(--class-stage, 100dvh)" live={following ? { classroomId, isHost } : undefined} />}
           </div>
         ) : (
           <div className="absolute inset-0">
             {video}
-            {live && !shared && <p className="pointer-events-none absolute inset-x-0 top-2 z-10 mx-auto w-fit max-w-[70%] rounded-full bg-black/60 px-3 py-1 text-center text-[11px] text-white/80">{isHost ? 'Tap the shelf to show a book or the whiteboard.' : 'The teacher has not shown a book yet. Tap the shelf to open one yourself.'}</p>}
+            {live && !shared && <p style={{ top: 'calc(env(safe-area-inset-top) + 58px)' }} className="pointer-events-none absolute inset-x-0 z-10 mx-auto w-fit max-w-[70%] rounded-full bg-black/60 px-3 py-1 text-center text-[11px] text-white/80">{isHost ? 'Tap the shelf to show a book or the whiteboard.' : 'The teacher has not shown a book yet. Tap the shelf to open one yourself.'}</p>}
           </div>
         )}
 
-        {current && miniVideo && <MovableTile area={box} label="Lecturer. Drag to move, tap to resize">{miniVideo}</MovableTile>}
+        {current && !aside && miniVideo && <MovableTile area={box} label="Lecturer. Drag to move, tap to resize">{miniVideo}</MovableTile>}
 
         <div className="pointer-events-none absolute left-2 top-2 z-10 flex max-w-[65%] flex-col items-start gap-1.5">
-          {live && isHost && current && shared && (
+          {live && isHost && current && shared && !isBoard && (
             <button type="button" disabled={!!busy} onClick={() => void pick(null)} className="pointer-events-auto rounded-full bg-[#E5484D] px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg">
               Stop showing
             </button>
@@ -212,12 +226,18 @@ export function ClassMaterials({ classroomId, isHost, shared, onShare, books = [
           )}
         </div>
 
+        {aside && (
+          <button type="button" onClick={() => setAway(false)} className="absolute left-1/2 z-20 min-h-[40px] -translate-x-1/2 whitespace-nowrap rounded-full bg-[#e6d3a3] px-4 text-xs font-semibold text-[#1a1710] shadow-lg" style={{ top: 'calc(env(safe-area-inset-top) + 100px)' }}>
+            Back to whiteboard
+          </button>
+        )}
+
         {error && <p role="alert" className="absolute inset-x-2 bottom-2 z-10 rounded-xl bg-black/80 px-3 py-2 text-sm text-[#FF6B6E]">{error}</p>}
 
         {pop && (
           <>
             <button type="button" aria-label="Close shelf" className="absolute inset-0 z-20 cursor-default" onClick={() => setPop(false)} />
-            <div role="menu" aria-label="Class shelf" className="absolute right-12 top-2 z-30 max-h-[75%] w-64 overflow-y-auto rounded-2xl border border-white/10 bg-[#161618] p-1.5 text-white shadow-2xl">
+            <div role="menu" aria-label="Class shelf" className="absolute inset-x-2 bottom-16 z-40 max-h-[55%] overflow-y-auto rounded-2xl border border-white/10 bg-[#161618]/75 p-1.5 text-white shadow-2xl backdrop-blur-md">
               {live && isHost && (
                 <button type="button" role="menuitem" onClick={() => void pick({ url: BOARD_URL, title: 'Whiteboard' })} className={row}>
                   <Icon name="layout" size={18} /><span className="flex-1">Whiteboard</span>{shared?.url === BOARD_URL && <span className="h-2 w-2 rounded-full bg-[#E5484D]" aria-hidden />}
@@ -314,7 +334,7 @@ function MovableTile({ area, label, children }: { area: React.RefObject<HTMLDivE
   }, [area]);
 
   const clamp = (x: number, y: number) => ({ x: Math.max(4, Math.min(size.w - w - 4, x)), y: Math.max(4, Math.min(size.h - h - 4, y)) });
-  const at = size.w ? clamp(pos?.x ?? size.w - w - 52, pos?.y ?? 8) : { x: 0, y: 0 };
+  const at = size.w ? clamp(pos?.x ?? size.w - w - 52, pos?.y ?? 64) : { x: 0, y: 0 };
 
   const down = (e: React.PointerEvent) => {
     e.preventDefault(); e.stopPropagation();

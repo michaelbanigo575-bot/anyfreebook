@@ -16,6 +16,7 @@ import { ClassTimer } from '@/components/class/ClassTimer';
 import { ClassLive } from '@/components/ClassLive';
 import { closeSession } from '@/lib/rtc/classSession';
 import { ReadyCheck } from '@/components/class/ReadyCheck';
+import { JoinPreview } from '@/components/class/JoinPreview';
 import { ClassroomHistory } from './ClassroomHistory';
 import type { ClassroomWithHost } from '@/lib/classrooms/server';
 import { getSessionKey } from '@/lib/creators/client';
@@ -71,6 +72,9 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
   const [immersive, setImmersive] = useState(false);   // phones: bars hidden, the book or board gets the whole page
   useEffect(() => { if (!joined) setImmersive(false); }, [joined]);
   const [chatSeen, setChatSeen] = useState(0);
+  // a book, file or board is on the stage: the bars turn solid so they do not cover it
+  const [reading, setReading] = useState(false);
+  const cinema = !reading && !immersive;   // the video fills the screen and the bars float over it
   const roomMode = joined && room.status === 'live';
   // leaving the room on purpose (or the class ending) closes the small window too; just changing page does not
   const wasInRoom = useRef(false);
@@ -275,17 +279,18 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
         <div className="lg:col-span-2">
           {room.status === 'live' && (
             joined ? (
-              <div className={`max-lg:fixed max-lg:inset-0 max-lg:z-[85] max-lg:flex max-lg:flex-col max-lg:bg-black ${immersive ? 'max-lg:[--class-stage:calc(100dvh_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom))]' : 'max-lg:[--class-stage:calc(100dvh_-_44px_-_56px_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom))]'}`} style={{ height: undefined }}>
+              <div className={`max-lg:fixed max-lg:inset-0 max-lg:z-[85] max-lg:flex max-lg:flex-col max-lg:bg-black ${immersive || cinema ? 'max-lg:[--class-stage:calc(100dvh_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom))]' : 'max-lg:[--class-stage:calc(100dvh_-_44px_-_56px_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom))]'}`} style={{ height: undefined }}>
                 {!immersive && (
-                <div className="flex items-center gap-2 bg-black px-2 text-white lg:hidden" style={{ height: 'calc(44px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
-                  <span className="flex items-center gap-1 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold uppercase"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />Live</span>
+                <div className={`flex items-center gap-2 px-3 text-white lg:hidden ${cinema ? 'absolute inset-x-0 top-0 z-40 bg-gradient-to-b from-black/80 to-transparent' : 'bg-black'}`} style={{ height: cinema ? 'calc(52px + env(safe-area-inset-top))' : 'calc(44px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
+                  <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-[#ff6b6e]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff6b6e]" />Live</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{room.title}</p>
-                    <p className="text-[11px] text-white/60">{watching} watching<span aria-hidden> · </span><ClassTimer since={room.started_at} /></p>
+                    <p className="text-[11px] text-white/70">{watching} watching</p>
                   </div>
+                  <span className="rounded-full bg-black/55 px-2.5 py-1 text-xs font-semibold"><ClassTimer since={room.started_at} /></span>
                   {isHost
-                    ? <button type="button" onClick={endClass} disabled={busy} className="min-h-[44px] rounded-full bg-red-600 px-3 text-sm font-semibold">End</button>
-                    : <button type="button" onClick={() => { closeSession(); setJoined(false); setChatOpen(false); }} className="min-h-[44px] rounded-full bg-red-600 px-3 text-sm font-semibold">Leave</button>}
+                    ? <button type="button" onClick={endClass} disabled={busy} className="min-h-[44px] px-2 text-sm font-semibold text-[#ff6b6e]">End</button>
+                    : <button type="button" onClick={() => { closeSession(); setJoined(false); setChatOpen(false); }} className="min-h-[44px] px-2 text-sm font-semibold text-[#ff6b6e]">Leave</button>}
                 </div>
                 )}
                 <div className="max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-hidden" style={immersive ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}>
@@ -296,7 +301,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
                       shareLink,
                       canChat: !!user,
                       loginHref: `/login?redirect=/class/${room.room_code}${inviteToken ? `%3Ft%3D${inviteToken}` : ''}`,
-                      draft, setDraft, send, immersive, setImmersive,
+                      draft, setDraft, send, immersive, setImmersive, setReading, total: messages.length,
                       recent: messages.slice(-30).map(m => ({ id: m.id, name: m.display_name, body: m.body })),
                       backupUrl: `https://meet.jit.si/anyfreebook-${room.room_code}#userInfo.displayName="${encodeURIComponent(displayName || 'Student')}"`,
                     }} />
@@ -312,7 +317,9 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
                 </p>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center text-center px-4 py-10" style={{ minHeight: 380 }}>
+              <>
+              {!isHost && <JoinPreview room={room} watching={watching} onEnter={() => setJoined(true)} />}
+              <div className={`${isHost ? 'flex' : 'hidden lg:flex'} flex-col items-center justify-center text-center px-4 py-10`} style={{ minHeight: 380 }}>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500 text-white text-[11px] font-bold uppercase mb-4">
                   <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> Live now
                 </span>
@@ -329,6 +336,7 @@ export function ClassroomClient({ room: initialRoom, inviteToken }: { room: Clas
                   {isHost ? 'Your browser will ask for camera & microphone access.' : 'Just watch and chat — no camera or microphone needed.'}
                 </p>
               </div>
+              </>
             )
           )}
 

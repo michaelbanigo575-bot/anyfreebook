@@ -40,13 +40,13 @@ export const metadata: Metadata = {
     siteName: 'ANYFREEBOOK',
     title: `ANYFREEBOOK — ${CATALOGUE.liveBooksShort} Free Books & Live Open-Access Results`,
     description: `A free book aggregator. Download free books across ${CATALOGUE.categories} categories.`,
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'ANYFREEBOOK — Free Books for Every Profession' }],
+    images: [{ url: '/og-cover.jpg', width: 1200, height: 630, alt: 'ANYFREEBOOK — Free books for anyone, fair compensation for authors' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: `ANYFREEBOOK — ${CATALOGUE.liveBooksShort} Free Books`,
     description: "A free book aggregator.",
-    images: ['/api/og'],
+    images: ['/og-cover.jpg'],
     creator: '@anyfreebook',
   },
   robots: {

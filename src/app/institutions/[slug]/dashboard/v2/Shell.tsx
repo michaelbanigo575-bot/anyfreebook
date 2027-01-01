@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { Icon, type IconName } from '@/components/icons';
 import type { Institution } from '@/lib/institutions/client';
-import { Chart, Row, Stats, hoursText, tone } from './ui';
+import { Chart, Row, Stats, downloadCsv, hoursText, tone } from './ui';
+import { Promotion } from './Partner';
 import './dashboard.css';
 
 interface CourseRow { id: string; code: string; title: string; department_id: string; lecturer_id: string | null; books: number }
@@ -14,7 +15,7 @@ interface Insights { courses: CourseRow[]; students: StudentRow[]; days: { day: 
 interface Held { id: string; title: string; code: string; scheduled_at: string; state: string }
 
 /** Pages this file draws itself; every other page is an existing screen passed in by the dashboard. */
-const OWN = ['overview', 'progress', 'warning', 'students', 'courses'];
+const OWN = ['overview', 'progress', 'warning', 'students', 'courses', 'accreditation'];
 const RANGES = [[7, 'This week'], [30, 'This month'], [90, 'This term']] as const;
 
 export function Shell({ institution, canManage, names, body }: {
@@ -28,8 +29,8 @@ export function Shell({ institution, canManage, names, body }: {
     { id: 'reading', label: 'Reading', icon: 'book', pages: [['progress', 'Progress'], ['warning', 'Early warning']] },
     { id: 'people', label: 'People', icon: 'users', pages: [['students', 'Students'], ['departments', 'Departments'], ['members', 'Members']] },
     { id: 'teaching', label: 'Teaching', icon: 'folder', pages: [['courses', 'Courses'], ['live', 'Live classes'], ['study-plans', 'Study plans']] },
-    { id: 'reports', label: 'Reports', icon: 'layout', pages: [['reports', 'Reports']] },
-    { id: 'school', label: 'School', icon: 'gear', pages: [...(canManage ? [['partners', 'Partners'] as [string, string]] : []), ['content', 'Content'], ['community', 'Community']] },
+    { id: 'reports', label: 'Reports', icon: 'layout', pages: [['accreditation', 'Accreditation'], ['reports', 'Class reports']] },
+    { id: 'school', label: 'School', icon: 'gear', pages: [...(canManage ? [['promotion', 'Public page'], ['partners', 'Partners']] as [string, string][] : []), ['content', 'Content'], ['community', 'Community']] },
   ];
   const [page, setPage] = useState('overview');
   const [days, setDays] = useState<number>(7);
@@ -113,7 +114,7 @@ export function Shell({ institution, canManage, names, body }: {
   };
 
   const ranges = (
-    <div className="flex gap-5">
+    <div className="dash-screen flex gap-5">
       {RANGES.map(([n, label]) => <button key={n} type="button" aria-pressed={days === n} onClick={() => setDays(n)} className={`min-h-[44px] text-sm ${days === n ? 'font-bold text-[#5ef0c1]' : 'text-[var(--text-muted)]'}`}>{label}</button>)}
     </div>
   );
@@ -198,6 +199,22 @@ export function Shell({ institution, canManage, names, body }: {
       </>
     );
     if (page === 'courses') return <>{courses.map(courseRow)}</>;
+    if (page === 'accreditation') {
+      const held = classes.filter(c => c.state === 'held').length, missed = classes.filter(c => c.state === 'missed').length;
+      return (
+        <>
+          <p className="text-sm text-[var(--text-muted)]">Reading and teaching over the chosen period. Print it or save it as a PDF for your file.</p>
+          {ranges}{totals}
+          <h2>Teaching</h2>
+          <Row title="Courses with a lecturer" value={`${courses.filter(c => c.lecturer_id).length} of ${courses.length}`} />
+          <Row title="Courses with a course book" value={`${courses.filter(c => c.books).length} of ${courses.length}`} />
+          <Row title="Live classes held" value={held} />
+          <Row title="Live classes missed" value={missed} />
+          <h2>Courses</h2>
+          {courses.map(courseRow)}
+        </>
+      );
+    }
     const shown = people.filter(p => `${p.name} ${p.matric}`.toLowerCase().includes(find.trim().toLowerCase()))
       .filter(p => only === 'all' || (only === 'behind' ? p.measured && p.pct > 0 && p.pct < 35 : only === 'none' ? p.measured && !p.last : p.measured && p.pct >= 55))
       .sort((a, b) => a.pct - b.pct);
@@ -214,6 +231,27 @@ export function Shell({ institution, canManage, names, body }: {
     );
   };
 
+  /** the rows of whatever is on screen, for a spreadsheet file */
+  const table = (): (string | number | null)[][] | null => {
+    if (!data) return null;
+    const head = ['Name', 'Matric', 'Courses', 'Percent read', 'Read hours', 'Last read'];
+    const line = (p: (typeof people)[number]) => [p.name, p.matric, p.mine.map(r => codeOf(r.course_id)).join(' '), p.measured ? p.pct : '', Math.round(p.seconds / 360) / 10, p.last];
+    const one = people.find(p => p.id === who);
+    if (one) return [['Course', 'Percent read', 'Read hours', 'Last read'], ...one.mine.map(r => [codeOf(r.course_id), r.pct, Math.round(r.seconds / 360) / 10, r.last_day || ''])];
+    if (course) return [head, ...people.filter(p => p.mine.some(r => r.course_id === course)).map(line)];
+    if (page === 'warning') return [head, ...stopped.map(line)];
+    if (page === 'courses' || page === 'accreditation') return [['Code', 'Title', 'Lecturer', 'Students', 'Books', 'Percent read'],
+      ...courses.map(c => { const r = rows.filter(x => x.course_id === c.id); return [c.code, c.title, names[c.lecturer_id || ''] || '', r.length, c.books, c.books ? avgOf(r) : '']; })];
+    return [head, ...people.map(line)];
+  };
+  const subject = people.find(p => p.id === who)?.name || courses.find(c => c.id === course)?.code || '';
+  const tools = () => (
+    <div className="dash-tools flex flex-wrap justify-end gap-5 text-sm font-bold text-[var(--primary)]">
+      <button type="button" className="min-h-[44px]" onClick={() => window.print()}>Print or save PDF</button>
+      {table() && <button type="button" className="min-h-[44px]" onClick={() => downloadCsv(`${institution.slug}-${(subject || page).replace(/\W+/g, '-')}.csv`, table()!)}>Download table</button>}
+    </div>
+  );
+
   const title = section.pages.find(p => p[0] === page)?.[1];
   return (
     <div className="dash relative">
@@ -226,7 +264,9 @@ export function Shell({ institution, canManage, names, body }: {
         {section.pages.length > 1
           ? <div className="dash-tabs">{section.pages.map(([id, label]) => <button key={id} type="button" aria-pressed={page === id} onClick={() => open(id)}>{label}</button>)}</div>
           : <div className="h-3" />}
-        {OWN.includes(page) ? own() : body(page)}
+        <p className="dash-print">{[institution.name, title, subject, RANGES.find(r => r[0] === days)?.[1], new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · ')}</p>
+        {OWN.includes(page) && data && tools()}
+        {page === 'promotion' ? <Promotion institution={institution} /> : OWN.includes(page) ? own() : <>{page === 'reports' && tools()}{body(page)}</>}
       </div>
       <nav className="dash-dock" aria-label="Sections">
         {sections.map(s => <button key={s.id} type="button" aria-pressed={section.id === s.id} onClick={() => open(s.pages[0][0])}><Icon name={s.icon} size={21} />{s.label}</button>)}

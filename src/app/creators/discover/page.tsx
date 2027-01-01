@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getRecentPublications } from '@/lib/creators/server';
 import { FollowButton } from '@/components/FollowButton';
+import { PartnerSchools } from '@/components/PartnerSchools';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,8 @@ export default async function DiscoverPage() {
         </div>
         <Link href="/creators" className="px-4 py-2 rounded-full accent-gradient text-sm font-semibold">Become an author</Link>
       </div>
+
+      <PartnerSchools limit={4} />
 
       {authors.length > 0 && (
         <section aria-label="Authors" className="mb-6">

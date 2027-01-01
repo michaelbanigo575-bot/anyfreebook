@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 
-interface Row { id: string; name: string; slug: string; type: string; country: string | null; website: string | null; verified: boolean; owner_email: string }
+interface Row { id: string; name: string; slug: string; type: string; country: string | null; website: string | null; verified: boolean; owner_email: string; partner_until?: string | null; notice: { body: string; status: string } | null }
 
 export default function AdminInstitutionsPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -23,6 +23,12 @@ export default function AdminInstitutionsPage() {
     await load();
   };
 
+  const send = async (body: object) => {
+    const res = await fetch('/api/admin/institutions', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!res.ok) { setError('Could not save.'); return; }
+    await load();
+  };
+
   return (
     <div>
       {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
@@ -32,6 +38,13 @@ export default function AdminInstitutionsPage() {
           <div className="min-w-0 flex-1">
             <Link href={`/institutions/${r.slug}`} className="text-sm font-semibold text-[var(--text)]">{r.name}</Link>
             <p className="break-all text-xs text-[var(--text-muted)]">{[r.type, r.country, r.owner_email, r.website].filter(Boolean).join(' · ')}</p>
+            {r.verified && <button type="button" onClick={() => void send({ id: r.id, partner: !r.partner_until })} className="min-h-[44px] text-xs font-semibold">{r.partner_until ? `Partner until ${r.partner_until} · end` : 'Make partner for a year'}</button>}
+            {r.notice && (
+              <p className="text-sm text-[var(--text)]">“{r.notice.body}” <span className="text-xs text-[var(--text-muted)]">{r.notice.status}</span>
+                {r.notice.status !== 'approved' && <button type="button" onClick={() => void send({ id: r.id, notice: 'approved' })} className="min-h-[44px] px-2 font-semibold">Approve</button>}
+                {r.notice.status !== 'rejected' && <button type="button" onClick={() => void send({ id: r.id, notice: 'rejected' })} className="min-h-[44px] px-2 font-semibold">Reject</button>}
+              </p>
+            )}
           </div>
           <button type="button" onClick={() => void set(r)} className="min-h-[44px] text-sm font-semibold">{r.verified ? 'Verified ✓' : 'Verify'}</button>
         </div>

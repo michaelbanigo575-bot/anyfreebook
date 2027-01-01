@@ -14,6 +14,7 @@ import { LearnActions } from '@/components/learn/LearnActions';
 import { TutorialVideo } from '@/components/learn/TutorialVideo';
 import { Time } from '@/components/Time';
 import { Briefs } from '@/components/Briefs';
+import { PartnerSchools } from '@/components/PartnerSchools';
 import { ReportMenu } from '@/components/ReportMenu';
 import { getHiddenForMe } from '@/lib/moderation';
 
@@ -95,6 +96,7 @@ export default async function FeedPage(props: { searchParams?: Promise<{ limit?:
         <div className="min-w-0">
           <h1 className="sr-only">Community</h1>
           {(tab === 'foryou' || tab === 'following') && <Briefs />}
+          {tab === 'foryou' && <PartnerSchools />}
           {faces.length > 0 && (
             <nav aria-label="Authors you follow" className="scrollbar-none mb-2 flex gap-3 overflow-x-auto py-1">
               {[['', 'All'] as [string, string], ...faces].map(([id, name]) => (

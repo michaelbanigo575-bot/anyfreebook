@@ -49,3 +49,14 @@ export function Chart({ points }: { points: { label: string; hours: number }[] }
     </svg>
   );
 }
+
+/** A spreadsheet file; cells that a spreadsheet would run as a formula are made plain text. */
+export function downloadCsv(name: string, rows: (string | number | null)[][]) {
+  const cell = (v: string | number | null) => {
+    const s = String(v ?? '');
+    return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
+  };
+  const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  URL.revokeObjectURL(url);
+}

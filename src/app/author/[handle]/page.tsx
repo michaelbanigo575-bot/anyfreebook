@@ -1,3 +1,5 @@
+import { Mark } from '@/components/marks/Mark';
+import { createClient } from '@/lib/supabase/server';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -44,6 +46,10 @@ export default async function AuthorPage(
     getBanner('profiles', author.id),
   ]);
   const name = author.display_name || params.handle;
+  const sb = await createClient();
+  const { data: sw } = await sb.from('feature_switches').select('is_on').eq('key', 'public_pages').maybeSingle();
+  type At = { name: string; slug: string };
+  const marks = sw?.is_on ? ((await sb.rpc('public_marks', { p_user: author.id })).data as { lecturer_at: At[]; admin_at: At[] } | null) : null;
   const views = pubs.reduce((n, p) => n + (p.view_count || 0), 0);
   const joined = author.creator_joined_at ? new Date(author.creator_joined_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : null;
 
@@ -73,9 +79,14 @@ export default async function AuthorPage(
           </div>
           <div className="flex flex-wrap items-center gap-2 mt-3">
             <h1 className="text-2xl font-display font-bold text-[var(--text)] break-all">{name}</h1>
+            {!!marks?.lecturer_at.length && <Mark kind="lecturer" size={20} />}
+            {!!marks?.admin_at.length && <Mark kind="admin" size={20} />}
             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold text-white bg-gradient-to-r ${tier.color}`}>{tier.label}</span>
           </div>
           <p className="text-sm text-[var(--text-muted)]">@{author.creator_handle}</p>
+          {[...(marks?.lecturer_at || []).map(i => ({ ...i, as: 'Lecturer' })), ...(marks?.admin_at || []).map(i => ({ ...i, as: 'Institution admin' }))].map(i => (
+            <Link key={i.as + i.slug} href={`/institutions/${i.slug}`} className="flex min-h-[32px] items-center text-sm text-[var(--text-secondary)]">{i.as} at {i.name} ›</Link>
+          ))}
           {author.creator_bio && <p className="text-sm text-[var(--text-secondary)] mt-2 max-w-lg">{author.creator_bio}</p>}
           {!liveClass && nextClass && (
             <div className="mt-3 flex items-center gap-3 rounded-2xl bg-[var(--bg-secondary)] p-3">

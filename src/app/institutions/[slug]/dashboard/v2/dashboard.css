@@ -37,3 +37,13 @@ button.dash-row{transition:transform .2s}button.dash-row:active{transform:scale(
 @keyframes dash-grow{from{transform:scaleX(0)}}
 @keyframes dash-draw{to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.dash *{animation:none!important;transition:none!important}.dash-line{stroke-dashoffset:0}}
+.dash-print{display:none}
+@media print{
+  body *{visibility:hidden}
+  .dash,.dash *{visibility:visible}
+  .dash{position:absolute!important;left:0;top:0;width:100%;min-height:0;padding:0!important;background:#fff!important;--text:#111;--text-secondary:#333;--text-muted:#555;--border-subtle:#ccc;--primary:#0a6b52}
+  .dash-side,.dash-dock,.dash-tabs,.dash-tools,.dash input,.dash a,.dash .dash-screen{display:none!important}
+  .dash-print{display:block;font-size:12px;color:#555}
+  .dash-row{animation:none;break-inside:avoid}.dash-line{stroke-dashoffset:0;animation:none}
+  .dash-stats b,.dash svg text,.dash-row span{color:#111!important}
+}

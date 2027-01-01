@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getInstitutionBySlug, getInstitutionPublications, getInstitutionClassrooms, getMyRole } from '@/lib/institutions/server';
 import { getBanner } from '@/lib/creators/server';
 import { InstitutionJoin } from './JoinAndMembers';
+import { PublicView } from './PublicView';
 import { cardClass } from '@/lib/ui';
 
 const TYPE_LABEL: Record<string, string> = {
@@ -45,6 +46,20 @@ export default async function InstitutionProfilePage(props: { params: Promise<{ 
 
   const published = publications.filter(p => p.status === 'published');
   const upcomingClasses = classrooms.filter(c => c.status !== 'ended');
+
+  // the new public page, for verified institutions only, behind its switch
+  const { data: sw } = await sb.from('feature_switches').select('is_on').eq('key', 'public_pages').maybeSingle();
+  if (sw?.is_on && institution.verified) {
+    const [{ data: pub }, { data: notice }] = await Promise.all([
+      sb.rpc('institution_public', { p_institution: institution.id }),
+      sb.from('institution_notices').select('body').eq('institution_id', institution.id).eq('status', 'approved').maybeSingle(),
+    ]);
+    if (pub) return (
+      <PublicView institution={institution} banner={banner} data={pub as Parameters<typeof PublicView>[0]['data']} notice={notice?.body || null}
+        partners={partners} classes={upcomingClasses} books={published}
+        join={<InstitutionJoin institutionId={institution.id} slug={institution.slug} initialRole={myRole} />} />
+    );
+  }
 
   return (
     <div className="content-wrapper py-5 max-w-4xl mx-auto">

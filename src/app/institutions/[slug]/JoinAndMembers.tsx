@@ -21,10 +21,13 @@ export function InstitutionJoin({
   institutionId,
   slug,
   initialRole,
+  hideMembers,
 }: {
   institutionId: string;
   slug: string;
   initialRole: string | null;
+  /** the new public page never lists who belongs */
+  hideMembers?: boolean;
 }) {
   const [role, setRole] = useState<string | null>(initialRole);
   const [busy, setBusy] = useState(false);
@@ -138,7 +141,7 @@ export function InstitutionJoin({
         </p>
       )}
 
-      {members && members.length > 0 && (
+      {!hideMembers && members && members.length > 0 && (
         <section className="mt-8">
           <h2 className="text-sm font-bold uppercase tracking-widest text-[var(--text-muted)] mb-3">
             Members ({members.length})

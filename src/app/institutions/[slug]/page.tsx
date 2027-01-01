@@ -57,7 +57,7 @@ export default async function InstitutionProfilePage(props: { params: Promise<{ 
     if (pub) return (
       <PublicView institution={institution} banner={banner} data={pub as Parameters<typeof PublicView>[0]['data']} notice={notice?.body || null}
         partners={partners} classes={upcomingClasses} books={published}
-        join={<InstitutionJoin institutionId={institution.id} slug={institution.slug} initialRole={myRole} />} />
+        join={<InstitutionJoin hideMembers institutionId={institution.id} slug={institution.slug} initialRole={myRole} />} />
     );
   }
 

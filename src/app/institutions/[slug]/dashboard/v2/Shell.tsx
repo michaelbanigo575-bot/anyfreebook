@@ -38,6 +38,12 @@ export function Shell({ institution, canManage, names, body }: {
   const [data, setData] = useState<Insights | null>(null);
   const [failed, setFailed] = useState(false);
   const [waiting, setWaiting] = useState(0);
+  // zeros mean something different while reading tracking is still off
+  const [tracking, setTracking] = useState(true);
+  useEffect(() => {
+    createClient().from('feature_switches').select('is_on').eq('key', 'reading_clock').maybeSingle()
+      .then(({ data: d }) => setTracking(!!d?.is_on));
+  }, []);
   const [classes, setClasses] = useState<Held[]>([]);
   const [who, setWho] = useState<string | null>(null);
   const [course, setCourse] = useState<string | null>(null);
@@ -266,6 +272,7 @@ export function Shell({ institution, canManage, names, body }: {
           ? <div className="dash-tabs">{section.pages.map(([id, label]) => <button key={id} type="button" aria-pressed={page === id} onClick={() => open(id)}>{label}</button>)}</div>
           : <div className="h-3" />}
         <p className="dash-print">{[institution.name, title, subject, RANGES.find(r => r[0] === days)?.[1], new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · ')}</p>
+        {!tracking && ['overview', 'progress', 'warning', 'students', 'accreditation'].includes(page) && <p className="text-sm text-[var(--text-muted)]">Reading tracking is not on yet, so read hours and percentages show zero.</p>}
         {OWN.includes(page) && data && tools()}
         {page === 'billing' ? <Billing institution={institution.id} /> : page === 'promotion' ? <Promotion institution={institution} /> : OWN.includes(page) ? own() : <>{page === 'reports' && tools()}{body(page)}</>}
       </div>

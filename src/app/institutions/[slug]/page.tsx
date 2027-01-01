@@ -17,7 +17,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   const institution = await getInstitutionBySlug(params.slug);
   if (!institution) return {};
   return {
-    title: `${institution.name} — ANYFREEBOOK`,
+    title: institution.name,
     description: institution.description || `${institution.name} on ANYFREEBOOK — free books, classes, and reading programs.`,
   };
 }

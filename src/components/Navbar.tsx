@@ -1,5 +1,6 @@
 'use client';
 
+import { GetAppLink } from '@/components/GetAppLink';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -124,6 +125,7 @@ export function Navbar() {
               <Link prefetch={false} href="/search" aria-label="Search" className="xl:hidden p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               </Link>
+              <GetAppLink className="whitespace-nowrap text-sm font-semibold text-[var(--primary)]" />
               <LanguageSwitcher compact />
               <button
                 onClick={toggleTheme}

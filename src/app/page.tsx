@@ -1,3 +1,4 @@
+import { GetAppLink } from '@/components/GetAppLink';
 import { SearchBar } from '@/components/SearchBar';
 import { HomeFestive } from '@/components/festive/FestiveTouches';
 import { BookGrid } from '@/components/BookGrid';
@@ -118,6 +119,7 @@ export default async function HomePage() {
             </span>
           </div>
 
+          <GetAppLink className="mb-2 inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] md:hidden">Get the app ›</GetAppLink>
           <h1 className="hidden md:block text-[28px] sm:text-4xl md:text-5xl xl:text-6xl font-display font-bold text-[var(--text)] leading-[1.1] max-w-3xl mx-auto text-balance animate-slide-up">
             Every profession.{' '}
             <span className="gradient-text">Every free book.</span>

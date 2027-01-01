@@ -1,143 +1,46 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import BookLogo from '@/components/BookLogo';
-import { cardClass, primaryButtonClass } from '@/lib/ui';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useInstall } from '@/lib/install';
 import { storageGet, storageSet } from '@/lib/safeStorage';
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
+const DISMISS_KEY = 'get-app-closed';
+const WEEK = 7 * 86_400_000;
 
-const DISMISS_KEY = 'pwa-dismissed';
-
-function isStandalone() {
-  if (typeof window === 'undefined') return false;
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.matchMedia('(display-mode: fullscreen)').matches ||
-    (navigator as unknown as { standalone?: boolean }).standalone === true
-  );
-}
-
-function isIOS() {
-  if (typeof navigator === 'undefined') return false;
-  return (
-    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    // iPadOS 13+ reports itself as a Mac with touch points
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  );
-}
-
+/** The one invitation to install. Closed, it stays away for a week. */
 export function PWAInstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [dismissed, setDismissed] = useState(false);
-  const [showIOS, setShowIOS] = useState(false);
-  const [ready, setReady] = useState(false);
+  const pathname = usePathname();
+  const { installed, device, canPrompt, install } = useInstall();
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    // Service worker registration is deliberately independent of the install
-    // banner. It used to sit behind the "pwa-dismissed" check, which meant a
-    // single dismissal permanently disabled offline support (and installability)
-    // for that browser.
-    if ('serviceWorker' in navigator) {
-      if (process.env.NODE_ENV === 'development') {
-        // Dev: a caching SW serves stale chunks and breaks hot reload — keep it out
-        navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
-      } else {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
-      }
-    }
-
-    // Already installed — nothing to offer.
-    if (isStandalone()) {
-      setReady(true);
-      return;
-    }
-
-    // The banner was dismissed before; leave it dismissed but keep the SW.
-    if (storageGet(DISMISS_KEY)) {
-      setDismissed(true);
-      setReady(true);
-      return;
-    }
-
-    // iOS Safari has no beforeinstallprompt — guide the user manually.
-    if (isIOS()) {
-      setShowIOS(true);
-      setReady(true);
-      return;
-    }
-
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    setReady(true);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    // the service worker is needed for offline pages whether or not anyone installs
+    if (!('serviceWorker' in navigator)) return;
+    // in development a caching worker serves stale files, so it is kept out
+    if (process.env.NODE_ENV === 'development') void navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister()));
+    else navigator.serviceWorker.register('/sw.js').catch(() => {});
   }, []);
 
-  const dismiss = () => {
-    setDismissed(true);
-    storageSet(DISMISS_KEY, '1');
-  };
+  useEffect(() => {
+    if (Date.now() - Number(storageGet(DISMISS_KEY) || 0) < WEEK) return;
+    // let people see the page first
+    const timer = setTimeout(() => setOpen(true), 8000);
+    return () => clearTimeout(timer);
+  }, []);
 
-  const install = async () => {
-    if (!deferredPrompt) return;
-    const promptEvent = deferredPrompt;
-    try {
-      await promptEvent.prompt();
-      await promptEvent.userChoice;
-    } catch {
-      // prompt() may only be called once per event: if the user dismissed the
-      // native dialog earlier, the second call rejects. Swallow it instead of
-      // leaving an unhandled rejection behind.
-    } finally {
-      // The event is spent either way — never offer it again, so the button
-      // can never be clicked into a dead state.
-      setDeferredPrompt(null);
-    }
-  };
+  // phones always; a computer only when its browser offers to install
+  if (!open || installed || pathname === '/app' || pathname?.startsWith('/read/') || (device === 'computer' && !canPrompt)) return null;
 
-  if (!ready || dismissed) return null;
-  if (!deferredPrompt && !showIOS) return null;
+  const close = () => { setOpen(false); storageSet(DISMISS_KEY, String(Date.now())); };
+  const act = 'inline-flex min-h-[44px] shrink-0 items-center px-2 font-bold text-[var(--primary)]';
 
   return (
-    <div className="fixed bottom-[var(--stack-3,9rem)] left-4 right-4 md:left-auto md:right-6 md:w-80 z-40 animate-slide-up">
-      <div className={cardClass({ hover: false, padding: 'p-4' }) + ' shadow-2xl'}>
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 flex-shrink-0">
-            <BookLogo size={40} detail="mark" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-[var(--text)]">Install ANYFREEBOOK</p>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              {showIOS
-                ?'Add to your Home Screen for offline reading'
-                : 'Quick access, offline reading, background audio'}
-            </p>
-          </div>
-          <button onClick={dismiss} aria-label="Dismiss install prompt" className="text-[var(--text-muted)] hover:text-[var(--text)] p-1">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
-          </button>
-        </div>
-
-        {showIOS ? (
-          <ol className="mt-3 space-y-1.5 text-xs text-[var(--text-muted)] list-decimal list-inside">
-            <li>Tap the <span className="font-semibold text-[var(--text)]">Share</span> button in Safari</li>
-            <li>Choose <span className="font-semibold text-[var(--text)]">Add to Home Screen</span></li>
-            <li>Tap <span className="font-semibold text-[var(--text)]">Add</span></li>
-          </ol>
-        ) : (
-          <button onClick={install} className={primaryButtonClass() + ' w-full mt-3'}>
-            Install App
-          </button>
-        )}
-      </div>
+    <div role="region" aria-label="Get the app" className="fixed bottom-[var(--stack-3,9rem)] left-3 right-3 z-40 flex animate-slide-up items-center gap-2 rounded-2xl bg-[var(--surface)] py-1 pl-4 pr-1 shadow-2xl md:left-auto md:right-6 md:w-96">
+      <p className="min-w-0 flex-1 text-sm font-semibold text-[var(--text)]">ANYFREEBOOK works better as an app</p>
+      {canPrompt ? <button type="button" onClick={() => void install()} className={act}>Install</button> : <Link href="/app" onClick={close} className={act}>Get it</Link>}
+      <button type="button" onClick={close} aria-label="Close" className="flex h-11 w-9 shrink-0 items-center justify-center text-[var(--text-muted)]">✕</button>
     </div>
   );
 }

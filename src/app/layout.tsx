@@ -8,7 +8,6 @@ import { ThemeProvider } from '@/components/ThemeProvider';
 import ThemeFavicon from '@/components/ThemeFavicon';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { MiniClass } from '@/components/MiniClass';
-import { PlayTestBanner } from '@/components/PlayTestBanner';
 import { TesterSurvey } from '@/components/TesterSurvey';
 import { ErrorMonitor } from '@/components/ErrorMonitor';
 import { ReadingReminderProvider } from '@/components/ReadingReminderProvider';
@@ -133,7 +132,6 @@ export default function RootLayout({
               <MiniClass />
               <PublicOnly><AudioPlayerBar /></PublicOnly>
               <PublicOnly><PWAInstallPrompt /></PublicOnly>
-              <PublicOnly><PlayTestBanner /></PublicOnly>
               <TesterSurvey />
               <ErrorMonitor />
               <PublicOnly><IncomingCall /></PublicOnly>

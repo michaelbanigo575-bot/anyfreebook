@@ -1,5 +1,6 @@
 'use client';
 
+import { GetAppLink } from '@/components/GetAppLink';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -98,6 +99,7 @@ export function MobileMenuSheet({ open, onClose, isDark, onToggleTheme }: { open
       )}
 
       <nav aria-label="Menu">
+        <GetAppLink onClick={onClose} className={item}><span className="text-[#b8933f]"><Icon name="download" size={21} /></span>Get the app</GetAppLink>
         {isAdmin && <Link prefetch={false} href="/admin" onClick={onClose} className={item}><span className="text-[#b8933f]"><Icon name="chart" size={21} /></span>Admin dashboard</Link>}
         {menuItems(creator).map(([href, label, icon]) => (
           <Link prefetch={false} key={href} href={href} onClick={onClose} className={item}>

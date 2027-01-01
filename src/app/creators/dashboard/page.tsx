@@ -36,6 +36,8 @@ export default async function CreatorDashboardPage() {
       .eq('author_id', user.id).eq('status', 'published').order('published_at', { ascending: false }).limit(50),
   ]);
 
+  const { data: sw } = await supabase.from('feature_switches').select('is_on').eq('key', 'earnings').maybeSingle();
+
   // newest comments on this author's works, with who wrote them
   const ids = dash.pubs.map(p => p.id);
   let comments: DashComment[] = [];
@@ -64,6 +66,7 @@ export default async function CreatorDashboardPage() {
       tier={tierForReads(dash.totalReads)}
       config={config}
       dailyReads={dash.dailyReads}
+      money={!!sw?.is_on}
     />
   );
 }

@@ -9,6 +9,7 @@ import { listMyInstitutions, type Institution, type InstitutionMember } from '@/
 import { dayLabel, duration } from '@/lib/creators/readers';
 import type { Publication, ProgramConfig, CreatorTier } from '@/lib/creators/types';
 import type { EarningsEstimate } from '@/lib/creators/earnings';
+import { Money } from './Money';
 
 export interface DashClass { id: string; title: string; room_code: string; status: string; visibility: string; scheduled_at: string; peak_attendance: number }
 export interface DashPost { id: string; title: string; post_type: string; like_count: number; comment_count: number; published_at: string }
@@ -23,6 +24,8 @@ interface Props {
   pubs: Publication[];
   stats: { totalViews: number; totalReads: number; totalReadSeconds: number; totalLikes: number; followerCount: number };
   earnings: EarningsEstimate;
+  /** real balances, behind the earnings switch */
+  money?: boolean;
   tier: CreatorTier;
   config: ProgramConfig;
   dailyReads: { day: string; count: number }[];
@@ -39,7 +42,7 @@ type Tab = (typeof TABS)[number];
 const card = 'rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4';
 const small = 'inline-flex min-h-[40px] items-center rounded-lg border border-[var(--border-subtle)] px-3 text-xs font-semibold hover:bg-[var(--surface-hover)] disabled:opacity-40';
 
-export function DashboardClient({ handle, displayName, posts, classes, comments, pubs, stats, earnings, tier, config, dailyReads }: Props) {
+export function DashboardClient({ handle, displayName, posts, classes, comments, pubs, stats, earnings, tier, config, dailyReads, money }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [refreshing, startRefresh] = useTransition();
@@ -225,7 +228,9 @@ export function DashboardClient({ handle, displayName, posts, classes, comments,
           </>
         )}
 
-        {tab === 'Earnings' && (
+        {tab === 'Earnings' && money && <Money />}
+
+        {tab === 'Earnings' && !money && (
           <>
             <div className={card}>
               <div className="text-xs text-[var(--text-muted)]">Estimated earnings this month</div>

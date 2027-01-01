@@ -19,6 +19,7 @@ export default function DeleteAccountPage() {
           <li>Your profile, saved books, collections, reading progress, follows and notifications.</li>
           <li>Your chats, messages and group memberships.</li>
           <li>Your publications, posts and comments, and your creator data.</li>
+          <li>Any creator earnings you have not withdrawn. Withdraw them first: they cannot be recovered.</li>
         </List>
       </Section>
       <Section title="What can remain">

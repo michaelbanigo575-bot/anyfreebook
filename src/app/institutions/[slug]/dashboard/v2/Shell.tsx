@@ -7,6 +7,7 @@ import { Icon, type IconName } from '@/components/icons';
 import type { Institution } from '@/lib/institutions/client';
 import { Chart, Row, Stats, downloadCsv, hoursText, tone } from './ui';
 import { Promotion } from './Partner';
+import { Billing } from './Billing';
 import './dashboard.css';
 
 interface CourseRow { id: string; code: string; title: string; department_id: string; lecturer_id: string | null; books: number }
@@ -30,7 +31,7 @@ export function Shell({ institution, canManage, names, body }: {
     { id: 'people', label: 'People', icon: 'users', pages: [['students', 'Students'], ['departments', 'Departments'], ['members', 'Members']] },
     { id: 'teaching', label: 'Teaching', icon: 'folder', pages: [['courses', 'Courses'], ['live', 'Live classes'], ['study-plans', 'Study plans']] },
     { id: 'reports', label: 'Reports', icon: 'layout', pages: [['accreditation', 'Accreditation'], ['reports', 'Class reports']] },
-    { id: 'school', label: 'School', icon: 'gear', pages: [...(canManage ? [['promotion', 'Public page'], ['partners', 'Partners']] as [string, string][] : []), ['content', 'Content'], ['community', 'Community']] },
+    { id: 'school', label: 'School', icon: 'gear', pages: [...(canManage ? [['billing', 'Billing'], ['promotion', 'Public page'], ['partners', 'Partners']] as [string, string][] : []), ['content', 'Content'], ['community', 'Community']] },
   ];
   const [page, setPage] = useState('overview');
   const [days, setDays] = useState<number>(7);
@@ -266,7 +267,7 @@ export function Shell({ institution, canManage, names, body }: {
           : <div className="h-3" />}
         <p className="dash-print">{[institution.name, title, subject, RANGES.find(r => r[0] === days)?.[1], new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · ')}</p>
         {OWN.includes(page) && data && tools()}
-        {page === 'promotion' ? <Promotion institution={institution} /> : OWN.includes(page) ? own() : <>{page === 'reports' && tools()}{body(page)}</>}
+        {page === 'billing' ? <Billing institution={institution.id} /> : page === 'promotion' ? <Promotion institution={institution} /> : OWN.includes(page) ? own() : <>{page === 'reports' && tools()}{body(page)}</>}
       </div>
       <nav className="dash-dock" aria-label="Sections">
         {sections.map(s => <button key={s.id} type="button" aria-pressed={section.id === s.id} onClick={() => open(s.pages[0][0])}><Icon name={s.icon} size={21} />{s.label}</button>)}

@@ -71,8 +71,7 @@ export async function createBrief(input: { body?: string; kind?: Brief['kind']; 
     author_id: user.id, kind: input.mediaUrl ? input.kind || 'photo' : 'text', body: (input.body || '').trim().slice(0, 500),
     media_url: input.mediaUrl || null, target_url: input.targetUrl || null,
   });
-  // P0001 is one of our own rules (daily limit, paused), worth showing as written
-  return error ? (error.code === 'P0001' ? error.message : 'Could not share the Brief. Try again.') : null;
+  return error ? 'Could not share the Brief. Try again.' : null;
 }
 
 export async function uploadBriefMedia(file: File) {
